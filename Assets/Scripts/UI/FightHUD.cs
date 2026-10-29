@@ -7,6 +7,7 @@ using ShadowFight2D.Weapons;
 using ShadowFight2D.Skills;
 using ShadowFight2D.Audio;
 using ShadowFight2D.VFX;
+using ShadowFight2D.Network;
 
 namespace ShadowFight2D.UI
 {
@@ -32,6 +33,9 @@ namespace ShadowFight2D.UI
         public SkillId p2SelectedSkill1 = SkillId.CycloneSpin;
         public SkillId p2SelectedSkill2 = SkillId.MeteorSlam;
         public ControlType p2ControlType = ControlType.AI_Medium;
+
+        // Mirror Network settings
+        public string serverIpInput = "127.0.0.1";
 
         // Banner announcement
         private string _bannerText = "";
@@ -201,14 +205,18 @@ namespace ShadowFight2D.UI
             GUI.DrawTexture(new Rect(0, 0, w, h), _darkTex);
 
             // Title
-            GUI.Label(new Rect(0, 18, w, 40), "⚔️ SHADOW FIGHT: DUEL OF SPHERES ⚔️", _titleStyle);
-            GUI.Label(new Rect(0, 58, w, 25), "MÀN HÌNH CHỜ & THIẾT LẬP VŨ KHÍ TRƯỚC KHI VÀO TRẬN ĐẤU", _subStyle);
+            GUI.Label(new Rect(0, 14, w, 36), "⚔️ SHADOW FIGHT: DUEL OF SPHERES ⚔️", _titleStyle);
+            GUI.Label(new Rect(0, 48, w, 22), "MÀN HÌNH CHỜ & THIẾT LẬP TRẬN ĐẤU (OFFLINE HOẶC ONLINE MIRROR)", _subStyle);
+
+            // Mirror Network Bar
+            float netBarW = Mathf.Min(w * 0.9f, 760f);
+            DrawMirrorNetworkBar(new Rect((w - netBarW) * 0.5f, 74f, netBarW, 46f));
 
             float panelWidth = Mathf.Min(w * 0.44f, 520f);
-            float panelHeight = h - 220f;
+            float panelHeight = h - 225f;
             float p1X = w * 0.5f - panelWidth - 20f;
             float p2X = w * 0.5f + 20f;
-            float topY = 95f;
+            float topY = 128f;
 
             // Player 1 Card (Cyan)
             DrawPlayerSelectionPanel(new Rect(p1X, topY, panelWidth, panelHeight), 1);
@@ -225,8 +233,8 @@ namespace ShadowFight2D.UI
 
             // Bottom Start Duel Button
             float btnW = 380f;
-            float btnH = 54f;
-            Rect startRect = new Rect((w - btnW) * 0.5f, h - 85f, btnW, btnH);
+            float btnH = 50f;
+            Rect startRect = new Rect((w - btnW) * 0.5f, h - 68f, btnW, btnH);
             GUI.backgroundColor = new Color(0.15f, 0.88f, 0.42f);
             if (GUI.Button(startRect, "⚔️ SẴN SÀNG - VÀO TRẬN ĐẤU (FIGHT!) ⚔️", _buttonStyle))
             {
@@ -234,6 +242,104 @@ namespace ShadowFight2D.UI
                 StartDuel();
             }
             GUI.backgroundColor = Color.white;
+        }
+
+        private void DrawMirrorNetworkBar(Rect rect)
+        {
+            GUI.DrawTexture(rect, MakeTex(2, 2, new Color(0.08f, 0.1f, 0.14f, 0.95f)));
+
+            var net = ShadowNetworkManager.Instance;
+            if (net == null) return;
+
+            GUILayout.BeginArea(new Rect(rect.x + 12, rect.y + 6, rect.width - 24, rect.height - 12));
+            GUILayout.BeginHorizontal();
+
+            if (!net.IsNetworkActive)
+            {
+                GUI.color = new Color(0.85f, 0.85f, 0.85f);
+                GUILayout.Label("🌐 MIRROR:", EditorBoldLabel(), GUILayout.Width(85));
+                GUI.color = Color.white;
+
+                // Host button
+                GUI.backgroundColor = new Color(0.2f, 0.8f, 0.95f);
+                if (GUILayout.Button("👑 HOST (P1)", GUILayout.Height(30), GUILayout.Width(115)))
+                {
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                    net.StartHostMatch();
+                }
+
+                // Dedicated Server button
+                GUI.backgroundColor = new Color(0.95f, 0.75f, 0.2f);
+                if (GUILayout.Button("🖥️ SERVER RIÊNG", GUILayout.Height(30), GUILayout.Width(135)))
+                {
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                    net.StartDedicatedServer();
+                }
+
+                GUILayout.Space(6);
+                GUILayout.Label("IP:", EditorBoldLabel(), GUILayout.Width(25));
+                serverIpInput = GUILayout.TextField(serverIpInput, GUILayout.Width(105), GUILayout.Height(28));
+
+                // Join button
+                GUI.backgroundColor = new Color(1f, 0.35f, 0.45f);
+                if (GUILayout.Button("🔗 VÀO PHÒNG", GUILayout.Height(30), GUILayout.Width(125)))
+                {
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                    net.JoinMatch(serverIpInput);
+                }
+                GUI.backgroundColor = Color.white;
+            }
+            else if (net.CurrentRole == NetworkPlayRole.DedicatedServer)
+            {
+                GUI.color = new Color(1f, 0.85f, 0.3f);
+                string p1Status = net.p1ConnectionId != -1 ? "P1: Đã Vào" : "P1: Chờ...";
+                string p2Status = net.p2ConnectionId != -1 ? "P2: Đã Vào" : "P2: Chờ...";
+                GUILayout.Label($"🖥️ DEDICATED SERVER | {p1Status} | {p2Status} | Khách: {net.ConnectedClientsCount}", EditorBoldLabel(), GUILayout.Width(rect.width - 180));
+                GUI.color = Color.white;
+
+                GUI.backgroundColor = new Color(0.9f, 0.25f, 0.25f);
+                if (GUILayout.Button("⏹️ DỪNG SERVER", GUILayout.Height(30), GUILayout.Width(150)))
+                {
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                    net.StopMatch();
+                }
+                GUI.backgroundColor = Color.white;
+            }
+            else if (net.CurrentRole == NetworkPlayRole.Host)
+            {
+                GUI.color = Color.cyan;
+                string statusText = net.ConnectedClientsCount > 0
+                    ? $"👑 ĐANG HOST (PORT 7777) - ĐỐI THỦ ĐÃ VÀO ({net.ConnectedClientsCount}/1)"
+                    : "👑 ĐANG HOST (PORT 7777) - ĐANG CHỜ ĐỐI THỦ VÀO...";
+                GUILayout.Label(statusText, EditorBoldLabel(), GUILayout.Width(rect.width - 180));
+                GUI.color = Color.white;
+
+                GUI.backgroundColor = new Color(0.9f, 0.25f, 0.25f);
+                if (GUILayout.Button("⏹️ HỦY PHÒNG", GUILayout.Height(30), GUILayout.Width(150)))
+                {
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                    net.StopMatch();
+                }
+                GUI.backgroundColor = Color.white;
+            }
+            else if (net.CurrentRole == NetworkPlayRole.Client)
+            {
+                GUI.color = new Color(1f, 0.4f, 0.5f);
+                string roleText = net.assignedLocalPlayerId == 1 ? "PLAYER 1 (XANH)" : (net.assignedLocalPlayerId == 2 ? "PLAYER 2 (ĐỎ)" : "KHÁN GIẢ");
+                GUILayout.Label($"🔗 ĐÃ VÀO PHÒNG ({net.networkAddress}) - VỊ TRÍ: {roleText} - PING: {net.RoundTripTime:F0}ms", EditorBoldLabel(), GUILayout.Width(rect.width - 180));
+                GUI.color = Color.white;
+
+                GUI.backgroundColor = new Color(0.9f, 0.25f, 0.25f);
+                if (GUILayout.Button("⏹️ RỜI PHÒNG", GUILayout.Height(30), GUILayout.Width(150)))
+                {
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                    net.StopMatch();
+                }
+                GUI.backgroundColor = Color.white;
+            }
+
+            GUILayout.EndHorizontal();
+            GUILayout.EndArea();
         }
 
         private void DrawPlayerSelectionPanel(Rect rect, int playerNum)
@@ -400,6 +506,15 @@ namespace ShadowFight2D.UI
 
             if (p1 != null)
             {
+                if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.CurrentRole == NetworkPlayRole.Client)
+                {
+                    p1.controlType = ControlType.NetworkRemote;
+                }
+                else
+                {
+                    p1.controlType = ControlType.Human;
+                }
+
                 p1.ApplyLoadout(p1SelectedWeapon, p1SelectedSkill1, p1SelectedSkill2);
                 p1.ResetForRound(new Vector3(-5.5f, -3.35f, 0));
                 p1.SetFacing(1);
@@ -407,7 +522,24 @@ namespace ShadowFight2D.UI
 
             if (p2 != null)
             {
-                p2.controlType = p2ControlType;
+                if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.IsNetworkActive)
+                {
+                    if (ShadowNetworkManager.Instance.CurrentRole == NetworkPlayRole.Host)
+                    {
+                        p2.controlType = ShadowNetworkManager.Instance.ConnectedClientsCount > 0
+                            ? ControlType.NetworkRemote
+                            : p2ControlType;
+                    }
+                    else if (ShadowNetworkManager.Instance.CurrentRole == NetworkPlayRole.Client)
+                    {
+                        p2.controlType = ControlType.Human;
+                    }
+                }
+                else
+                {
+                    p2.controlType = p2ControlType;
+                }
+
                 p2.ApplyLoadout(p2SelectedWeapon, p2SelectedSkill1, p2SelectedSkill2);
                 p2.ResetForRound(new Vector3(5.5f, -3.35f, 0));
                 p2.SetFacing(-1);
@@ -415,7 +547,7 @@ namespace ShadowFight2D.UI
                 var ai = p2.GetComponent<AI.FighterAI>();
                 if (ai != null)
                 {
-                    ai.difficulty = p2ControlType;
+                    ai.difficulty = p2.controlType;
                     ai.ConfigureDifficulty();
                 }
             }
@@ -426,6 +558,12 @@ namespace ShadowFight2D.UI
                 StopCoroutine(_countdownCoroutine);
             }
             _countdownCoroutine = StartCoroutine(RoundIntroCountdownRoutine());
+
+            // Broadcast to connected client if hosting
+            if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.CurrentRole == NetworkPlayRole.Host)
+            {
+                ShadowNetworkManager.Instance.SendMatchStateToAll();
+            }
         }
 
         public IEnumerator RoundIntroCountdownRoutine()
@@ -523,6 +661,34 @@ namespace ShadowFight2D.UI
             float barWidth = Mathf.Min(w * 0.38f, 440f);
             float barHeight = 24f;
             float topY = 22f;
+
+            // Mirror Network Status in combat
+            if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.IsNetworkActive)
+            {
+                var net = ShadowNetworkManager.Instance;
+                float netW = 195f;
+                Rect netRect = new Rect(w - netW - 15f, 15f, netW, 26f);
+                GUI.DrawTexture(netRect, _darkTex);
+                string text = "";
+                Color c = Color.white;
+                if (net.CurrentRole == NetworkPlayRole.DedicatedServer)
+                {
+                    text = $"🖥️ SERVER | Đấu thủ: {net.ConnectedClientsCount}/2";
+                    c = new Color(1f, 0.85f, 0.3f);
+                }
+                else if (net.CurrentRole == NetworkPlayRole.Host)
+                {
+                    text = $"👑 HOST (P1) | ĐỐI THỦ: {(net.ConnectedClientsCount > 0 ? "1/1" : "CHỜ...")}";
+                    c = Color.cyan;
+                }
+                else
+                {
+                    string r = net.assignedLocalPlayerId == 1 ? "P1" : (net.assignedLocalPlayerId == 2 ? "P2" : "KHÁN GIẢ");
+                    text = $"🔗 CLIENT ({r}) | {net.RoundTripTime:F0}ms";
+                    c = net.assignedLocalPlayerId == 1 ? Color.cyan : (net.assignedLocalPlayerId == 2 ? new Color(1f, 0.4f, 0.5f) : Color.yellow);
+                }
+                GUI.Label(netRect, text, new GUIStyle(EditorBoldLabel()) { fontSize = 11, alignment = TextAnchor.MiddleCenter, normal = { textColor = c } });
+            }
 
             // Timer in Center
             float timerW = 80f;

@@ -220,6 +220,16 @@ namespace ShadowFight2D.Fighters
             // Ground check
             CheckGrounded();
 
+            // Ensure physical pass-through: fighters NEVER block each other physically
+            if (opponent != null && _collider != null)
+            {
+                Collider2D oppCol = opponent.GetComponent<Collider2D>();
+                if (oppCol != null)
+                {
+                    Physics2D.IgnoreCollision(_collider, oppCol, true);
+                }
+            }
+
             // Auto-face opponent if free
             if (opponent != null && state != FighterState.Dash && state != FighterState.HitStun)
             {
@@ -246,7 +256,7 @@ namespace ShadowFight2D.Fighters
             bool grounded = false;
             float r = _collider != null ? _collider.radius : 0.55f;
 
-            // 1. Collider Cast downward (ignores self by default in Unity)
+            // 1. Collider Cast downward (ignores self and opponent)
             if (_collider != null)
             {
                 ContactFilter2D filter = new ContactFilter2D();
@@ -255,7 +265,8 @@ namespace ShadowFight2D.Fighters
                 int count = _collider.Cast(Vector2.down, filter, castHits, 0.16f);
                 for (int i = 0; i < count; i++)
                 {
-                    if (castHits[i].collider != null && castHits[i].collider.gameObject != gameObject)
+                    if (castHits[i].collider != null && castHits[i].collider.gameObject != gameObject &&
+                        (opponent == null || castHits[i].collider.gameObject != opponent.gameObject))
                     {
                         if (castHits[i].normal.y > 0.3f)
                         {
@@ -294,7 +305,8 @@ namespace ShadowFight2D.Fighters
             RaycastHit2D[] hits = Physics2D.RaycastAll(origin, Vector2.down, dist);
             for (int i = 0; i < hits.Length; i++)
             {
-                if (hits[i].collider != null && hits[i].collider.gameObject != gameObject && !hits[i].collider.isTrigger)
+                if (hits[i].collider != null && hits[i].collider.gameObject != gameObject &&
+                    (opponent == null || hits[i].collider.gameObject != opponent.gameObject) && !hits[i].collider.isTrigger)
                 {
                     if (hits[i].normal.y > 0.3f)
                     {
@@ -307,6 +319,7 @@ namespace ShadowFight2D.Fighters
 
         private void OnCollisionEnter2D(Collision2D col)
         {
+            if (opponent != null && col.gameObject == opponent.gameObject) return;
             for (int i = 0; i < col.contactCount; i++)
             {
                 if (col.GetContact(i).normal.y > 0.35f)
@@ -320,6 +333,7 @@ namespace ShadowFight2D.Fighters
 
         private void OnCollisionStay2D(Collision2D col)
         {
+            if (opponent != null && col.gameObject == opponent.gameObject) return;
             for (int i = 0; i < col.contactCount; i++)
             {
                 if (col.GetContact(i).normal.y > 0.35f)
@@ -332,6 +346,52 @@ namespace ShadowFight2D.Fighters
                     break;
                 }
             }
+        }
+
+        public void ExecuteNetworkInputs(float horizontal, float vertical, bool jumpDown, bool dashDown, bool attackDown, bool heavyDown, bool skill1Down, bool skill2Down, bool blockPressed)
+        {
+            if (state == FighterState.HitStun || state == FighterState.KnockedDown || _isDashing || IsDead)
+                return;
+
+            ExecuteMovement(horizontal, vertical, jumpDown);
+            SetBlocking(blockPressed);
+
+            if (dashDown)
+            {
+                Vector2 dashDir = new Vector2(horizontal, vertical).normalized;
+                TryDash(dashDir);
+            }
+
+            if (attackDown && state != FighterState.Attack && state != FighterState.HeavyAttack)
+            {
+                PerformNormalAttack();
+            }
+            else if (heavyDown && state != FighterState.Attack && state != FighterState.HeavyAttack)
+            {
+                PerformHeavyAttack();
+            }
+            else if (skill1Down)
+            {
+                TryCastSkill(1);
+            }
+            else if (skill2Down)
+            {
+                TryCastSkill(2);
+            }
+        }
+
+        public void SyncNetworkState(Vector2 pos, Vector2 vel, int facing, int hp, float mp, FighterState st, int combo)
+        {
+            transform.position = Vector3.Lerp(transform.position, new Vector3(pos.x, pos.y, transform.position.z), Time.deltaTime * 20f);
+            if (_rb != null)
+            {
+                _rb.linearVelocity = vel;
+            }
+            SetFacing(facing);
+            currentHealth = hp;
+            currentMana = mp;
+            state = st;
+            _currentComboCount = combo;
         }
 
         public void SetFacing(int dir)

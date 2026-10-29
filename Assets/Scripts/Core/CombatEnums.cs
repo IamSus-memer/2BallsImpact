@@ -48,7 +48,8 @@ namespace ShadowFight2D.Core
         Human = 0,
         AI_Easy = 1,
         AI_Medium = 2,
-        AI_Hard = 3
+        AI_Hard = 3,
+        NetworkRemote = 4
     }
 
     public enum MatchState

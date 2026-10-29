@@ -5,6 +5,7 @@ using ShadowFight2D.Arena;
 using ShadowFight2D.UI;
 using ShadowFight2D.Audio;
 using ShadowFight2D.VFX;
+using ShadowFight2D.Network;
 
 namespace ShadowFight2D.Core
 {
@@ -44,9 +45,14 @@ namespace ShadowFight2D.Core
 
         public void InitializeGame()
         {
-            // 1. Audio & VFX
+            // 1. Audio, VFX & Mirror Networking
             _ = ProceduralAudio.Instance;
             _ = ShadowVFXManager.Instance;
+            ShadowNetworkManager.EnsureInitialized();
+            if (GetComponent<ShadowNetworkController>() == null)
+            {
+                gameObject.AddComponent<ShadowNetworkController>();
+            }
 
             // Clean up any legacy template placeholders
             GameObject oldP1 = GameObject.Find("Player1");
@@ -100,6 +106,14 @@ namespace ShadowFight2D.Core
             // Link Opponents
             player1.opponent = player2;
             player2.opponent = player1;
+
+            // Physical Pass-Through: Allow fighters to pass through each other without blocking
+            Collider2D c1 = player1.GetComponent<Collider2D>();
+            Collider2D c2 = player2.GetComponent<Collider2D>();
+            if (c1 != null && c2 != null)
+            {
+                Physics2D.IgnoreCollision(c1, c2, true);
+            }
 
             // Camera Links
             gameCamera.p1 = player1;
