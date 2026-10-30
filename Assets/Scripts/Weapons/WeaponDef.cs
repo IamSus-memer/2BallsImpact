@@ -32,7 +32,7 @@ namespace ShadowFight2D.Weapons
                         vietnameseTitle = "Cận Thân: Quyền Giáp Bóng Tối",
                         description = "Tốc độ ra đòn cực nhanh, áp sát dồn dập, đòn nặng hất tung đối thủ lên không trung.",
                         attackRange = 1.35f,
-                        attackSpeed = 0.16f,
+                        attackSpeed = 0.11f,
                         comboHits = 3,
                         comboDamage = new int[] { 28, 36, 56 },
                         heavyDamage = 85,
@@ -79,8 +79,8 @@ namespace ShadowFight2D.Weapons
                         attackRange = 10f,
                         attackSpeed = 0.25f,
                         comboHits = 2,
-                        comboDamage = new int[] { 35, 45 },
-                        heavyDamage = 105,
+                        comboDamage = new int[] { 15, 20 },
+                        heavyDamage = 80,
                         manaGainOnHit = 10
                     };
 
