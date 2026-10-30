@@ -218,9 +218,9 @@ namespace ShadowFight2D.Arena
             BuildBoundaryShield("WallRight", arenaWidth * 0.5f, 5f, 1.2f, 22f, new Color(1f, 0.25f, 0.35f));
 
             // 3. Floating Platforms (Heavenly Bridges)
-            BuildPlatform("FloatLeft", -6.5f, -1.1f, 4.8f, 0.38f, Color.cyan);
-            BuildPlatform("FloatRight", 6.5f, -1.1f, 4.8f, 0.38f, new Color(1f, 0.25f, 0.35f));
-            BuildPlatform("FloatHighCenter", 0f, 1.8f, 3.6f, 0.32f, Color.yellow);
+            BuildPlatform("FloatLeft", -6.5f, -0.6f, 4.8f, 0.62f, Color.cyan);
+            BuildPlatform("FloatRight", 6.5f, -0.6f, 4.8f, 0.62f, new Color(1f, 0.25f, 0.35f));
+            BuildPlatform("FloatHighCenter", 0f, 2.4f, 3.6f, 0.55f, Color.yellow);
 
             // 4. Majestic Oriental Torii Gate & Silhouette Temple Architecture
             BuildToriiSanctuary();

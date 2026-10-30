@@ -43,7 +43,7 @@ namespace ShadowFight2D.Skills
                         description = "Tụ luồng hắc năng lượng cực lớn bắn chưởng xuyên đấu trường, đẩy lùi và hất văng đối thủ.",
                         manaCost = 40,
                         cooldown = 4.0f,
-                        damage = 145,
+                        damage = 70,
                         castTime = 0.35f
                     };
 

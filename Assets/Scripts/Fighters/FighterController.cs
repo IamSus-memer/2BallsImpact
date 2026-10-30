@@ -237,8 +237,9 @@ namespace ShadowFight2D.Fighters
                 SetFacing(desiredFace);
             }
 
-            // Handle Input if human controlled
-            if (controlType == ControlType.Human)
+            // Handle Input if human controlled (offline only)
+            // In network mode, ShadowNetworkController handles input collection and calls ExecuteNetworkInputs directly.
+            if (controlType == ControlType.Human && !Mirror.NetworkClient.active && !Mirror.NetworkServer.active)
             {
                 HandlePlayerInput();
             }
