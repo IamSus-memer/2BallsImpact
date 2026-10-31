@@ -105,3 +105,24 @@ Tự do lựa chọn 2 chiêu thức trước mỗi trận đấu từ kho bí k
    - Nhấn **`Escape`** hoặc **`P`** (hoặc nút **`⏸️ TẠM DỪNG`** trên HUD).
    - Mọi hoạt động, đòn đánh, đạn bay và hiệu ứng lập tức đóng băng hoàn toàn.
    - Bảng tạm dừng cho phép: Tiếp tục chơi (Resume), Đấu lại ván này (Restart Round), hoặc Đổi vũ khí/chiêu thức (Selection).
+
+---
+
+## 🌐 CHƠI ONLINE MULTIPLAYER VỚI ASSET MIRROR (LAN / IP)
+
+Hệ thống đã tích hợp toàn diện asset mạng **Mirror Networking (KCP Transport)**:
+1. **Chế Độ 1: Host - Client (Tiện lợi cho 2 máy)**:
+   - **Máy 1 (Host - P1)**: Nhấn **`👑 HOST (P1)`**. Bạn vừa là máy chủ vừa điều khiển **Player 1 (Xanh)**.
+   - **Máy 2 (Client - P2)**: Nhập IP máy 1 và nhấn **`🔗 VÀO PHÒNG`** để điều khiển **Player 2 (Đỏ)**.
+2. **Chế Độ 2: Dedicated Server (Máy của bạn làm Trọng tài, 2 máy khác kết nối vào đấu)**:
+   - **Máy của bạn (Server trọng tài)**: Nhấn **`🖥️ SERVER RIÊNG`**. Màn hình của bạn chuyển thành chế độ máy chủ trung gian & camera toàn cảnh theo dõi trận đấu.
+   - **Máy thứ nhất kết nối vào**: Nhập IP máy bạn -> Nhấn **`🔗 VÀO PHÒNG`** -> Tự động nhận quyền điều khiển **Player 1 (Xanh)**.
+   - **Máy thứ hai kết nối vào**: Nhập IP máy bạn -> Nhấn **`🔗 VÀO PHÒNG`** -> Tự động nhận quyền điều khiển **Player 2 (Đỏ)**.
+   - **Máy thứ 3 trở đi**: Tự động trở thành **Khán giả (Spectator)** xem trực tiếp trận đấu với góc nhìn mượt mà.
+3. **Đồng Bộ Thời Gian Thực (High-Performance Sync)**:
+   - Đồng bộ vị trí, vận tốc, trạng thái đòn đánh, chiêu thức, lượng máu, mana và combo với tần số 30~60Hz.
+   - Dự đoán hành động phía Client (Client-Side Prediction) cho cảm giác điều khiển mượt mà, không độ trễ.
+   - Bảng HUD hiển thị Ping / Độ trễ trực tiếp theo thời gian thực.
+4. **Cơ Chế Đi Xuyên Qua Nhau (Physical Pass-Through)**:
+   - Hai đấu thủ không còn bị cản trở hay va chạm cứng dạng vật lý đẩy lùi. Cả hai có thể tự do đi, nhảy và lướt (dash) xuyên qua nhau để đổi góc (cross-up) và né đòn như các game đối kháng đỉnh cao.
+

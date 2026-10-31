@@ -55,9 +55,12 @@
   <ItemGroup>
     <Compile Include="Assets\Scripts\Arena\ArenaBuilder.cs" />
     <Compile Include="Assets\Scripts\UI\FightHUD.cs" />
+    <Compile Include="Assets\Scripts\Network\ShadowNetworkMessages.cs" />
     <Compile Include="Assets\Scripts\Weapons\WeaponVisualRenderer.cs" />
     <Compile Include="Assets\Scripts\VFX\ShadowVFXManager.cs" />
     <Compile Include="Assets\Scripts\Core\CombatEnums.cs" />
+    <Compile Include="Assets\Scripts\Network\ShadowNetworkController.cs" />
+    <Compile Include="Assets\Scripts\Network\ShadowNetworkManager.cs" />
     <Compile Include="Assets\Scripts\VFX\ProceduralSprites.cs" />
     <Compile Include="Assets\Scripts\Core\InputHelper.cs" />
     <Compile Include="Assets\Scripts\Combat\CombatProjectile.cs" />

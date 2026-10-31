@@ -32,7 +32,7 @@ namespace ShadowFight2D.Weapons
                         vietnameseTitle = "Cận Thân: Quyền Giáp Bóng Tối",
                         description = "Tốc độ ra đòn cực nhanh, áp sát dồn dập, đòn nặng hất tung đối thủ lên không trung.",
                         attackRange = 1.35f,
-                        attackSpeed = 0.16f,
+                        attackSpeed = 0.11f,
                         comboHits = 3,
                         comboDamage = new int[] { 28, 36, 56 },
                         heavyDamage = 85,
@@ -62,7 +62,7 @@ namespace ShadowFight2D.Weapons
                         vietnameseTitle = "Cán Dài: Long Thương / Thiết Bổng",
                         description = "Tầm đánh xa nhất cận chiến, kiểm soát khoảng cách tuyệt đối, đòn nặng xoay tròn liên hoàn đẩy lùi kẻ địch.",
                         attackRange = 3.6f,
-                        attackSpeed = 0.28f,
+                        attackSpeed = 0.5f,
                         comboHits = 2,
                         comboDamage = new int[] { 55, 75 },
                         heavyDamage = 120,
@@ -77,10 +77,10 @@ namespace ShadowFight2D.Weapons
                         vietnameseTitle = "Tầm Xa: Phi Tiêu & Hắc Cung",
                         description = "Tấn công tầm xa liên tục bằng phi tiêu bóng tối, đòn nặng tụ lực bắn tên xuyên giáp kích nổ.",
                         attackRange = 10f,
-                        attackSpeed = 0.25f,
+                        attackSpeed = 0.2f,
                         comboHits = 2,
-                        comboDamage = new int[] { 35, 45 },
-                        heavyDamage = 105,
+                        comboDamage = new int[] { 15, 20 },
+                        heavyDamage = 40,
                         manaGainOnHit = 10
                     };
 

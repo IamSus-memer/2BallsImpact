@@ -44,7 +44,7 @@ namespace ShadowFight2D.AI
 
         private void Update()
         {
-            if (_self.controlType == ControlType.Human || _self.IsDead) return;
+            if (_self.controlType == ControlType.Human || _self.controlType == ControlType.NetworkRemote || _self.IsDead) return;
             if (Time.timeScale == 0f) return;
             if (UI.FightHUD.Instance != null && UI.FightHUD.Instance.matchState != MatchState.Fighting) return;
 

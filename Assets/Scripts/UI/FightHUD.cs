@@ -7,6 +7,7 @@ using ShadowFight2D.Weapons;
 using ShadowFight2D.Skills;
 using ShadowFight2D.Audio;
 using ShadowFight2D.VFX;
+using ShadowFight2D.Network;
 
 namespace ShadowFight2D.UI
 {
@@ -32,6 +33,9 @@ namespace ShadowFight2D.UI
         public SkillId p2SelectedSkill1 = SkillId.CycloneSpin;
         public SkillId p2SelectedSkill2 = SkillId.MeteorSlam;
         public ControlType p2ControlType = ControlType.AI_Medium;
+
+        // Mirror Network settings
+        public string serverIpInput = "127.0.0.1";
 
         // Banner announcement
         private string _bannerText = "";
@@ -201,14 +205,22 @@ namespace ShadowFight2D.UI
             GUI.DrawTexture(new Rect(0, 0, w, h), _darkTex);
 
             // Title
-            GUI.Label(new Rect(0, 18, w, 40), "⚔️ SHADOW FIGHT: DUEL OF SPHERES ⚔️", _titleStyle);
-            GUI.Label(new Rect(0, 58, w, 25), "MÀN HÌNH CHỜ & THIẾT LẬP VŨ KHÍ TRƯỚC KHI VÀO TRẬN ĐẤU", _subStyle);
+            GUIStyle bigTitle = new GUIStyle(_titleStyle) { fontSize = 36, fontStyle = FontStyle.BoldAndItalic };
+            bigTitle.normal.textColor = Color.yellow;
+            GUI.Label(new Rect(0, 10, w, 46), "⚔️ SHADOW FIGHT: DUEL OF SPHERES ⚔️", bigTitle);
+            GUI.Label(new Rect(0, 54, w, 26), "CHọN VŨ KHÍ & CHIÊU THỨC RÒI VÀO TRẬN ĐẤU!", new GUIStyle(_subStyle) { fontSize = 16 });
 
-            float panelWidth = Mathf.Min(w * 0.44f, 520f);
+            // Mirror Network Bar
+            float netBarW = w * 0.98f;
+            DrawMirrorNetworkBar(new Rect((w - netBarW) * 0.5f, 86f, netBarW, 52f));
+
+            float gap = 8f;
+            float panelWidth = w * 0.49f - gap;
             float panelHeight = h - 220f;
-            float p1X = w * 0.5f - panelWidth - 20f;
-            float p2X = w * 0.5f + 20f;
-            float topY = 95f;
+            float p1X = gap * 0.5f;
+            float p2X = w * 0.5f + gap * 0.5f;
+            float topY = 146f;
+
 
             // Player 1 Card (Cyan)
             DrawPlayerSelectionPanel(new Rect(p1X, topY, panelWidth, panelHeight), 1);
@@ -217,18 +229,19 @@ namespace ShadowFight2D.UI
             DrawPlayerSelectionPanel(new Rect(p2X, topY, panelWidth, panelHeight), 2);
 
             // Center VS Badge
-            float vsW = 60f;
-            float vsH = 40f;
+            float vsW = 72f;
+            float vsH = 50f;
             Rect vsRect = new Rect((w - vsW) * 0.5f, topY + panelHeight * 0.42f, vsW, vsH);
-            GUI.DrawTexture(vsRect, MakeTex(2, 2, new Color(0.1f, 0.12f, 0.16f, 0.95f)));
-            GUI.Label(vsRect, "VS", new GUIStyle(_titleStyle) { fontSize = 22, normal = { textColor = Color.yellow } });
+            GUI.DrawTexture(vsRect, MakeTex(2, 2, new Color(0.15f, 0.1f, 0.05f, 0.98f)));
+            GUI.Label(vsRect, "VS", new GUIStyle(_titleStyle) { fontSize = 30, normal = { textColor = Color.yellow } });
 
             // Bottom Start Duel Button
-            float btnW = 380f;
-            float btnH = 54f;
-            Rect startRect = new Rect((w - btnW) * 0.5f, h - 85f, btnW, btnH);
-            GUI.backgroundColor = new Color(0.15f, 0.88f, 0.42f);
-            if (GUI.Button(startRect, "⚔️ SẴN SÀNG - VÀO TRẬN ĐẤU (FIGHT!) ⚔️", _buttonStyle))
+            float btnW = 480f;
+            float btnH = 62f;
+            Rect startRect = new Rect((w - btnW) * 0.5f, h - 78f, btnW, btnH);
+            GUI.backgroundColor = new Color(0.12f, 0.88f, 0.38f);
+            GUIStyle startStyle = new GUIStyle(_buttonStyle) { fontSize = 22, fontStyle = FontStyle.BoldAndItalic };
+            if (GUI.Button(startRect, "⚔️ SẴN SÀNG - VÀO TRẬN ĐẤU (FIGHT!) ⚔️", startStyle))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
                 StartDuel();
@@ -236,77 +249,208 @@ namespace ShadowFight2D.UI
             GUI.backgroundColor = Color.white;
         }
 
+
+        private void DrawMirrorNetworkBar(Rect rect)
+        {
+            GUI.DrawTexture(rect, MakeTex(2, 2, new Color(0.08f, 0.1f, 0.14f, 0.95f)));
+
+            var net = ShadowNetworkManager.Instance;
+            if (net == null) return;
+
+            GUILayout.BeginArea(new Rect(rect.x + 12, rect.y + 6, rect.width - 24, rect.height - 12));
+            GUILayout.BeginHorizontal();
+
+            if (!net.IsNetworkActive)
+            {
+                GUI.color = new Color(0.85f, 0.85f, 0.85f);
+                GUILayout.Label("🌐 MIRROR:", EditorBoldLabel(), GUILayout.Width(85));
+                GUI.color = Color.white;
+
+                // Host button
+                GUI.backgroundColor = new Color(0.2f, 0.8f, 0.95f);
+                if (GUILayout.Button("👑 HOST (P1)", GUILayout.Height(30), GUILayout.Width(115)))
+                {
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                    net.StartHostMatch();
+                }
+
+                // Dedicated Server button
+                GUI.backgroundColor = new Color(0.95f, 0.75f, 0.2f);
+                if (GUILayout.Button("🖥️ SERVER RIÊNG", GUILayout.Height(30), GUILayout.Width(135)))
+                {
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                    net.StartDedicatedServer();
+                }
+
+                GUILayout.Space(6);
+                GUILayout.Label("IP:", EditorBoldLabel(), GUILayout.Width(25));
+                serverIpInput = GUILayout.TextField(serverIpInput, GUILayout.Width(105), GUILayout.Height(28));
+
+                // Join button
+                GUI.backgroundColor = new Color(1f, 0.35f, 0.45f);
+                if (GUILayout.Button("🔗 VÀO PHÒNG", GUILayout.Height(30), GUILayout.Width(125)))
+                {
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                    net.JoinMatch(serverIpInput);
+                }
+                GUI.backgroundColor = Color.white;
+            }
+            else if (net.CurrentRole == NetworkPlayRole.DedicatedServer)
+            {
+                GUI.color = new Color(1f, 0.85f, 0.3f);
+                string p1Status = net.p1ConnectionId != -1 ? "P1: Đã Vào" : "P1: Chờ...";
+                string p2Status = net.p2ConnectionId != -1 ? "P2: Đã Vào" : "P2: Chờ...";
+                GUILayout.Label($"🖥️ DEDICATED SERVER | {p1Status} | {p2Status} | Khách: {net.ConnectedClientsCount}", EditorBoldLabel(), GUILayout.Width(rect.width - 180));
+                GUI.color = Color.white;
+
+                GUI.backgroundColor = new Color(0.9f, 0.25f, 0.25f);
+                if (GUILayout.Button("⏹️ DỪNG SERVER", GUILayout.Height(30), GUILayout.Width(150)))
+                {
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                    net.StopMatch();
+                }
+                GUI.backgroundColor = Color.white;
+            }
+            else if (net.CurrentRole == NetworkPlayRole.Host)
+            {
+                GUI.color = Color.cyan;
+                string statusText = net.ConnectedClientsCount > 0
+                    ? $"👑 ĐANG HOST (PORT 7777) - ĐỐI THỦ ĐÃ VÀO ({net.ConnectedClientsCount}/1)"
+                    : "👑 ĐANG HOST (PORT 7777) - ĐANG CHỜ ĐỐI THỦ VÀO...";
+                GUILayout.Label(statusText, EditorBoldLabel(), GUILayout.Width(rect.width - 180));
+                GUI.color = Color.white;
+
+                GUI.backgroundColor = new Color(0.9f, 0.25f, 0.25f);
+                if (GUILayout.Button("⏹️ HỦY PHÒNG", GUILayout.Height(30), GUILayout.Width(150)))
+                {
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                    net.StopMatch();
+                }
+                GUI.backgroundColor = Color.white;
+            }
+            else if (net.CurrentRole == NetworkPlayRole.Client)
+            {
+                GUI.color = new Color(1f, 0.4f, 0.5f);
+                string roleText = net.assignedLocalPlayerId == 1 ? "PLAYER 1 (XANH)" : (net.assignedLocalPlayerId == 2 ? "PLAYER 2 (ĐỎ)" : "KHÁN GIẢ");
+                GUILayout.Label($"🔗 ĐÃ VÀO PHÒNG ({net.networkAddress}) - VỊ TRÍ: {roleText} - PING: {net.RoundTripTime:F0}ms", EditorBoldLabel(), GUILayout.Width(rect.width - 180));
+                GUI.color = Color.white;
+
+                GUI.backgroundColor = new Color(0.9f, 0.25f, 0.25f);
+                if (GUILayout.Button("⏹️ RỜI PHÒNG", GUILayout.Height(30), GUILayout.Width(150)))
+                {
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                    net.StopMatch();
+                }
+                GUI.backgroundColor = Color.white;
+            }
+
+            GUILayout.EndHorizontal();
+            GUILayout.EndArea();
+        }
+
         private void DrawPlayerSelectionPanel(Rect rect, int playerNum)
         {
-            GUI.Box(rect, "");
-            GUILayout.BeginArea(new Rect(rect.x + 15, rect.y + 15, rect.width - 30, rect.height - 30));
-
+            // Panel background with colored tint
             Color pColor = playerNum == 1 ? Color.cyan : new Color(1f, 0.3f, 0.4f);
+            Color panelBg = playerNum == 1
+                ? new Color(0.02f, 0.07f, 0.12f, 0.97f)
+                : new Color(0.12f, 0.02f, 0.04f, 0.97f);
+            GUI.DrawTexture(rect, MakeTex(2, 2, panelBg));
+
+            // Colored top border
             GUI.color = pColor;
-            GUILayout.Label(playerNum == 1 ? "★ PLAYER 1 (XANH CYAN)" : "★ PLAYER 2 (ĐỎ CRIMSON)", _titleStyle);
+            GUI.DrawTexture(new Rect(rect.x, rect.y, rect.width, 5f), _whiteTex);
             GUI.color = Color.white;
 
-            GUILayout.Space(10);
+            GUILayout.BeginArea(new Rect(rect.x + 18, rect.y + 16, rect.width - 36, rect.height - 32));
 
-            // Weapon Selection
-            GUILayout.Label("1. CHỌN VŨ KHÍ (WEAPON):", EditorBoldLabel());
+            // Player Header
+            GUIStyle headerStyle = new GUIStyle(_titleStyle) { fontSize = 26, fontStyle = FontStyle.BoldAndItalic };
+            headerStyle.normal.textColor = pColor;
+            GUILayout.Label(playerNum == 1 ? "★ PLAYER 1  —  (XANH CYAN)" : "★ PLAYER 2  —  (ĐỎ CRIMSON)", headerStyle);
+
+            GUILayout.Space(14);
+
+            // ── WEAPON SELECTION ──
+            GUIStyle sectionLabel = new GUIStyle(GUI.skin.label)
+            {
+                fontStyle = FontStyle.Bold,
+                fontSize = 18,
+                normal = { textColor = new Color(1f, 0.92f, 0.6f) }
+            };
+            GUILayout.Label("⛳ CHỌN VŨ KHÍ (WEAPON):", sectionLabel);
+            GUILayout.Space(6);
+
             WeaponType curW = playerNum == 1 ? p1SelectedWeapon : p2SelectedWeapon;
-
             GUILayout.BeginHorizontal();
             foreach (WeaponType wt in Enum.GetValues(typeof(WeaponType)))
             {
                 bool isSelected = curW == wt;
-                GUI.backgroundColor = isSelected ? pColor : Color.gray;
+                GUI.backgroundColor = isSelected ? pColor : new Color(0.25f, 0.27f, 0.32f);
                 string label = GetWeaponShortName(wt);
-                if (GUILayout.Button(label, GUILayout.Height(32)))
+                GUIStyle btnStyle = new GUIStyle(GUI.skin.button)
+                {
+                    fontSize = isSelected ? 17 : 15,
+                    fontStyle = isSelected ? FontStyle.BoldAndItalic : FontStyle.Bold
+                };
+                if (GUILayout.Button(label, btnStyle, GUILayout.Height(58)))
                 {
                     if (playerNum == 1) p1SelectedWeapon = wt;
                     else p2SelectedWeapon = wt;
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.6f);
                 }
             }
             GUILayout.EndHorizontal();
             GUI.backgroundColor = Color.white;
 
             WeaponData wData = WeaponData.GetDefault(playerNum == 1 ? p1SelectedWeapon : p2SelectedWeapon);
-            GUILayout.Label($"» {wData.vietnameseTitle}", EditorItalicLabel());
-            GUILayout.Label($"  {wData.description}", _subStyle);
+            GUIStyle weaponTitle = new GUIStyle(GUI.skin.label) { fontSize = 17, fontStyle = FontStyle.BoldAndItalic, normal = { textColor = pColor } };
+            GUILayout.Label($"» {wData.vietnameseTitle}", weaponTitle);
+            GUIStyle descStyle = new GUIStyle(GUI.skin.label) { fontSize = 14, wordWrap = true, normal = { textColor = new Color(0.85f, 0.9f, 0.95f) } };
+            GUILayout.Label($"  {wData.description}", descStyle);
 
-            GUILayout.Space(15);
+            GUILayout.Space(18);
 
-            // Skill 1 Selection
+            // ── SKILL 1 ──
             SkillId curS1 = playerNum == 1 ? p1SelectedSkill1 : p2SelectedSkill1;
-            GUILayout.Label("2. CHỌN CHIÊU THỨC 1 (SKILL 1):", EditorBoldLabel());
+            GUILayout.Label("⭐ CHIÊU THỨC 1 (SKILL 1):", sectionLabel);
+            GUILayout.Space(6);
             GUILayout.BeginHorizontal();
             DrawSkillButtons(playerNum, 1, curS1, pColor);
             GUILayout.EndHorizontal();
             SkillData s1Data = SkillData.GetDefault(curS1);
-            GUILayout.Label($"» {s1Data.vietnameseTitle} (Mana: {s1Data.manaCost} | Hồi: {s1Data.cooldown}s)", EditorItalicLabel());
+            GUIStyle skillInfoStyle = new GUIStyle(GUI.skin.label) { fontSize = 15, fontStyle = FontStyle.Italic, normal = { textColor = new Color(1f, 0.92f, 0.45f) } };
+            GUILayout.Label($"» {s1Data.vietnameseTitle}   |   Mana: {s1Data.manaCost}   |   Hồi: {s1Data.cooldown}s", skillInfoStyle);
 
-            GUILayout.Space(12);
+            GUILayout.Space(16);
 
-            // Skill 2 Selection
+            // ── SKILL 2 ──
             SkillId curS2 = playerNum == 1 ? p1SelectedSkill2 : p2SelectedSkill2;
-            GUILayout.Label("3. CHỌN CHIÊU THỨC 2 (SKILL 2):", EditorBoldLabel());
+            GUILayout.Label("⭐ CHIÊU THỨC 2 (SKILL 2):", sectionLabel);
+            GUILayout.Space(6);
             GUILayout.BeginHorizontal();
             DrawSkillButtons(playerNum, 2, curS2, pColor);
             GUILayout.EndHorizontal();
             SkillData s2Data = SkillData.GetDefault(curS2);
-            GUILayout.Label($"» {s2Data.vietnameseTitle} (Mana: {s2Data.manaCost} | Hồi: {s2Data.cooldown}s)", EditorItalicLabel());
+            GUILayout.Label($"» {s2Data.vietnameseTitle}   |   Mana: {s2Data.manaCost}   |   Hồi: {s2Data.cooldown}s", skillInfoStyle);
 
-            // Player 2 Control Mode toggle (Human / AI)
+            // ── P2 CONTROL MODE ──
             if (playerNum == 2)
             {
-                GUILayout.Space(15);
-                GUILayout.Label("CHẾ ĐỘ ĐIỀU KHIỂN P2:", EditorBoldLabel());
+                GUILayout.Space(18);
+                GUILayout.Label("🎮 CHẾ ĐỘ ĐIỀU KHIỂN P2:", sectionLabel);
+                GUILayout.Space(6);
                 GUILayout.BeginHorizontal();
                 foreach (ControlType ct in Enum.GetValues(typeof(ControlType)))
                 {
                     bool isCur = p2ControlType == ct;
-                    GUI.backgroundColor = isCur ? Color.yellow : Color.gray;
-                    string ctLabel = ct == ControlType.Human ? "PvP (Phím)" : ct.ToString().Replace("AI_", "Bot ");
-                    if (GUILayout.Button(ctLabel, GUILayout.Height(28)))
+                    GUI.backgroundColor = isCur ? Color.yellow : new Color(0.25f, 0.27f, 0.32f);
+                    string ctLabel = ct == ControlType.Human ? "👥 PvP (Phím)" : ct.ToString().Replace("AI_", "🤖 Bot ");
+                    GUIStyle ctStyle = new GUIStyle(GUI.skin.button) { fontSize = isCur ? 16 : 14, fontStyle = isCur ? FontStyle.BoldAndItalic : FontStyle.Bold };
+                    if (GUILayout.Button(ctLabel, ctStyle, GUILayout.Height(46)))
                     {
                         p2ControlType = ct;
+                        ProceduralAudio.Play(SoundType.MenuClick, 0.6f);
                     }
                 }
                 GUILayout.EndHorizontal();
@@ -316,14 +460,20 @@ namespace ShadowFight2D.UI
             GUILayout.EndArea();
         }
 
+
         private void DrawSkillButtons(int playerNum, int slot, SkillId current, Color highlight)
         {
             foreach (SkillId s in Enum.GetValues(typeof(SkillId)))
             {
                 bool isSel = current == s;
-                GUI.backgroundColor = isSel ? highlight : Color.gray;
+                GUI.backgroundColor = isSel ? highlight : new Color(0.25f, 0.27f, 0.32f);
                 string sName = GetSkillShortName(s);
-                if (GUILayout.Button(sName, GUILayout.Height(28)))
+                GUIStyle btnStyle = new GUIStyle(GUI.skin.button)
+                {
+                    fontSize = isSel ? 17 : 14,
+                    fontStyle = isSel ? FontStyle.BoldAndItalic : FontStyle.Bold
+                };
+                if (GUILayout.Button(sName, btnStyle, GUILayout.Height(52)))
                 {
                     if (playerNum == 1)
                     {
@@ -335,6 +485,7 @@ namespace ShadowFight2D.UI
                         if (slot == 1) p2SelectedSkill1 = s;
                         else p2SelectedSkill2 = s;
                     }
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.6f);
                 }
             }
             GUI.backgroundColor = Color.white;
@@ -344,10 +495,10 @@ namespace ShadowFight2D.UI
         {
             switch (w)
             {
-                case WeaponType.Unarmed: return "Cận Thân";
-                case WeaponType.Katana: return "Katana";
-                case WeaponType.Spear: return "Cán Dài";
-                case WeaponType.Ranged: return "Tầm Xa";
+                case WeaponType.Unarmed: return "🥊 Cận Thân";
+                case WeaponType.Katana:  return "⚡ Katana";
+                case WeaponType.Spear:   return "🔱 Cán Dài";
+                case WeaponType.Ranged:  return "🏹 Tầm Xa";
                 default: return w.ToString();
             }
         }
@@ -356,12 +507,12 @@ namespace ShadowFight2D.UI
         {
             switch (s)
             {
-                case SkillId.ShadowStep: return "Blink";
-                case SkillId.DarkSurge: return "Surge";
-                case SkillId.CycloneSpin: return "Cyclone";
-                case SkillId.MeteorSlam: return "Meteor";
-                case SkillId.ShadowCounter: return "Counter";
-                case SkillId.ExecutionLaser: return "Laser";
+                case SkillId.ShadowStep:     return "🌀 Blink";
+                case SkillId.DarkSurge:      return "⚡ Surge";
+                case SkillId.CycloneSpin:    return "🌪 Cyclone";
+                case SkillId.MeteorSlam:     return "☄️ Meteor";
+                case SkillId.ShadowCounter:  return "🛡️ Counter";
+                case SkillId.ExecutionLaser: return "🔴 Laser";
                 default: return s.ToString();
             }
         }
@@ -400,6 +551,15 @@ namespace ShadowFight2D.UI
 
             if (p1 != null)
             {
+                if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.CurrentRole == NetworkPlayRole.Client)
+                {
+                    p1.controlType = ControlType.NetworkRemote;
+                }
+                else
+                {
+                    p1.controlType = ControlType.Human;
+                }
+
                 p1.ApplyLoadout(p1SelectedWeapon, p1SelectedSkill1, p1SelectedSkill2);
                 p1.ResetForRound(new Vector3(-5.5f, -3.35f, 0));
                 p1.SetFacing(1);
@@ -407,7 +567,24 @@ namespace ShadowFight2D.UI
 
             if (p2 != null)
             {
-                p2.controlType = p2ControlType;
+                if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.IsNetworkActive)
+                {
+                    if (ShadowNetworkManager.Instance.CurrentRole == NetworkPlayRole.Host)
+                    {
+                        p2.controlType = ShadowNetworkManager.Instance.ConnectedClientsCount > 0
+                            ? ControlType.NetworkRemote
+                            : p2ControlType;
+                    }
+                    else if (ShadowNetworkManager.Instance.CurrentRole == NetworkPlayRole.Client)
+                    {
+                        p2.controlType = ControlType.Human;
+                    }
+                }
+                else
+                {
+                    p2.controlType = p2ControlType;
+                }
+
                 p2.ApplyLoadout(p2SelectedWeapon, p2SelectedSkill1, p2SelectedSkill2);
                 p2.ResetForRound(new Vector3(5.5f, -3.35f, 0));
                 p2.SetFacing(-1);
@@ -415,7 +592,7 @@ namespace ShadowFight2D.UI
                 var ai = p2.GetComponent<AI.FighterAI>();
                 if (ai != null)
                 {
-                    ai.difficulty = p2ControlType;
+                    ai.difficulty = p2.controlType;
                     ai.ConfigureDifficulty();
                 }
             }
@@ -426,6 +603,12 @@ namespace ShadowFight2D.UI
                 StopCoroutine(_countdownCoroutine);
             }
             _countdownCoroutine = StartCoroutine(RoundIntroCountdownRoutine());
+
+            // Broadcast to connected client if hosting
+            if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.CurrentRole == NetworkPlayRole.Host)
+            {
+                ShadowNetworkManager.Instance.SendMatchStateToAll();
+            }
         }
 
         public IEnumerator RoundIntroCountdownRoutine()
@@ -524,6 +707,34 @@ namespace ShadowFight2D.UI
             float barHeight = 24f;
             float topY = 22f;
 
+            // Mirror Network Status in combat
+            if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.IsNetworkActive)
+            {
+                var net = ShadowNetworkManager.Instance;
+                float netW = 195f;
+                Rect netRect = new Rect(w - netW - 15f, 15f, netW, 26f);
+                GUI.DrawTexture(netRect, _darkTex);
+                string text = "";
+                Color c = Color.white;
+                if (net.CurrentRole == NetworkPlayRole.DedicatedServer)
+                {
+                    text = $"🖥️ SERVER | Đấu thủ: {net.ConnectedClientsCount}/2";
+                    c = new Color(1f, 0.85f, 0.3f);
+                }
+                else if (net.CurrentRole == NetworkPlayRole.Host)
+                {
+                    text = $"👑 HOST (P1) | ĐỐI THỦ: {(net.ConnectedClientsCount > 0 ? "1/1" : "CHỜ...")}";
+                    c = Color.cyan;
+                }
+                else
+                {
+                    string r = net.assignedLocalPlayerId == 1 ? "P1" : (net.assignedLocalPlayerId == 2 ? "P2" : "KHÁN GIẢ");
+                    text = $"🔗 CLIENT ({r}) | {net.RoundTripTime:F0}ms";
+                    c = net.assignedLocalPlayerId == 1 ? Color.cyan : (net.assignedLocalPlayerId == 2 ? new Color(1f, 0.4f, 0.5f) : Color.yellow);
+                }
+                GUI.Label(netRect, text, new GUIStyle(EditorBoldLabel()) { fontSize = 11, alignment = TextAnchor.MiddleCenter, normal = { textColor = c } });
+            }
+
             // Timer in Center
             float timerW = 80f;
             Rect timerRect = new Rect((w - timerW) * 0.5f, topY - 5f, timerW, 45f);
@@ -576,7 +787,7 @@ namespace ShadowFight2D.UI
                 GUI.DrawTexture(new Rect(p1X + barWidth * (1f - manaRatio), manaY, barWidth * manaRatio, manaH), _manaBarTex);
 
                 // P1 Bottom Cooldown Bar
-                DrawFighterSkillBar(p1, 20f, h - 90f);
+                DrawFighterSkillBar(p1, 20f, h - 185f);
 
                 // Combo Count
                 if (p1.ComboHits > 1)
@@ -615,7 +826,7 @@ namespace ShadowFight2D.UI
                 GUI.DrawTexture(new Rect(p2X, manaY, barWidth * manaRatio, manaH), _manaBarTex);
 
                 // P2 Bottom Cooldown Bar
-                DrawFighterSkillBar(p2, w - 380f, h - 90f);
+                DrawFighterSkillBar(p2, w - 630f, h - 185f);
 
                 // Combo Count
                 if (p2.ComboHits > 1)
@@ -627,9 +838,9 @@ namespace ShadowFight2D.UI
 
         private void DrawFighterSkillBar(FighterController f, float x, float y)
         {
-            float slotW = 75f;
-            float slotH = 55f;
-            float gap = 8f;
+            float slotW = 150f;
+            float slotH = 110f;
+            float gap = 10f;
 
             // Dash slot
             DrawSlot(new Rect(x, y, slotW, slotH), "DASH (360°)", f.DashCooldownProgress, f.playerId == PlayerId.Player1 ? "[L-Shift]" : "[R-Shift]");
@@ -658,12 +869,12 @@ namespace ShadowFight2D.UI
             bool hasMana = currentMana >= manaCost;
             GUI.color = (progress >= 1f && hasMana) ? Color.white : new Color(0.6f, 0.6f, 0.6f, 0.7f);
 
-            GUI.Label(new Rect(rect.x, rect.y + 4f, rect.width, 18f), title, new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 11, fontStyle = FontStyle.Bold });
-            GUI.Label(new Rect(rect.x, rect.y + 22f, rect.width, 16f), keybind, new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 12 });
+            GUI.Label(new Rect(rect.x, rect.y + 8f, rect.width, 36f), title, new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 22, fontStyle = FontStyle.Bold });
+            GUI.Label(new Rect(rect.x, rect.y + 46f, rect.width, 32f), keybind, new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 24 });
 
             if (manaCost > 0)
             {
-                GUI.Label(new Rect(rect.x, rect.y + 36f, rect.width, 14f), $"{manaCost} MP", new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 10, normal = { textColor = Color.cyan } });
+                GUI.Label(new Rect(rect.x, rect.y + 74f, rect.width, 28f), $"{manaCost} MP", new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 20, normal = { textColor = Color.cyan } });
             }
 
             GUI.color = Color.white;
@@ -675,11 +886,11 @@ namespace ShadowFight2D.UI
             float w = Screen.width;
             float h = Screen.height;
 
-            float boxW = Mathf.Min(w * 0.9f, 680f);
-            Rect helpRect = new Rect((w - boxW) * 0.5f, h - 36f, boxW, 30f);
+            float boxW = Mathf.Min(w * 0.98f, 1360f);
+            Rect helpRect = new Rect((w - boxW) * 0.5f, h - 70f, boxW, 60f);
             GUI.DrawTexture(helpRect, _darkTex);
             string help = "P1: WASD | L-Shift Dash | J/K Đánh | U/I Chiêu | L Đỡ  •  [ESC / P] Tạm dừng  •  [Tab] Menu  •  [R] Đấu lại";
-            GUI.Label(helpRect, help, new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 11, normal = { textColor = new Color(0.9f, 0.92f, 0.95f) } });
+            GUI.Label(helpRect, help, new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 22, normal = { textColor = new Color(0.9f, 0.92f, 0.95f) } });
         }
 
         private void DrawBanner()
