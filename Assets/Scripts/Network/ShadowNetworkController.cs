@@ -38,30 +38,16 @@ namespace ShadowFight2D.Network
                 SendClientInputsToHost();
             }
 
-            // 2. Periodic State Sync
+            // 2. Periodic State Sync (Server-Authoritative)
             if (Time.time - _lastSyncTime >= syncInterval)
             {
                 _lastSyncTime = Time.time;
 
                 if (NetworkServer.active)
                 {
-                    // Host sends Player 1 sync
                     SendFighterSync(GameManager.Instance.player1, 1);
 
-                    // If Player 2 is simulated on server, send P2 sync as well
                     if (GameManager.Instance.player2 != null)
-                    {
-                        SendFighterSync(GameManager.Instance.player2, 2);
-                    }
-                }
-                else if (NetworkClient.isConnected)
-                {
-                    int myId = ShadowNetworkManager.Instance != null ? ShadowNetworkManager.Instance.assignedLocalPlayerId : 2;
-                    if (myId == 1 && GameManager.Instance.player1 != null && GameManager.Instance.player1.controlType == ControlType.Human)
-                    {
-                        SendFighterSync(GameManager.Instance.player1, 1);
-                    }
-                    else if (myId == 2 && GameManager.Instance.player2 != null && GameManager.Instance.player2.controlType == ControlType.Human)
                     {
                         SendFighterSync(GameManager.Instance.player2, 2);
                     }
@@ -138,7 +124,30 @@ namespace ShadowFight2D.Network
                 combo = fighter.ComboHits,
                 weaponType = (int)fighter.weaponType,
                 skill1 = (int)fighter.skill1,
-                skill2 = (int)fighter.skill2
+                skill2 = (int)fighter.skill2,
+                colorIndex = fighter.colorIndex,
+                skinType = (int)fighter.skinType
+            };
+
+            if (NetworkServer.active)
+            {
+                NetworkServer.SendToAll(msg);
+            }
+        }
+
+        public static void SendCombatAction(int sourcePlayerId, int actionType, Vector2 position, int damage = 0, Vector2 knockback = default, bool isHeavy = false)
+        {
+            if (ShadowNetworkManager.Instance == null || !ShadowNetworkManager.Instance.IsNetworkActive)
+                return;
+
+            CombatActionMsg msg = new CombatActionMsg
+            {
+                sourcePlayerId = sourcePlayerId,
+                actionType = actionType,
+                position = position,
+                damage = damage,
+                knockback = knockback,
+                isHeavy = isHeavy
             };
 
             if (NetworkServer.active)

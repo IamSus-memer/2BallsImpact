@@ -12,9 +12,8 @@ namespace ShadowFight2D.Weapons
         public string vietnameseTitle;
         public string description;
 
-        // Stats
         public float attackRange;
-        public float attackSpeed; // combo hit delay
+        public float attackSpeed;
         public int comboHits;
         public int[] comboDamage;
         public int heavyDamage;
@@ -31,7 +30,7 @@ namespace ShadowFight2D.Weapons
                         weaponName = "Shadow Gauntlets",
                         vietnameseTitle = "Cận Thân: Quyền Giáp Bóng Tối",
                         description = "Tốc độ ra đòn cực nhanh, áp sát dồn dập, đòn nặng hất tung đối thủ lên không trung.",
-                        attackRange = 1.35f,
+                        attackRange = 1.5f,
                         attackSpeed = 0.11f,
                         comboHits = 3,
                         comboDamage = new int[] { 28, 36, 56 },
@@ -46,11 +45,11 @@ namespace ShadowFight2D.Weapons
                         weaponName = "Muramasa Blade",
                         vietnameseTitle = "Cận Chiến: Hắc Kiếm Katana",
                         description = "Vũ khí cân bằng hoàn hảo, nhát chém hình bán nguyệt sắc bén, đòn nặng lướt chém xuyên thấu (Iai Slash).",
-                        attackRange = 2.4f,
+                        attackRange = 3.2f,
                         attackSpeed = 0.22f,
                         comboHits = 3,
-                        comboDamage = new int[] { 40, 52, 80 },
-                        heavyDamage = 115,
+                        comboDamage = new int[] { 32, 42, 66 },
+                        heavyDamage = 95,
                         manaGainOnHit = 14
                     };
 
@@ -61,11 +60,11 @@ namespace ShadowFight2D.Weapons
                         weaponName = "Dragon Polearm",
                         vietnameseTitle = "Cán Dài: Long Thương / Thiết Bổng",
                         description = "Tầm đánh xa nhất cận chiến, kiểm soát khoảng cách tuyệt đối, đòn nặng xoay tròn liên hoàn đẩy lùi kẻ địch.",
-                        attackRange = 3.6f,
+                        attackRange = 4.8f,
                         attackSpeed = 0.5f,
                         comboHits = 2,
-                        comboDamage = new int[] { 55, 75 },
-                        heavyDamage = 120,
+                        comboDamage = new int[] { 42, 58 },
+                        heavyDamage = 98,
                         manaGainOnHit = 12
                     };
 

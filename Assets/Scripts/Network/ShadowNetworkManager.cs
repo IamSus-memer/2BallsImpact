@@ -98,13 +98,21 @@ namespace ShadowFight2D.Network
 
             p1ConnectionId = 0; // Host is Player 1
             p2ConnectionId = -1;
+            assignedLocalPlayerId = 1;
 
             Debug.Log("[ShadowNetwork] Starting Host on port 7777...");
             StartHost();
 
+            if (GameManager.Instance != null)
+            {
+                if (GameManager.Instance.player1 != null) GameManager.Instance.player1.controlType = ControlType.Human;
+                if (GameManager.Instance.player2 != null && FightHUD.Instance != null)
+                    GameManager.Instance.player2.controlType = FightHUD.Instance.p2ControlType;
+            }
+
             if (FightHUD.Instance != null)
             {
-                FightHUD.Instance.ShowBanner("👑 ĐÃ TẠO PHÒNG HOST (PORT 7777) - BẠN LÀ P1 (XANH)", 4f);
+                FightHUD.Instance.ShowBanner("👑 ĐÃ TẠO PHÒNG HOST (PORT 7777) - BẠN ĐIỀU KHIỂN PLAYER 1!", 4f);
             }
         }
 
@@ -220,7 +228,14 @@ namespace ShadowFight2D.Network
             }
             else // Host mode (Host is P1)
             {
-                if (conn.connectionId != 0)
+                if (conn.connectionId == 0)
+                {
+                    p1ConnectionId = 0;
+                    assignedId = 1;
+                    if (GameManager.Instance != null && GameManager.Instance.player1 != null)
+                        GameManager.Instance.player1.controlType = ControlType.Human;
+                }
+                else
                 {
                     p2ConnectionId = conn.connectionId;
                     assignedId = 2;
@@ -236,7 +251,7 @@ namespace ShadowFight2D.Network
                 isDedicatedServer = CurrentRole == NetworkPlayRole.DedicatedServer
             });
 
-            if (FightHUD.Instance != null)
+            if (FightHUD.Instance != null && !(CurrentRole == NetworkPlayRole.Host && conn.connectionId == 0))
             {
                 string info = assignedId == 1 ? "PLAYER 1 (XANH) ĐÃ VÀO!" : (assignedId == 2 ? "PLAYER 2 (ĐỎ) ĐÃ VÀO!" : "KHÁN GIẢ ĐÃ VÀO PHÒNG!");
                 FightHUD.Instance.ShowBanner($"🌐 {info}", 3.5f);
@@ -284,6 +299,16 @@ namespace ShadowFight2D.Network
 
         private void OnClientReceivePlayerAssign(PlayerAssignMsg msg)
         {
+            if (NetworkServer.active && !msg.isDedicatedServer)
+            {
+                assignedLocalPlayerId = 1;
+                if (GameManager.Instance != null && GameManager.Instance.player1 != null)
+                {
+                    GameManager.Instance.player1.controlType = ControlType.Human;
+                }
+                return;
+            }
+
             assignedLocalPlayerId = msg.assignedPlayerId;
 
             if (GameManager.Instance != null)
@@ -349,9 +374,51 @@ namespace ShadowFight2D.Network
         }
 
         // --- MESSAGE BROADCAST & RECEIVE ---
+        public void SyncSelectionChange()
+        {
+            if (!IsNetworkActive || FightHUD.Instance == null) return;
+
+            if (NetworkServer.active)
+            {
+                SendMatchStateToAll();
+            }
+            else if (NetworkClient.isConnected)
+            {
+                MatchStateMsg msg = new MatchStateMsg
+                {
+                    matchState = (int)FightHUD.Instance.matchState,
+                    matchTimer = FightHUD.Instance.matchTimer,
+                    p1Wins = FightHUD.Instance.p1RoundWins,
+                    p2Wins = FightHUD.Instance.p2RoundWins,
+                    currentRound = FightHUD.Instance.currentRound,
+                    p1Weapon = (int)FightHUD.Instance.p1SelectedWeapon,
+                    p1Skill1 = (int)FightHUD.Instance.p1SelectedSkill1,
+                    p1Skill2 = (int)FightHUD.Instance.p1SelectedSkill2,
+                    p1ColorIndex = FightHUD.Instance.p1ColorIndex,
+                    p1Skin = (int)FightHUD.Instance.p1SelectedSkin,
+                    p2Weapon = (int)FightHUD.Instance.p2SelectedWeapon,
+                    p2Skill1 = (int)FightHUD.Instance.p2SelectedSkill1,
+                    p2Skill2 = (int)FightHUD.Instance.p2SelectedSkill2,
+                    p2ColorIndex = FightHUD.Instance.p2ColorIndex,
+                    p2Skin = (int)FightHUD.Instance.p2SelectedSkin,
+                    p1Arena = (int)FightHUD.Instance.p1SelectedArena,
+                    p2Arena = (int)FightHUD.Instance.p2SelectedArena,
+                    activeArena = (int)FightHUD.Instance.activeMatchArena,
+                    mapVoteSummary = FightHUD.Instance.mapVoteSummaryText ?? "",
+                    bannerText = ""
+                };
+                NetworkClient.Send(msg);
+            }
+        }
+
         public void SendMatchStateToAll()
         {
             if (!NetworkServer.active || FightHUD.Instance == null || GameManager.Instance == null) return;
+
+            if (FightHUD.Instance.p1ColorIndex == FightHUD.Instance.p2ColorIndex)
+            {
+                FightHUD.Instance.p2ColorIndex = FighterCustomization.GetNonDuplicateColorIndex(FightHUD.Instance.p2ColorIndex, FightHUD.Instance.p1ColorIndex);
+            }
 
             MatchStateMsg msg = new MatchStateMsg
             {
@@ -363,9 +430,17 @@ namespace ShadowFight2D.Network
                 p1Weapon = (int)FightHUD.Instance.p1SelectedWeapon,
                 p1Skill1 = (int)FightHUD.Instance.p1SelectedSkill1,
                 p1Skill2 = (int)FightHUD.Instance.p1SelectedSkill2,
+                p1ColorIndex = FightHUD.Instance.p1ColorIndex,
+                p1Skin = (int)FightHUD.Instance.p1SelectedSkin,
                 p2Weapon = (int)FightHUD.Instance.p2SelectedWeapon,
                 p2Skill1 = (int)FightHUD.Instance.p2SelectedSkill1,
                 p2Skill2 = (int)FightHUD.Instance.p2SelectedSkill2,
+                p2ColorIndex = FightHUD.Instance.p2ColorIndex,
+                p2Skin = (int)FightHUD.Instance.p2SelectedSkin,
+                p1Arena = (int)FightHUD.Instance.p1SelectedArena,
+                p2Arena = (int)FightHUD.Instance.p2SelectedArena,
+                activeArena = (int)FightHUD.Instance.activeMatchArena,
+                mapVoteSummary = FightHUD.Instance.mapVoteSummaryText ?? "",
                 bannerText = ""
             };
 
@@ -418,30 +493,66 @@ namespace ShadowFight2D.Network
 
         private void OnServerReceiveMatchState(NetworkConnectionToClient conn, MatchStateMsg msg)
         {
-            // Client requesting selection sync or start
             if (FightHUD.Instance != null)
             {
-                FightHUD.Instance.p2SelectedWeapon = (WeaponType)msg.p2Weapon;
-                FightHUD.Instance.p2SelectedSkill1 = (SkillId)msg.p2Skill1;
-                FightHUD.Instance.p2SelectedSkill2 = (SkillId)msg.p2Skill2;
+                if (CurrentRole == NetworkPlayRole.DedicatedServer && conn.connectionId == p1ConnectionId)
+                {
+                    FightHUD.Instance.p1SelectedWeapon = (WeaponType)msg.p1Weapon;
+                    FightHUD.Instance.p1SelectedSkill1 = (SkillId)msg.p1Skill1;
+                    FightHUD.Instance.p1SelectedSkill2 = (SkillId)msg.p1Skill2;
+                    FightHUD.Instance.p1SelectedSkin = (SkinType)msg.p1Skin;
+                    FightHUD.Instance.p1ColorIndex = FighterCustomization.GetNonDuplicateColorIndex(msg.p1ColorIndex, FightHUD.Instance.p2ColorIndex);
+                    FightHUD.Instance.p1SelectedArena = (ArenaType)msg.p1Arena;
+                }
+                else
+                {
+                    FightHUD.Instance.p2SelectedWeapon = (WeaponType)msg.p2Weapon;
+                    FightHUD.Instance.p2SelectedSkill1 = (SkillId)msg.p2Skill1;
+                    FightHUD.Instance.p2SelectedSkill2 = (SkillId)msg.p2Skill2;
+                    FightHUD.Instance.p2SelectedSkin = (SkinType)msg.p2Skin;
+                    FightHUD.Instance.p2ColorIndex = FighterCustomization.GetNonDuplicateColorIndex(msg.p2ColorIndex, FightHUD.Instance.p1ColorIndex);
+                    FightHUD.Instance.p2SelectedArena = (ArenaType)msg.p2Arena;
+                }
+                FightHUD.Instance.ApplyPreviewToFighters(false);
                 SendMatchStateToAll();
             }
         }
 
         private void OnClientReceiveFighterSync(FighterSyncMsg msg)
         {
-            if (GameManager.Instance == null) return;
+            if (GameManager.Instance == null || NetworkServer.active) return;
 
             FighterController target = msg.playerId == 1 ? GameManager.Instance.player1 : GameManager.Instance.player2;
-            if (target != null && target.controlType == ControlType.NetworkRemote)
+            if (target == null) return;
+
+            if (target.colorIndex != msg.colorIndex || (int)target.skinType != msg.skinType)
+            {
+                Color c = FighterCustomization.GetColor(msg.colorIndex);
+                target.ApplyCustomization(c, (SkinType)msg.skinType, msg.colorIndex);
+            }
+
+            if (target.controlType == ControlType.NetworkRemote)
             {
                 target.SyncNetworkState(msg.position, msg.velocity, msg.facing, msg.health, msg.mana, (FighterState)msg.state, msg.combo);
+            }
+            else
+            {
+                target.currentHealth = msg.health;
+                target.currentMana = msg.mana;
+                if (Vector2.Distance(target.transform.position, msg.position) > 1.8f)
+                {
+                    target.transform.position = Vector3.Lerp(target.transform.position, new Vector3(msg.position.x, msg.position.y, target.transform.position.z), 0.35f);
+                }
             }
         }
 
         private void OnClientReceiveCombatAction(CombatActionMsg msg)
         {
-            // Trigger visual & audio feedback locally for remote attacks
+            if (NetworkServer.active) return;
+
+            int myId = assignedLocalPlayerId;
+            if (msg.sourcePlayerId == myId) return;
+
             if (msg.actionType == 0) // Normal Attack
             {
                 ProceduralAudio.Play(SoundType.SwingLight, 0.7f);
@@ -455,17 +566,28 @@ namespace ShadowFight2D.Network
                 ProceduralAudio.Play(SoundType.Parry, 1f);
                 VFX.ShadowVFXManager.Instance.SpawnHitSparks(msg.position, Color.yellow, 22);
             }
+            else if (msg.actionType == 5) // Dash
+            {
+                ProceduralAudio.Play(SoundType.Dash, 0.8f);
+            }
             else if (msg.actionType == 6) // Damage
             {
                 VFX.ShadowVFXManager.Instance.SpawnHitSparks(msg.position, msg.isHeavy ? Color.red : Color.cyan, msg.isHeavy ? 16 : 8);
+                if (msg.damage > 0)
+                {
+                    VFX.ShadowVFXManager.Instance.SpawnDamageNumber(msg.position, msg.damage, msg.damage > 100);
+                }
             }
         }
 
         private void OnClientReceiveMatchState(MatchStateMsg msg)
         {
             if (FightHUD.Instance == null || GameManager.Instance == null) return;
+            if (NetworkServer.active) return;
 
-            FightHUD.Instance.matchState = (MatchState)msg.matchState;
+            MatchState prevState = FightHUD.Instance.matchState;
+            MatchState nextState = (MatchState)msg.matchState;
+
             FightHUD.Instance.matchTimer = msg.matchTimer;
             FightHUD.Instance.p1RoundWins = msg.p1Wins;
             FightHUD.Instance.p2RoundWins = msg.p2Wins;
@@ -474,17 +596,37 @@ namespace ShadowFight2D.Network
             FightHUD.Instance.p1SelectedWeapon = (WeaponType)msg.p1Weapon;
             FightHUD.Instance.p1SelectedSkill1 = (SkillId)msg.p1Skill1;
             FightHUD.Instance.p1SelectedSkill2 = (SkillId)msg.p1Skill2;
+            FightHUD.Instance.p1ColorIndex = msg.p1ColorIndex;
+            FightHUD.Instance.p1SelectedSkin = (SkinType)msg.p1Skin;
+
             FightHUD.Instance.p2SelectedWeapon = (WeaponType)msg.p2Weapon;
             FightHUD.Instance.p2SelectedSkill1 = (SkillId)msg.p2Skill1;
             FightHUD.Instance.p2SelectedSkill2 = (SkillId)msg.p2Skill2;
+            FightHUD.Instance.p2ColorIndex = msg.p2ColorIndex;
+            FightHUD.Instance.p2SelectedSkin = (SkinType)msg.p2Skin;
 
-            if (GameManager.Instance.player1 != null)
+            FightHUD.Instance.p1SelectedArena = (ArenaType)msg.p1Arena;
+            FightHUD.Instance.p2SelectedArena = (ArenaType)msg.p2Arena;
+            FightHUD.Instance.activeMatchArena = (ArenaType)msg.activeArena;
+            if (!string.IsNullOrEmpty(msg.mapVoteSummary))
             {
-                GameManager.Instance.player1.ApplyLoadout((WeaponType)msg.p1Weapon, (SkillId)msg.p1Skill1, (SkillId)msg.p1Skill2);
+                FightHUD.Instance.mapVoteSummaryText = msg.mapVoteSummary;
             }
-            if (GameManager.Instance.player2 != null)
+
+            if (Arena.ArenaBuilder.Instance != null && Arena.ArenaBuilder.Instance.currentArenaType != FightHUD.Instance.activeMatchArena)
             {
-                GameManager.Instance.player2.ApplyLoadout((WeaponType)msg.p2Weapon, (SkillId)msg.p2Skill1, (SkillId)msg.p2Skill2);
+                Arena.ArenaBuilder.Instance.RebuildArena(FightHUD.Instance.activeMatchArena);
+            }
+
+            FightHUD.Instance.ApplyPreviewToFighters(false);
+
+            if (prevState == MatchState.Selection && nextState == MatchState.RoundIntro)
+            {
+                FightHUD.Instance.StartDuel();
+            }
+            else
+            {
+                FightHUD.Instance.matchState = nextState;
             }
 
             if (!string.IsNullOrEmpty(msg.bannerText))

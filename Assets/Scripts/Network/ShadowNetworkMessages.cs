@@ -31,6 +31,8 @@ namespace ShadowFight2D.Network
         public int weaponType;
         public int skill1;
         public int skill2;
+        public int colorIndex;
+        public int skinType;
     }
 
     public struct CombatActionMsg : NetworkMessage
@@ -53,9 +55,17 @@ namespace ShadowFight2D.Network
         public int p1Weapon;
         public int p1Skill1;
         public int p1Skill2;
+        public int p1ColorIndex;
+        public int p1Skin;
         public int p2Weapon;
         public int p2Skill1;
         public int p2Skill2;
+        public int p2ColorIndex;
+        public int p2Skin;
+        public int p1Arena;
+        public int p2Arena;
+        public int activeArena;
+        public string mapVoteSummary;
         public string bannerText;
     }
 

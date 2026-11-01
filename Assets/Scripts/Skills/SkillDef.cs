@@ -83,7 +83,7 @@ namespace ShadowFight2D.Skills
                         manaCost = 30,
                         cooldown = 5.0f,
                         damage = 150,
-                        castTime = 1.0f
+                        castTime = 0.05f
                     };
 
                 case SkillId.ExecutionLaser:

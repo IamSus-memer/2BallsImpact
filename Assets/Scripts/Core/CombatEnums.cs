@@ -5,20 +5,20 @@ namespace ShadowFight2D.Core
 {
     public enum WeaponType
     {
-        Unarmed = 0,    // Cận thân: Gauntlets / Brawling
-        Katana = 1,     // Cận chiến: Melee Blade / Katana
-        Spear = 2,      // Vũ khí cán dài: Polearm / Spear / Staff
-        Ranged = 3      // Tầm xa: Shadow Bow / Shuriken / Kunai
+        Unarmed = 0,
+        Katana = 1,
+        Spear = 2,
+        Ranged = 3
     }
 
     public enum SkillId
     {
-        ShadowStep = 0,     // Dịch chuyển tức thời ra sau lưng chém bất ngờ
-        DarkSurge = 1,      // Bắn luồng khí công bóng tối tầm xa xuyên phá
-        CycloneSpin = 2,    // Xoay tròn tạo lốc xoáy bóng tối hút và chém liên hoàn
-        MeteorSlam = 3,     // Vọt lên không rồi giáng sấm chấn động xuống mặt đất
-        ShadowCounter = 4,  // Thế thủ bóng ma: né đòn & phản công sấm sét
-        ExecutionLaser = 5  // Tụ mana bắn chùm tia hủy diệt cực mạnh
+        ShadowStep = 0,
+        DarkSurge = 1,
+        CycloneSpin = 2,
+        MeteorSlam = 3,
+        ShadowCounter = 4,
+        ExecutionLaser = 5
     }
 
     public enum FighterState
@@ -60,5 +60,104 @@ namespace ShadowFight2D.Core
         RoundOver,
         MatchOver,
         Paused
+    }
+
+    public enum SkinType
+    {
+        Classic = 0,
+        Oni = 1,
+        Taiji = 2,
+        Cyber = 3,
+        Celestial = 4
+    }
+
+    public enum ArenaType
+    {
+        CyberCity = 0,
+        AncientTemple = 1,
+        MysticWaterfall = 2,
+        VolcanicCanyon = 3,
+        CosmicGalaxy = 4
+    }
+
+    public static class FighterCustomization
+    {
+        public static readonly Color[] ColorPalette = new Color[]
+        {
+            new Color(0.0f, 0.92f, 1.0f),
+            new Color(1.0f, 0.2f, 0.35f),
+            new Color(0.15f, 1.0f, 0.45f),
+            new Color(1.0f, 0.85f, 0.15f),
+            new Color(0.75f, 0.25f, 1.0f),
+            new Color(0.85f, 0.95f, 1.0f),
+            new Color(1.0f, 0.48f, 0.1f),
+            new Color(1.0f, 0.2f, 0.78f)
+        };
+
+        public static readonly string[] ColorNames = new string[]
+        {
+            "Lam Lôi",
+            "Huyết Nguyệt",
+            "Lục Độc",
+            "Hoàng Kim",
+            "Tử Ám",
+            "Băng Tuyết",
+            "Hỏa Ngục",
+            "Hồng Tâm"
+        };
+
+        public static readonly string[] SkinNames = new string[]
+        {
+            "⚫ Cổ Điển",
+            "👹 Quỷ Oni",
+            "☯️ Thái Cực",
+            "🤖 Cyber",
+            "✨ Tinh Tú"
+        };
+
+        public static readonly string[] ArenaShortNames = new string[]
+        {
+            "🏙️ Cyber City",
+            "⛩️ Cổ Đền",
+            "🌊 Thác Nước",
+            "🌋 Núi Lửa",
+            "🌌 Vũ Trụ"
+        };
+
+        public static readonly string[] ArenaTitles = new string[]
+        {
+            "Đô Thị Công Nghệ Cao (Cyber City)",
+            "Cổ Đền Huyết Nguyệt (Ancient Sanctuary)",
+            "Bích Thủy Thác (Mystic Waterfall)",
+            "Cổ Nham Sơn Địa (Volcanic Canyon)",
+            "Vũ Trụ Vô Tận (Cosmic Galaxy)"
+        };
+
+        public static readonly string[] ArenaDescriptions = new string[]
+        {
+            "Bục hợp kim Neon 4 tầng: 2 Ống phóng phản trọng lực hai cánh & Lõi Dữ Liệu đỉnh đài hồi +7.5 Mana/giây.",
+            "Xà gỗ đình tạ cổ kính dưới trăng máu: Đài Tế Nguyệt trung tâm tăng +15% sát thương đánh nhưng rút 2 HP/giây.",
+            "Thềm đá rêu phong bậc thang bên dòng thác: Hơi nước trị liệu hồi +3 HP/giây & giảm 30% thời gian hồi Lướt (Dash).",
+            "Cột đá bazan nứt mạch nham thạch: Khe nứt dung nham hai rìa phun khí nóng đẩy bổng chống bị dồn góc chết.",
+            "Mảnh thiên thạch pha lê trôi nổi bập bênh: Trọng lực không gian nhẹ (0.65x) giúp nhảy cao & không chiến mãn nhãn."
+        };
+
+        public static Color GetColor(int index)
+        {
+            if (ColorPalette.Length == 0) return Color.cyan;
+            int safeIdx = ((index % ColorPalette.Length) + ColorPalette.Length) % ColorPalette.Length;
+            return ColorPalette[safeIdx];
+        }
+
+        public static int GetNonDuplicateColorIndex(int desiredIndex, int forbiddenIndex)
+        {
+            int count = ColorPalette.Length;
+            int safeIdx = ((desiredIndex % count) + count) % count;
+            if (safeIdx == forbiddenIndex)
+            {
+                safeIdx = (safeIdx + 1) % count;
+            }
+            return safeIdx;
+        }
     }
 }

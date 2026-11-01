@@ -16,8 +16,12 @@ namespace ShadowFight2D.Combat
         public bool isPiercing = false;
         public Color trailColor = Color.cyan;
         public float hitRadius = 0.4f;
+        public float spinSpeed = 0f;
+        public bool spawnTrail = false;
 
         private float _spawnTime;
+        private float _lastHitTime = -10f;
+        private float _trailTimer = 0f;
 
         private void Start()
         {
@@ -31,30 +35,47 @@ namespace ShadowFight2D.Combat
 
             transform.position += (Vector3)(velocity * Time.deltaTime);
 
-            // Rotate along velocity
-            if (velocity.sqrMagnitude > 0.01f)
+            if (Mathf.Abs(spinSpeed) > 0.1f)
+            {
+                transform.Rotate(0, 0, spinSpeed * Time.deltaTime);
+            }
+            else if (velocity.sqrMagnitude > 0.01f)
             {
                 float angle = Mathf.Atan2(velocity.y, velocity.x) * Mathf.Rad2Deg;
                 transform.rotation = Quaternion.Euler(0, 0, angle);
             }
 
-            // Check collision with other fighters
-            Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, hitRadius);
-            for (int i = 0; i < hits.Length; i++)
+            if (spawnTrail && ShadowVFXManager.Instance != null)
             {
-                FighterController fighter = hits[i].GetComponent<FighterController>();
-                if (fighter != null && fighter != owner && !fighter.IsDead)
+                _trailTimer += Time.deltaTime;
+                if (_trailTimer >= 0.04f)
                 {
-                    Vector2 finalKnock = new Vector2(Mathf.Sign(velocity.x) * Mathf.Abs(knockback.x), knockback.y);
-                    fighter.TakeDamage(damage, finalKnock, owner, false);
+                    _trailTimer = 0f;
+                    ShadowVFXManager.Instance.SpawnAfterimage(transform.position, transform.rotation, transform.localScale * 0.75f, trailColor, 0.14f);
+                }
+            }
 
-                    ShadowVFXManager.Instance.SpawnHitSparks(transform.position, trailColor, 10);
-                    ProceduralAudio.Play(SoundType.HitSlash, 0.8f);
-
-                    if (!isPiercing)
+            // Check collision with other fighters
+            if (Time.time - _lastHitTime >= 0.35f)
+            {
+                Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, hitRadius);
+                for (int i = 0; i < hits.Length; i++)
+                {
+                    FighterController fighter = hits[i].GetComponent<FighterController>();
+                    if (fighter != null && fighter != owner && !fighter.IsDead)
                     {
-                        Destroy(gameObject);
-                        return;
+                        _lastHitTime = Time.time;
+                        Vector2 finalKnock = new Vector2(Mathf.Sign(velocity.x) * Mathf.Abs(knockback.x), knockback.y);
+                        fighter.TakeDamage(damage, finalKnock, owner, false);
+
+                        ShadowVFXManager.Instance.SpawnHitSparks(transform.position, trailColor, 12);
+                        ProceduralAudio.Play(SoundType.HitSlash, 0.85f);
+
+                        if (!isPiercing)
+                        {
+                            Destroy(gameObject);
+                            return;
+                        }
                     }
                 }
             }

@@ -73,14 +73,34 @@ namespace ShadowFight2D.AI
             int dirToTarget = diffX > 0 ? 1 : -1;
 
             float preferredRange = 1.5f;
-            if (_self.weaponType == WeaponType.Spear) preferredRange = 3.2f;
-            else if (_self.weaponType == WeaponType.Ranged) preferredRange = 6.5f;
-            else if (_self.weaponType == WeaponType.Unarmed) preferredRange = 1.1f;
-            else if (_self.weaponType == WeaponType.Katana) preferredRange = 2.0f;
+            if (_self.weaponType == WeaponType.Spear) preferredRange = 4.2f;
+            else if (_self.weaponType == WeaponType.Ranged) preferredRange = 7.0f;
+            else if (_self.weaponType == WeaponType.Unarmed) preferredRange = 1.3f;
+            else if (_self.weaponType == WeaponType.Katana) preferredRange = 2.8f;
 
-            // 1. REACTIVE DEFENSE (DODGE OR PARRY)
+            // 1. REACTIVE DEFENSE (SHADOW COUNTER, DODGE OR PARRY)
             if (_target.state == FighterState.Attack || _target.state == FighterState.HeavyAttack || _target.state == FighterState.SkillCast)
             {
+                float counterChance = difficulty == ControlType.AI_Hard ? 0.65f : (difficulty == ControlType.AI_Medium ? 0.35f : 0.12f);
+                if (dist < 4.2f && Random.value < counterChance)
+                {
+                    if (_self.skill1 == SkillId.ShadowCounter && _self.TryCastSkill(1))
+                        return;
+                    if (_self.skill2 == SkillId.ShadowCounter && _self.TryCastSkill(2))
+                        return;
+                }
+
+                if (_target.state == FighterState.SkillCast && Mathf.Abs(diffY) < 1.6f)
+                {
+                    if (_self.DashCooldownProgress >= 1f && Random.value < 0.75f)
+                    {
+                        _self.TryDash(new Vector2(-dirToTarget * 0.35f, 0.92f).normalized);
+                        return;
+                    }
+                    _self.ExecuteMovement(-dirToTarget, 1f, true);
+                    return;
+                }
+
                 float parryChance = difficulty == ControlType.AI_Hard ? 0.75f : (difficulty == ControlType.AI_Medium ? 0.45f : 0.15f);
                 float dodgeChance = difficulty == ControlType.AI_Hard ? 0.85f : 0.5f;
 
@@ -104,16 +124,24 @@ namespace ShadowFight2D.AI
             }
 
             // 2. OFFENSIVE SKILL CASTING
-            if (_self.currentMana >= 40f && Random.value < 0.4f)
+            if (_self.currentMana >= 35f && Random.value < 0.42f)
             {
-                // Try Skill 1 or Skill 2
                 int slot = Random.value > 0.5f ? 1 : 2;
-                if (_self.TryCastSkill(slot))
-                    return;
+                SkillId chosenSkill = slot == 1 ? _self.skill1 : _self.skill2;
+
+                if (chosenSkill != SkillId.ShadowCounter)
+                {
+                    bool goodRange = true;
+                    if (chosenSkill == SkillId.CycloneSpin && dist > 3.4f) goodRange = false;
+                    if (chosenSkill == SkillId.ExecutionLaser && Mathf.Abs(diffY) > 1.4f) goodRange = false;
+
+                    if (goodRange && _self.TryCastSkill(slot))
+                        return;
+                }
             }
 
             // 3. ATTACK EXECUTION IF IN RANGE
-            if (dist <= preferredRange + 0.4f)
+            if (dist <= preferredRange + 0.4f && Mathf.Abs(diffY) < 1.6f)
             {
                 if (Random.value < 0.25f)
                 {
@@ -126,9 +154,22 @@ namespace ShadowFight2D.AI
                 return;
             }
 
-            // 4. SPACING & REPOSITIONING
+            // 4. SPACING, TACTICAL ZONES & REPOSITIONING
             float moveX = 0f;
+            float moveY = 0f;
             bool jump = false;
+
+            if (_self.currentMana < 30f && dist > 4.2f && difficulty != ControlType.AI_Easy)
+            {
+                float dirToShrine = -transform.position.x;
+                moveX = Mathf.Abs(dirToShrine) > 0.6f ? Mathf.Sign(dirToShrine) : 0f;
+                if (transform.position.y < 1.8f && Random.value < 0.45f)
+                {
+                    jump = true;
+                }
+                _self.ExecuteMovement(moveX, moveY, jump);
+                return;
+            }
 
             if (dist > preferredRange + 0.5f)
             {
@@ -138,7 +179,7 @@ namespace ShadowFight2D.AI
                 // If far and dash available, dash in!
                 if (dist > 4f && _self.DashCooldownProgress >= 1f && Random.value < 0.4f)
                 {
-                    _self.TryDash(new Vector2(dirToTarget, 0));
+                    _self.TryDash(new Vector2(dirToTarget, diffY > 1.2f ? 0.45f : 0f).normalized);
                     return;
                 }
             }
@@ -153,13 +194,17 @@ namespace ShadowFight2D.AI
                 }
             }
 
-            // Jump if target is above or obstacle
-            if (diffY > 1.5f && Random.value < 0.3f)
+            // Jump if target is above or obstacle, or drop down if target is below on a one-way platform
+            if (diffY > 1.4f && Random.value < 0.38f)
             {
                 jump = true;
             }
+            else if (diffY < -1.5f && transform.position.y > -2.2f && Random.value < 0.45f)
+            {
+                moveY = -1f;
+            }
 
-            _self.ExecuteMovement(moveX, 0, jump);
+            _self.ExecuteMovement(moveX, moveY, jump);
         }
     }
 }
