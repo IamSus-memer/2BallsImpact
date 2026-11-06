@@ -62,6 +62,13 @@ namespace ShadowFight2D.Core
         Paused
     }
 
+    public enum GameMenuMode
+    {
+        MainMenu = 0,
+        OnlineSetup = 1,
+        OfflineSetup = 2
+    }
+
     public enum SkinType
     {
         Classic = 0,
@@ -108,20 +115,20 @@ namespace ShadowFight2D.Core
 
         public static readonly string[] SkinNames = new string[]
         {
-            "⚫ Cổ Điển",
-            "👹 Quỷ Oni",
-            "☯️ Thái Cực",
-            "🤖 Cyber",
-            "✨ Tinh Tú"
+            "[CLASSIC] Cổ Điển",
+            "[ONI] Quỷ Oni",
+            "[TAIJI] Thái Cực",
+            "[CYBER] Cyber Giáp",
+            "[ASTRAL] Tinh Tú"
         };
 
         public static readonly string[] ArenaShortNames = new string[]
         {
-            "🏙️ Cyber City",
-            "⛩️ Cổ Đền",
-            "🌊 Thác Nước",
-            "🌋 Núi Lửa",
-            "🌌 Vũ Trụ"
+            "[MAP 1] Cyber City",
+            "[MAP 2] Cổ Đền",
+            "[MAP 3] Thác Nước",
+            "[MAP 4] Núi Lửa",
+            "[MAP 5] Vũ Trụ"
         };
 
         public static readonly string[] ArenaTitles = new string[]

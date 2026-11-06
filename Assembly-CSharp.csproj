@@ -62,6 +62,7 @@
     <Compile Include="Assets\Scripts\Network\ShadowNetworkController.cs" />
     <Compile Include="Assets\Scripts\Network\ShadowNetworkManager.cs" />
     <Compile Include="Assets\Scripts\VFX\ProceduralSprites.cs" />
+    <Compile Include="Assets\Scripts\VFX\CustomGameIcons.cs" />
     <Compile Include="Assets\Scripts\Core\InputHelper.cs" />
     <Compile Include="Assets\Scripts\Combat\CombatProjectile.cs" />
     <Compile Include="Assets\Scripts\Weapons\WeaponDef.cs" />

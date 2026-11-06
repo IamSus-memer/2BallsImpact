@@ -23,6 +23,23 @@ namespace ShadowFight2D.UI
         public int currentRound = 1;
         public float matchTimer = 99f;
         public MatchState matchState = MatchState.Selection;
+        public GameMenuMode currentMenuMode = GameMenuMode.MainMenu;
+
+        public int LocalOnlinePlayerId
+        {
+            get
+            {
+                if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.IsNetworkActive && ShadowNetworkManager.Instance.assignedLocalPlayerId == 2)
+                    return 2;
+                return 1;
+            }
+        }
+
+        // Real-time Preview Cameras & RenderTextures
+        private Camera _p1PreviewCam;
+        private Camera _p2PreviewCam;
+        private RenderTexture _p1PreviewRT;
+        private RenderTexture _p2PreviewRT;
 
         public WeaponType p1SelectedWeapon = WeaponType.Katana;
         public SkillId p1SelectedSkill1 = SkillId.ShadowStep;
@@ -95,6 +112,70 @@ namespace ShadowFight2D.UI
         {
             Instance = this;
             InitTextures();
+            EnsurePreviewCameras();
+        }
+
+        public void EnsurePreviewCameras()
+        {
+            if (_p1PreviewRT == null || !_p1PreviewRT.IsCreated())
+            {
+                if (_p1PreviewRT != null) _p1PreviewRT.Release();
+                _p1PreviewRT = new RenderTexture(320, 320, 16, RenderTextureFormat.ARGB32);
+                _p1PreviewRT.filterMode = FilterMode.Bilinear;
+                _p1PreviewRT.Create();
+            }
+            if (_p2PreviewRT == null || !_p2PreviewRT.IsCreated())
+            {
+                if (_p2PreviewRT != null) _p2PreviewRT.Release();
+                _p2PreviewRT = new RenderTexture(320, 320, 16, RenderTextureFormat.ARGB32);
+                _p2PreviewRT.filterMode = FilterMode.Bilinear;
+                _p2PreviewRT.Create();
+            }
+
+            if (_p1PreviewCam == null)
+            {
+                GameObject cam1Obj = new GameObject("P1_PreviewCam");
+                cam1Obj.transform.SetParent(transform, false);
+                _p1PreviewCam = cam1Obj.AddComponent<Camera>();
+                _p1PreviewCam.orthographic = true;
+                _p1PreviewCam.orthographicSize = 1.4f;
+                _p1PreviewCam.clearFlags = CameraClearFlags.SolidColor;
+                _p1PreviewCam.backgroundColor = new Color(0.04f, 0.06f, 0.1f, 1f);
+                _p1PreviewCam.targetTexture = _p1PreviewRT;
+                _p1PreviewCam.depth = -20;
+            }
+            else if (_p1PreviewCam.targetTexture != _p1PreviewRT)
+            {
+                _p1PreviewCam.targetTexture = _p1PreviewRT;
+            }
+
+            if (_p2PreviewCam == null)
+            {
+                GameObject cam2Obj = new GameObject("P2_PreviewCam");
+                cam2Obj.transform.SetParent(transform, false);
+                _p2PreviewCam = cam2Obj.AddComponent<Camera>();
+                _p2PreviewCam.orthographic = true;
+                _p2PreviewCam.orthographicSize = 1.4f;
+                _p2PreviewCam.clearFlags = CameraClearFlags.SolidColor;
+                _p2PreviewCam.backgroundColor = new Color(0.1f, 0.04f, 0.06f, 1f);
+                _p2PreviewCam.targetTexture = _p2PreviewRT;
+                _p2PreviewCam.depth = -20;
+            }
+            else if (_p2PreviewCam.targetTexture != _p2PreviewRT)
+            {
+                _p2PreviewCam.targetTexture = _p2PreviewRT;
+            }
+
+            if (_p1PreviewCam != null && p1 != null)
+            {
+                Color c1 = FighterCustomization.GetColor(p1ColorIndex);
+                _p1PreviewCam.backgroundColor = new Color(c1.r * 0.08f + 0.03f, c1.g * 0.08f + 0.04f, c1.b * 0.08f + 0.06f, 1f);
+            }
+            if (_p2PreviewCam != null && p2 != null)
+            {
+                Color c2 = FighterCustomization.GetColor(p2ColorIndex);
+                _p2PreviewCam.backgroundColor = new Color(c2.r * 0.08f + 0.06f, c2.g * 0.08f + 0.03f, c2.b * 0.08f + 0.04f, 1f);
+            }
         }
 
         private void InitTextures()
@@ -145,6 +226,29 @@ namespace ShadowFight2D.UI
             DestroyTex(_lolSlotBgTex);
             DestroyTex(_cdOverlayTex);
             DestroyTex(_guideBgTex);
+
+            if (_p1PreviewRT != null)
+            {
+                _p1PreviewRT.Release();
+                Destroy(_p1PreviewRT);
+                _p1PreviewRT = null;
+            }
+            if (_p2PreviewRT != null)
+            {
+                _p2PreviewRT.Release();
+                Destroy(_p2PreviewRT);
+                _p2PreviewRT = null;
+            }
+            if (_p1PreviewCam != null)
+            {
+                Destroy(_p1PreviewCam.gameObject);
+                _p1PreviewCam = null;
+            }
+            if (_p2PreviewCam != null)
+            {
+                Destroy(_p2PreviewCam.gameObject);
+                _p2PreviewCam = null;
+            }
         }
 
         private void DestroyTex(Texture2D tex)
@@ -164,6 +268,7 @@ namespace ShadowFight2D.UI
                 Color c1 = FighterCustomization.GetColor(p1ColorIndex);
                 p1.ApplyCustomization(c1, p1SelectedSkin, p1ColorIndex);
                 p1.ApplyLoadout(p1SelectedWeapon, p1SelectedSkill1, p1SelectedSkill2);
+                p1.SetFacing(1);
             }
 
             if (p2 != null)
@@ -171,6 +276,7 @@ namespace ShadowFight2D.UI
                 Color c2 = FighterCustomization.GetColor(p2ColorIndex);
                 p2.ApplyCustomization(c2, p2SelectedSkin, p2ColorIndex);
                 p2.ApplyLoadout(p2SelectedWeapon, p2SelectedSkill1, p2SelectedSkill2);
+                p2.SetFacing(-1);
             }
 
             if (syncNetwork && ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.IsNetworkActive)
@@ -191,6 +297,20 @@ namespace ShadowFight2D.UI
             {
                 showGuidebook = !showGuidebook;
                 ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
+            }
+
+            if (InputHelper.IsKeyDown(KeyCode.Escape))
+            {
+                if (showGuidebook)
+                {
+                    showGuidebook = false;
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
+                }
+                else if (matchState == MatchState.Selection && currentMenuMode != GameMenuMode.MainMenu)
+                {
+                    currentMenuMode = GameMenuMode.MainMenu;
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
+                }
             }
 
             if (matchState == MatchState.Paused)
@@ -218,11 +338,40 @@ namespace ShadowFight2D.UI
             {
                 if (matchState == MatchState.Selection)
                 {
-                    StartDuel();
+                    if (currentMenuMode != GameMenuMode.MainMenu)
+                    {
+                        StartDuel();
+                    }
+                    else
+                    {
+                        currentMenuMode = GameMenuMode.OfflineSetup;
+                    }
                 }
                 else if (matchState != MatchState.Paused)
                 {
                     ReturnToSelection();
+                }
+            }
+        }
+
+        private void LateUpdate()
+        {
+            EnsurePreviewCameras();
+            bool inSelection = (matchState == MatchState.Selection);
+            if (_p1PreviewCam != null)
+            {
+                _p1PreviewCam.enabled = inSelection;
+                if (p1 != null)
+                {
+                    _p1PreviewCam.transform.position = new Vector3(p1.transform.position.x + 0.15f, p1.transform.position.y + 0.15f, -10f);
+                }
+            }
+            if (_p2PreviewCam != null)
+            {
+                _p2PreviewCam.enabled = inSelection;
+                if (p2 != null)
+                {
+                    _p2PreviewCam.transform.position = new Vector3(p2.transform.position.x - 0.15f, p2.transform.position.y + 0.15f, -10f);
                 }
             }
         }
@@ -287,7 +436,18 @@ namespace ShadowFight2D.UI
 
             if (matchState == MatchState.Selection)
             {
-                DrawSelectionScreen();
+                switch (currentMenuMode)
+                {
+                    case GameMenuMode.MainMenu:
+                        DrawMainMenuScreen();
+                        break;
+                    case GameMenuMode.OnlineSetup:
+                        DrawOnlineSetupScreen();
+                        break;
+                    case GameMenuMode.OfflineSetup:
+                        DrawOfflineSetupScreen();
+                        break;
+                }
             }
             else
             {
@@ -314,8 +474,203 @@ namespace ShadowFight2D.UI
             }
         }
 
-        // --- SELECTION SCREEN ---
-        private void DrawSelectionScreen()
+        // --- 1. MAIN MENU SCREEN (INITIAL SCREEN) ---
+        private void DrawMainMenuScreen()
+        {
+            float w = Screen.width;
+            float h = Screen.height;
+
+            // Full screen dark backdrop
+            GUI.DrawTexture(new Rect(0, 0, w, h), _darkTex);
+
+            // Title Banner Plate - Significantly enlarged & highlighted
+            float bannerW = Mathf.Clamp(w * 0.78f, 720f, 1020f);
+            float bannerH = Mathf.Clamp(h * 0.14f, 100f, 120f);
+            float bannerX = (w - bannerW) * 0.5f;
+            float bannerY = Mathf.Max(h * 0.03f, 14f);
+            Rect bannerRect = new Rect(bannerX, bannerY, bannerW, bannerH);
+
+            Texture2D bannerTex = CustomGameIcons.TitleBannerTex;
+            if (bannerTex != null)
+            {
+                GUI.DrawTexture(bannerRect, bannerTex, ScaleMode.StretchToFill);
+            }
+            DrawNeonBorder(bannerRect, new Color(1f, 0.84f, 0.28f, 0.9f), 3f);
+
+            // Game Title Text - Extra large, clear and prominent
+            GUIStyle bigTitle = new GUIStyle(_titleStyle)
+            {
+                fontSize = Mathf.Clamp(Mathf.RoundToInt(bannerH * 0.42f), 36, 52),
+                fontStyle = FontStyle.BoldAndItalic,
+                alignment = TextAnchor.MiddleCenter
+            };
+            bigTitle.normal.textColor = new Color(1f, 0.92f, 0.38f);
+            GUI.Label(new Rect(bannerX, bannerY + 10f, bannerW, 52f), "SHADOW FIGHT: DUEL OF SPHERES", bigTitle);
+
+            // Subtitle
+            GUIStyle subTitle = new GUIStyle(_subStyle)
+            {
+                fontSize = Mathf.Clamp(Mathf.RoundToInt(bannerH * 0.17f), 15, 19),
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter
+            };
+            subTitle.normal.textColor = new Color(0.35f, 0.95f, 1f);
+            GUI.Label(new Rect(bannerX, bannerY + bannerH - 36f, bannerW, 26f), "ĐẤU TRƯỜNG BÓNG ĐÊM 2D — SO TÀI ĐỐI KHÁNG ĐỈNH CAO", subTitle);
+
+            // 3 Main Option Cards (ONLINE, OFFLINE, HƯỚNG DẪN) - Much larger dimensions & font sizes
+            float cardW = Mathf.Clamp(w * 0.29f, 310f, 440f);
+            float cardH = Mathf.Clamp(h * 0.62f, 440f, 580f);
+            float gap = 24f;
+            float totalW = 3f * cardW + 2f * gap;
+            float startX = (w - totalW) * 0.5f;
+            float startY = bannerY + bannerH + 22f;
+
+            // CARD 1: ONLINE MODE
+            Rect card1Rect = new Rect(startX, startY, cardW, cardH);
+            DrawMenuModeCard(
+                card1Rect,
+                CustomGameIcons.OnlineLogo,
+                "ONLINE",
+                "CHẾ ĐỘ ONLINE",
+                "ĐẤU MẠNG TRỰC TUYẾN LAN / IP",
+                new Color(0.18f, 0.88f, 1f),
+                "• Kết nối mạng LAN giữa 2 máy tính trên cùng Wi-Fi / Mạng nội bộ\n" +
+                "• Tự chọn ngoại trang, vũ khí, chiêu thức & map cho bản thân\n" +
+                "• Xem trước mô hình nhân vật trực quan với ánh sáng bên tay phải\n" +
+                "• Hỗ trợ 1-Click Sao Chép & Dán IP phòng nhanh chóng tiện lợi!",
+                "[>] VÀO CHẾ ĐỘ ONLINE",
+                () =>
+                {
+                    currentMenuMode = GameMenuMode.OnlineSetup;
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                }
+            );
+
+            // CARD 2: OFFLINE MODE
+            Rect card2Rect = new Rect(startX + cardW + gap, startY, cardW, cardH);
+            DrawMenuModeCard(
+                card2Rect,
+                CustomGameIcons.OfflineLogo,
+                "OFFLINE",
+                "CHẾ ĐỘ OFFLINE",
+                "CHƠI TRÊN 1 MÁY TÍNH (1-2 PLAYER)",
+                new Color(1f, 0.48f, 0.22f),
+                "• Chơi 1 mình luyện tập đối kháng với Bot AI (Dễ / Vừa / Khó)\n" +
+                "• Hoặc 2 người cùng so tài PvP trực tiếp trên cùng bàn phím\n" +
+                "• Tự do phối hợp 8 màu sắc, 4 hệ vũ khí & 6 tuyệt kỹ võ học\n" +
+                "• Khung xem trước nhân vật P1 & P2 ngay bên dưới bảng chọn!",
+                "[>] VÀO CHẾ ĐỘ OFFLINE",
+                () =>
+                {
+                    currentMenuMode = GameMenuMode.OfflineSetup;
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                }
+            );
+
+            // CARD 3: GUIDEBOOK
+            Rect card3Rect = new Rect(startX + (cardW + gap) * 2f, startY, cardW, cardH);
+            DrawMenuModeCard(
+                card3Rect,
+                CustomGameIcons.GuideLogo,
+                "CẨM NANG",
+                "HƯỚNG DẪN & VŨ KHÍ",
+                "KHO VŨ KHÍ & TUYỆT KỸ VÕ HỌC",
+                new Color(1f, 0.85f, 0.22f),
+                "• Bảng phím điều khiển chi tiết cho Player 1 & Player 2\n" +
+                "• Cơ chế Phản đòn Hoàn hảo (Perfect Parry trong 0.18s)\n" +
+                "• Giới thiệu 4 hệ vũ khí cận chiến / tầm xa & chuỗi combo đánh\n" +
+                "• Phân tích sát thương, thời gian hồi 6 Tuyệt kỹ & 5 Đấu trường!",
+                "[?] XEM HƯỚNG DẪN [F1]",
+                () =>
+                {
+                    showGuidebook = true;
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                }
+            );
+
+            // Footer
+            float footerY = h - 38f;
+            GUIStyle tipStyle = new GUIStyle(_subStyle) { fontSize = 13, normal = { textColor = new Color(0.65f, 0.78f, 0.9f) } };
+            GUI.Label(new Rect(0, footerY, w, 24f), "[F1] Mở Sổ tay Hướng dẫn  |  [Tab] Vào Nhanh Trận Đấu  |  [ESC] Tạm dừng trận đấu", tipStyle);
+        }
+
+        private void DrawMenuModeCard(Rect rect, Texture2D iconTex, string badgeText, string title, string subTitle, Color accentColor, string description, string buttonText, Action onClick)
+        {
+            GUI.DrawTexture(rect, _p1PanelBgTex);
+            DrawNeonBorder(rect, accentColor, 2.5f);
+
+            float pad = 18f;
+            float innerW = rect.width - pad * 2f;
+            float curY = rect.y + 18f;
+
+            // Custom Procedural Logo / Icon
+            if (iconTex != null)
+            {
+                float iconSize = Mathf.Clamp(rect.height * 0.16f, 64f, 80f);
+                Rect iconRect = new Rect(rect.x + (rect.width - iconSize) * 0.5f, curY, iconSize, iconSize);
+                GUI.DrawTexture(iconRect, iconTex, ScaleMode.ScaleToFit);
+                curY += iconSize + 12f;
+            }
+            else
+            {
+                curY += 20f;
+            }
+
+            // Title
+            GUIStyle tStyle = new GUIStyle(EditorBoldLabel())
+            {
+                fontSize = Mathf.Clamp(Mathf.RoundToInt(rect.height * 0.048f), 20, 26),
+                alignment = TextAnchor.MiddleCenter,
+                fontStyle = FontStyle.BoldAndItalic,
+                normal = { textColor = accentColor }
+            };
+            GUI.Label(new Rect(rect.x, curY, rect.width, 32f), title, tStyle);
+            curY += 32f;
+
+            // Subtitle
+            GUIStyle subStyle = new GUIStyle(_subStyle)
+            {
+                fontSize = Mathf.Clamp(Mathf.RoundToInt(rect.height * 0.026f), 12, 14),
+                fontStyle = FontStyle.Bold,
+                normal = { textColor = new Color(0.88f, 0.92f, 0.96f) }
+            };
+            GUI.Label(new Rect(rect.x, curY, rect.width, 22f), subTitle, subStyle);
+            curY += 26f;
+
+            // Separator line
+            GUI.color = new Color(accentColor.r, accentColor.g, accentColor.b, 0.65f);
+            GUI.DrawTexture(new Rect(rect.x + 24f, curY, rect.width - 48f, 2f), _whiteTex);
+            GUI.color = Color.white;
+            curY += 16f;
+
+            // Description text
+            GUIStyle descStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = Mathf.Clamp(Mathf.RoundToInt(rect.height * 0.026f), 12, 14),
+                wordWrap = true,
+                normal = { textColor = new Color(0.9f, 0.94f, 0.98f) }
+            };
+            float btnH = Mathf.Clamp(rect.height * 0.11f, 48f, 58f);
+            float descH = rect.height - (curY - rect.y) - btnH - 24f;
+            GUI.Label(new Rect(rect.x + pad, curY, innerW, descH), description, descStyle);
+
+            // Big Action Button at bottom of card
+            Rect btnRect = new Rect(rect.x + pad, rect.y + rect.height - btnH - 16f, innerW, btnH);
+            GUI.backgroundColor = accentColor;
+            GUIStyle btnStyle = new GUIStyle(_buttonStyle)
+            {
+                fontSize = Mathf.Clamp(Mathf.RoundToInt(btnH * 0.35f), 15, 18),
+                fontStyle = FontStyle.Bold
+            };
+            if (GUI.Button(btnRect, buttonText, btnStyle))
+            {
+                onClick?.Invoke();
+            }
+            GUI.backgroundColor = Color.white;
+        }
+
+        // --- 2. ONLINE SETUP SCREEN ---
+        private void DrawOnlineSetupScreen()
         {
             float w = Screen.width;
             float h = Screen.height;
@@ -323,58 +678,335 @@ namespace ShadowFight2D.UI
             // Background
             GUI.DrawTexture(new Rect(0, 0, w, h), _darkTex);
 
-            GUIStyle bigTitle = new GUIStyle(_titleStyle) { fontSize = 30, fontStyle = FontStyle.BoldAndItalic };
-            bigTitle.normal.textColor = Color.yellow;
-            GUI.Label(new Rect(0, 4, w, 36), "⚔️ SHADOW FIGHT: DUEL OF SPHERES ⚔️", bigTitle);
+            // Header with Back button and Title
+            float headerY = 6f;
+            float backBtnW = 140f;
+            GUI.backgroundColor = new Color(0.3f, 0.35f, 0.45f);
+            if (GUI.Button(new Rect(14f, headerY + 4f, backBtnW, 32f), "⬅️ MENU CHÍNH", new GUIStyle(_buttonStyle) { fontSize = 12, fontStyle = FontStyle.Bold }))
+            {
+                ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
+                currentMenuMode = GameMenuMode.MainMenu;
+            }
+            GUI.backgroundColor = Color.white;
 
-            string liveVoteStatus = (p1SelectedArena == p2SelectedArena)
-                ? $"🗺️ ĐẤU TRƯỜNG ĐỒNG THUẬN: {FighterCustomization.ArenaTitles[(int)p1SelectedArena % FighterCustomization.ArenaTitles.Length]}"
-                : $"🎲 BỎ PHIẾU MAP: P1 [{FighterCustomization.ArenaShortNames[(int)p1SelectedArena % FighterCustomization.ArenaShortNames.Length]}] vs P2 [{FighterCustomization.ArenaShortNames[(int)p2SelectedArena % FighterCustomization.ArenaShortNames.Length]}] ➔ Random 50/50 khi bấm FIGHT!";
-            GUIStyle voteHeaderStyle = new GUIStyle(_subStyle) { fontSize = 13, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.3f, 0.95f, 1f) } };
-            GUI.Label(new Rect(0, 38, w, 22), liveVoteStatus, voteHeaderStyle);
+            GUIStyle bigTitle = new GUIStyle(_titleStyle) { fontSize = 23, fontStyle = FontStyle.BoldAndItalic, normal = { textColor = new Color(0.2f, 0.9f, 1f) } };
+            GUI.Label(new Rect(backBtnW + 20f, headerY, w - (backBtnW + 20f) * 2f, 30f), "🌐 THIẾT LẬP CHẾ ĐỘ ONLINE (MIRROR NETWORK)", bigTitle);
+
+            string subText = "Chọn nhân vật, kỹ năng & map cho bản thân — Xem trước nhân vật trực quan bên tay phải";
+            GUI.Label(new Rect(0, headerY + 28f, w, 20f), subText, _subStyle);
 
             // Mirror Network Bar
             float netBarW = w * 0.98f;
-            DrawMirrorNetworkBar(new Rect((w - netBarW) * 0.5f, 64f, netBarW, 42f));
+            DrawMirrorNetworkBar(new Rect((w - netBarW) * 0.5f, 56f, netBarW, 44f));
 
-            float gap = 10f;
-            float panelWidth = w * 0.49f - gap;
-            float topY = 112f;
-            float panelHeight = h - topY - 68f;
-            float p1X = gap * 0.5f;
-            float p2X = w * 0.5f + gap * 0.5f;
+            // Two Columns: Left = Player Setup, Right = Character Preview Showcase
+            float gap = 12f;
+            float panelWidth = (w - gap * 3f) * 0.5f;
+            float topY = 106f;
+            float panelHeight = h - topY - 64f;
+            float leftX = gap;
+            float rightX = gap * 2f + panelWidth;
 
-            // Player 1 Card
-            DrawPlayerSelectionPanel(new Rect(p1X, topY, panelWidth, panelHeight), 1);
+            int localId = LocalOnlinePlayerId;
 
-            // Player 2 Card
-            DrawPlayerSelectionPanel(new Rect(p2X, topY, panelWidth, panelHeight), 2);
+            // LEFT: Player Setup (only for self)
+            DrawPlayerSelectionPanel(new Rect(leftX, topY, panelWidth, panelHeight), localId, isOnlineMode: true);
 
-            // Bottom Action Bar: Guidebook Button + Start Duel Button
-            float bottomY = h - 58f;
-            float guideBtnW = 310f;
-            float startBtnW = 420f;
-            float totalBottomW = guideBtnW + 16f + startBtnW;
+            // RIGHT: Live Character Preview Showcase
+            DrawOnlineCharacterShowcase(new Rect(rightX, topY, panelWidth, panelHeight), localId);
+
+            // Bottom Action Bar
+            float bottomY = h - 54f;
+            float backBottomW = 180f;
+            float guideBtnW = 260f;
+            float startBtnW = 380f;
+            float totalBottomW = backBottomW + 12f + guideBtnW + 12f + startBtnW;
             float startX = (w - totalBottomW) * 0.5f;
 
+            GUI.backgroundColor = new Color(0.28f, 0.32f, 0.42f);
+            if (GUI.Button(new Rect(startX, bottomY, backBottomW, 46f), "⬅️ MENU CHÍNH", new GUIStyle(_buttonStyle) { fontSize = 14 }))
+            {
+                ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
+                currentMenuMode = GameMenuMode.MainMenu;
+            }
+
             GUI.backgroundColor = showGuidebook ? new Color(1f, 0.82f, 0.2f) : new Color(0.22f, 0.62f, 0.95f);
-            GUIStyle guideBtnStyle = new GUIStyle(_buttonStyle) { fontSize = 16, fontStyle = FontStyle.Bold };
-            if (GUI.Button(new Rect(startX, bottomY, guideBtnW, 48f), "📖 SỔ TAY HƯỚNG DẪN [F1]", guideBtnStyle))
+            if (GUI.Button(new Rect(startX + backBottomW + 12f, bottomY, guideBtnW, 46f), "📖 SỔ TAY [F1]", new GUIStyle(_buttonStyle) { fontSize = 15 }))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
                 showGuidebook = !showGuidebook;
             }
 
-            Rect startRect = new Rect(startX + guideBtnW + 16f, bottomY, startBtnW, 48f);
+            Rect startRect = new Rect(startX + backBottomW + 12f + guideBtnW + 12f, bottomY, startBtnW, 46f);
             GUI.backgroundColor = new Color(0.12f, 0.88f, 0.38f);
-            GUIStyle startStyle = new GUIStyle(_buttonStyle) { fontSize = 18, fontStyle = FontStyle.BoldAndItalic };
-            if (GUI.Button(startRect, "⚔️ SẴN SÀNG - VÀO TRẬN ĐẤU (FIGHT!) ⚔️", startStyle))
+            if (GUI.Button(startRect, "⚔️ SẴN SÀNG - VÀO TRẬN (FIGHT!) ⚔️", new GUIStyle(_buttonStyle) { fontSize = 16, fontStyle = FontStyle.BoldAndItalic }))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
                 showGuidebook = false;
                 StartDuel();
             }
             GUI.backgroundColor = Color.white;
+        }
+
+        // --- 3. ONLINE CHARACTER SHOWCASE (RIGHT COLUMN) ---
+        private void DrawOnlineCharacterShowcase(Rect rect, int playerNum)
+        {
+            GUI.DrawTexture(rect, _p1PanelBgTex);
+
+            Color pColor = FighterCustomization.GetColor(playerNum == 1 ? p1ColorIndex : p2ColorIndex);
+            SkinType curSkin = playerNum == 1 ? p1SelectedSkin : p2SelectedSkin;
+            WeaponType curW = playerNum == 1 ? p1SelectedWeapon : p2SelectedWeapon;
+            SkillId curS1 = playerNum == 1 ? p1SelectedSkill1 : p2SelectedSkill1;
+            SkillId curS2 = playerNum == 1 ? p1SelectedSkill2 : p2SelectedSkill2;
+            ArenaType curMap = playerNum == 1 ? p1SelectedArena : p2SelectedArena;
+
+            // Glowing border with player theme color
+            DrawNeonBorder(rect, pColor, 3f);
+
+            float curY = rect.y + 12f;
+
+            // Title
+            GUIStyle showcaseTitle = new GUIStyle(_titleStyle) { fontSize = 20, fontStyle = FontStyle.BoldAndItalic, normal = { textColor = pColor } };
+            GUI.Label(new Rect(rect.x, curY, rect.width, 26f), "👤 XEM TRƯỚC NHÂN VẬT ĐIỀU KHIỂN (BÊN TAY PHẢI)", showcaseTitle);
+            curY += 28f;
+
+            GUIStyle sub = new GUIStyle(_subStyle) { fontSize = 12, normal = { textColor = new Color(0.8f, 0.9f, 1f) } };
+            GUI.Label(new Rect(rect.x, curY, rect.width, 18f), "Hiển thị trực quan ngoại trang (skin), vũ khí, màu sắc và chiêu thức của bạn", sub);
+            curY += 22f;
+
+            // Center Stage / Viewport for RenderTexture
+            float previewSize = Mathf.Clamp(rect.height * 0.38f, 180f, 240f);
+            Rect previewRect = new Rect(rect.x + (rect.width - previewSize) * 0.5f, curY, previewSize, previewSize);
+
+            // Frame
+            GUI.DrawTexture(new Rect(previewRect.x - 3f, previewRect.y - 3f, previewSize + 6f, previewSize + 6f), _darkTex);
+
+            RenderTexture rt = (playerNum == 1) ? _p1PreviewRT : _p2PreviewRT;
+            if (rt != null && rt.IsCreated())
+            {
+                GUI.DrawTexture(previewRect, rt, ScaleMode.ScaleToFit);
+            }
+            else
+            {
+                GUI.DrawTexture(previewRect, _whiteTex);
+            }
+            DrawNeonBorder(previewRect, pColor, 2f);
+            curY += previewSize + 14f;
+
+            // Badges & Info Cards
+            float infoW = rect.width - 28f;
+            float infoX = rect.x + 14f;
+
+            // Row 1: Skin & Color
+            string skinName = FighterCustomization.SkinNames[(int)curSkin % FighterCustomization.SkinNames.Length];
+            string colorName = FighterCustomization.ColorNames[(playerNum == 1 ? p1ColorIndex : p2ColorIndex) % FighterCustomization.ColorNames.Length];
+            DrawInfoTag(new Rect(infoX, curY, (infoW - 8f) * 0.5f, 32f), "🎭 NGOẠI TRANG", skinName, pColor);
+            DrawInfoTag(new Rect(infoX + (infoW - 8f) * 0.5f + 8f, curY, (infoW - 8f) * 0.5f, 32f), "🎨 MÀU SẮC", colorName, pColor);
+            curY += 36f;
+
+            // Row 2: Weapon
+            WeaponData wd = WeaponData.GetDefault(curW);
+            DrawInfoTag(new Rect(infoX, curY, infoW, 32f), "⛳ VŨ KHÍ", $"{wd.vietnameseTitle} ({GetWeaponShortName(curW)})", new Color(1f, 0.9f, 0.4f));
+            curY += 36f;
+
+            // Row 3: Skills
+            SkillData s1d = SkillData.GetDefault(curS1);
+            SkillData s2d = SkillData.GetDefault(curS2);
+            DrawInfoTag(new Rect(infoX, curY, (infoW - 8f) * 0.5f, 32f), "⭐ CHIÊU 1", $"{s1d.vietnameseTitle}", new Color(0.3f, 0.95f, 1f));
+            DrawInfoTag(new Rect(infoX + (infoW - 8f) * 0.5f + 8f, curY, (infoW - 8f) * 0.5f, 32f), "⭐ CHIÊU 2", $"{s2d.vietnameseTitle}", new Color(0.3f, 0.95f, 1f));
+            curY += 36f;
+
+            // Row 4: Map Vote
+            string mapName = FighterCustomization.ArenaTitles[(int)curMap % FighterCustomization.ArenaTitles.Length];
+            DrawInfoTag(new Rect(infoX, curY, infoW, 30f), "🗺️ MAP BỎ PHIẾU", mapName, new Color(0.5f, 1f, 0.5f));
+            curY += 34f;
+
+            // Network Status Box
+            var net = ShadowNetworkManager.Instance;
+            string netStatus = "Chưa kết nối (Chờ tạo phòng hoặc vào phòng)";
+            Color netStatusCol = Color.yellow;
+            if (net != null && net.IsNetworkActive)
+            {
+                if (net.CurrentRole == NetworkPlayRole.Host)
+                {
+                    netStatus = net.ConnectedClientsCount > 1 ? "👑 CHỦ PHÒNG (P1) - ĐỐI THỦ ĐÃ VÀO!" : "👑 CHỦ PHÒNG (P1) - ĐANG CHỜ P2 KẾT NỐI";
+                    netStatusCol = Color.cyan;
+                }
+                else if (net.CurrentRole == NetworkPlayRole.Client)
+                {
+                    netStatus = $"🔗 KHÁCH (P2) - ĐÃ KẾT NỐI ĐẾN {net.networkAddress} ({net.RoundTripTime:F0}ms)";
+                    netStatusCol = new Color(0.4f, 1f, 0.5f);
+                }
+                else if (net.CurrentRole == NetworkPlayRole.DedicatedServer)
+                {
+                    netStatus = $"🖥️ DEDICATED SERVER - ĐANG CHẠY ({net.ConnectedClientsCount} người)";
+                    netStatusCol = new Color(1f, 0.85f, 0.3f);
+                }
+            }
+
+            Rect netBoxRect = new Rect(infoX, curY, infoW, 34f);
+            GUI.DrawTexture(netBoxRect, _netBarBgTex);
+            DrawNeonBorder(netBoxRect, netStatusCol, 1.5f);
+            GUIStyle netStatusStyle = new GUIStyle(EditorBoldLabel()) { fontSize = 11, alignment = TextAnchor.MiddleCenter, normal = { textColor = netStatusCol } };
+            GUI.Label(netBoxRect, $"🌐 TRẠNG THÁI: {netStatus}", netStatusStyle);
+        }
+
+        // --- 4. OFFLINE SETUP SCREEN (NO MIRROR BAR, PREVIEW UNDER SETUP) ---
+        private void DrawOfflineSetupScreen()
+        {
+            float w = Screen.width;
+            float h = Screen.height;
+
+            // Background
+            GUI.DrawTexture(new Rect(0, 0, w, h), _darkTex);
+
+            // Header with Back button and Title
+            float headerY = 6f;
+            float backBtnW = 140f;
+            GUI.backgroundColor = new Color(0.3f, 0.35f, 0.45f);
+            if (GUI.Button(new Rect(14f, headerY + 4f, backBtnW, 32f), "⬅️ MENU CHÍNH", new GUIStyle(_buttonStyle) { fontSize = 12, fontStyle = FontStyle.Bold }))
+            {
+                ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
+                currentMenuMode = GameMenuMode.MainMenu;
+            }
+            GUI.backgroundColor = Color.white;
+
+            GUIStyle bigTitle = new GUIStyle(_titleStyle) { fontSize = 23, fontStyle = FontStyle.BoldAndItalic, normal = { textColor = new Color(1f, 0.45f, 0.25f) } };
+            GUI.Label(new Rect(backBtnW + 20f, headerY, w - (backBtnW + 20f) * 2f, 30f), "👥 THIẾT LẬP CHẾ ĐỘ OFFLINE (CHƠI TRÊN 1 MÁY)", bigTitle);
+
+            string liveVoteStatus = (p1SelectedArena == p2SelectedArena)
+                ? $"🗺️ ĐẤU TRƯỜNG ĐỒNG THUẬN: {FighterCustomization.ArenaTitles[(int)p1SelectedArena % FighterCustomization.ArenaTitles.Length]}"
+                : $"🎲 BỎ PHIẾU MAP: P1 [{FighterCustomization.ArenaShortNames[(int)p1SelectedArena % FighterCustomization.ArenaShortNames.Length]}] vs P2 [{FighterCustomization.ArenaShortNames[(int)p2SelectedArena % FighterCustomization.ArenaShortNames.Length]}] ➔ Random 50/50 khi bấm FIGHT!";
+            GUIStyle voteHeaderStyle = new GUIStyle(_subStyle) { fontSize = 13, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.3f, 0.95f, 1f) } };
+            GUI.Label(new Rect(0, headerY + 28f, w, 22f), liveVoteStatus, voteHeaderStyle);
+
+            // NOTE: In offline mode, NO Mirror Network Bar is rendered!
+            float gap = 12f;
+            float panelWidth = (w - gap * 3f) * 0.5f;
+            float topY = 56f;
+            float panelHeight = h - topY - 64f;
+            float p1X = gap;
+            float p2X = gap * 2f + panelWidth;
+
+            // Player 1 Card (with character preview box inside at the bottom)
+            DrawPlayerSelectionPanel(new Rect(p1X, topY, panelWidth, panelHeight), 1, isOnlineMode: false);
+
+            // Player 2 Card (with character preview box inside at the bottom)
+            DrawPlayerSelectionPanel(new Rect(p2X, topY, panelWidth, panelHeight), 2, isOnlineMode: false);
+
+            // Bottom Action Bar
+            float bottomY = h - 54f;
+            float backBottomW = 180f;
+            float guideBtnW = 260f;
+            float startBtnW = 380f;
+            float totalBottomW = backBottomW + 12f + guideBtnW + 12f + startBtnW;
+            float startX = (w - totalBottomW) * 0.5f;
+
+            GUI.backgroundColor = new Color(0.28f, 0.32f, 0.42f);
+            if (GUI.Button(new Rect(startX, bottomY, backBottomW, 46f), "⬅️ MENU CHÍNH", new GUIStyle(_buttonStyle) { fontSize = 14 }))
+            {
+                ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
+                currentMenuMode = GameMenuMode.MainMenu;
+            }
+
+            GUI.backgroundColor = showGuidebook ? new Color(1f, 0.82f, 0.2f) : new Color(0.22f, 0.62f, 0.95f);
+            if (GUI.Button(new Rect(startX + backBottomW + 12f, bottomY, guideBtnW, 46f), "📖 SỔ TAY [F1]", new GUIStyle(_buttonStyle) { fontSize = 15 }))
+            {
+                ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                showGuidebook = !showGuidebook;
+            }
+
+            Rect startRect = new Rect(startX + backBottomW + 12f + guideBtnW + 12f, bottomY, startBtnW, 46f);
+            GUI.backgroundColor = new Color(0.12f, 0.88f, 0.38f);
+            if (GUI.Button(startRect, "⚔️ BẮT ĐẦU TRẬN ĐẤU (FIGHT!) ⚔️", new GUIStyle(_buttonStyle) { fontSize = 16, fontStyle = FontStyle.BoldAndItalic }))
+            {
+                ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                showGuidebook = false;
+                StartDuel();
+            }
+            GUI.backgroundColor = Color.white;
+        }
+
+        // --- 5. CHARACTER PREVIEW BOX INSIDE OFFLINE PANEL ---
+        private void DrawCharacterPreviewCardInPanel(int playerNum, float contentWidth)
+        {
+            float cardH = 145f;
+            Rect cardRect = GUILayoutUtility.GetRect(contentWidth, cardH);
+            GUI.DrawTexture(cardRect, _darkTex);
+
+            Color pColor = FighterCustomization.GetColor(playerNum == 1 ? p1ColorIndex : p2ColorIndex);
+            SkinType curSkin = playerNum == 1 ? p1SelectedSkin : p2SelectedSkin;
+            WeaponType curW = playerNum == 1 ? p1SelectedWeapon : p2SelectedWeapon;
+            SkillId curS1 = playerNum == 1 ? p1SelectedSkill1 : p2SelectedSkill1;
+            SkillId curS2 = playerNum == 1 ? p1SelectedSkill2 : p2SelectedSkill2;
+
+            // Glowing border with player theme color
+            DrawNeonBorder(cardRect, pColor, 2f);
+
+            // Left preview viewport: 125x125
+            float previewPadding = 10f;
+            float previewSize = cardH - previewPadding * 2f;
+            Rect previewRect = new Rect(cardRect.x + previewPadding, cardRect.y + previewPadding, previewSize, previewSize);
+
+            // Subtle dark background for preview box
+            GUI.DrawTexture(previewRect, _lolHudBgTex);
+
+            RenderTexture rt = (playerNum == 1) ? _p1PreviewRT : _p2PreviewRT;
+            if (rt != null && rt.IsCreated())
+            {
+                GUI.DrawTexture(previewRect, rt, ScaleMode.ScaleToFit);
+            }
+            else
+            {
+                GUI.DrawTexture(previewRect, _whiteTex);
+            }
+            DrawNeonBorder(previewRect, new Color(pColor.r, pColor.g, pColor.b, 0.6f), 1.5f);
+
+            // Right details area
+            float textX = previewRect.xMax + 12f;
+            float textW = cardRect.xMax - textX - 8f;
+            float curY = cardRect.y + 10f;
+
+            GUIStyle previewHeader = new GUIStyle(EditorBoldLabel()) { fontSize = 14, normal = { textColor = pColor } };
+            GUI.Label(new Rect(textX, curY, textW, 20f), $"★ NHÂN VẬT P{playerNum} - [{FighterCustomization.SkinNames[(int)curSkin % FighterCustomization.SkinNames.Length]}]", previewHeader);
+            curY += 22f;
+
+            GUIStyle itemStyle = new GUIStyle(GUI.skin.label) { fontSize = 12, normal = { textColor = Color.white } };
+            GUI.Label(new Rect(textX, curY, textW, 18f), $"🎨 Màu sắc: {FighterCustomization.ColorNames[(playerNum == 1 ? p1ColorIndex : p2ColorIndex) % FighterCustomization.ColorNames.Length]}", itemStyle);
+            curY += 19f;
+
+            WeaponData wd = WeaponData.GetDefault(curW);
+            GUI.Label(new Rect(textX, curY, textW, 18f), $"⛳ Vũ khí: {wd.vietnameseTitle}", itemStyle);
+            curY += 19f;
+
+            GUI.Label(new Rect(textX, curY, textW, 18f), $"⭐ Chiêu thức: {GetSkillShortName(curS1)}  +  {GetSkillShortName(curS2)}", itemStyle);
+            curY += 20f;
+
+            GUIStyle hintStyle = new GUIStyle(GUI.skin.label) { fontSize = 11, fontStyle = FontStyle.Italic, normal = { textColor = new Color(0.65f, 0.85f, 1f, 0.85f) } };
+            GUI.Label(new Rect(textX, curY, textW, 18f), "✓ Xem trực quan nhân vật đang xoay vũ khí & hiệu ứng", hintStyle);
+        }
+
+        private void DrawInfoTag(Rect rect, string tag, string value, Color accent)
+        {
+            GUI.DrawTexture(rect, _darkTex);
+            DrawNeonBorder(rect, new Color(accent.r, accent.g, accent.b, 0.45f), 1f);
+
+            float tagW = Mathf.Min(rect.width * 0.38f, 130f);
+            GUIStyle tagStyle = new GUIStyle(EditorBoldLabel()) { fontSize = 11, alignment = TextAnchor.MiddleLeft, normal = { textColor = new Color(0.7f, 0.75f, 0.85f) } };
+            GUI.Label(new Rect(rect.x + 8f, rect.y, tagW, rect.height), tag, tagStyle);
+
+            GUIStyle valStyle = new GUIStyle(EditorBoldLabel()) { fontSize = 12, alignment = TextAnchor.MiddleLeft, normal = { textColor = accent } };
+            GUI.Label(new Rect(rect.x + tagW + 10f, rect.y, rect.width - tagW - 14f, rect.height), value, valStyle);
+        }
+
+        private void DrawNeonBorder(Rect rect, Color color, float thickness = 2f)
+        {
+            GUI.color = color;
+            GUI.DrawTexture(new Rect(rect.x, rect.y, rect.width, thickness), _whiteTex);
+            GUI.DrawTexture(new Rect(rect.x, rect.y + rect.height - thickness, rect.width, thickness), _whiteTex);
+            GUI.DrawTexture(new Rect(rect.x, rect.y, thickness, rect.height), _whiteTex);
+            GUI.DrawTexture(new Rect(rect.x + rect.width - thickness, rect.y, thickness, rect.height), _whiteTex);
+            GUI.color = Color.white;
         }
 
         private void DrawMirrorNetworkBar(Rect rect)
@@ -475,7 +1107,7 @@ namespace ShadowFight2D.UI
             GUILayout.EndArea();
         }
 
-        private void DrawPlayerSelectionPanel(Rect rect, int playerNum)
+        private void DrawPlayerSelectionPanel(Rect rect, int playerNum, bool isOnlineMode = false)
         {
             int myColorIdx = playerNum == 1 ? p1ColorIndex : p2ColorIndex;
             int otherColorIdx = playerNum == 1 ? p2ColorIndex : p1ColorIndex;
@@ -504,7 +1136,10 @@ namespace ShadowFight2D.UI
             headerStyle.normal.textColor = pColor;
             SkinType curSkin = playerNum == 1 ? p1SelectedSkin : p2SelectedSkin;
             string skinTitle = FighterCustomization.SkinNames[(int)curSkin % FighterCustomization.SkinNames.Length];
-            GUILayout.Label($"★ PLAYER {playerNum} — [{colorName.ToUpper()} | {skinTitle}]", headerStyle);
+            string headerTitle = isOnlineMode
+                ? $"★ NHÂN VẬT CỦA BẠN (PLAYER {playerNum}) — [{colorName.ToUpper()} | {skinTitle}]"
+                : $"★ PLAYER {playerNum} — [{colorName.ToUpper()} | {skinTitle}]";
+            GUILayout.Label(headerTitle, headerStyle);
 
             GUILayout.Space(4);
 
@@ -516,7 +1151,10 @@ namespace ShadowFight2D.UI
             };
 
             // ── COLOR SELECTION (2 ROWS x 4 COLUMNS) ──
-            GUILayout.Label("🎨 CHỌN MÀU SẮC (2 DÒNG - KHÔNG TRÙNG ĐỐI THỦ):", sectionLabel);
+            string colorHeader = isOnlineMode
+                ? "🎨 CHỌN MÀU SẮC NHÂN VẬT CỦA BẠN:"
+                : "🎨 CHỌN MÀU SẮC (2 DÒNG - KHÔNG TRÙNG ĐỐI THỦ):";
+            GUILayout.Label(colorHeader, sectionLabel);
             float colBtnW = (contentWidth - 18f) / 4f;
             for (int row = 0; row < 2; row++)
             {
@@ -527,7 +1165,7 @@ namespace ShadowFight2D.UI
                     if (i >= FighterCustomization.ColorPalette.Length) break;
 
                     bool isMine = (myColorIdx == i);
-                    bool isTakenByOther = (otherColorIdx == i);
+                    bool isTakenByOther = !isOnlineMode && (otherColorIdx == i);
                     Color swatchCol = FighterCustomization.ColorPalette[i];
 
                     if (isTakenByOther)
@@ -672,7 +1310,7 @@ namespace ShadowFight2D.UI
             GUILayout.Label($"» {FighterCustomization.ArenaTitles[mapIdx]}", mapTitleStyle);
             GUILayout.Label($"  {FighterCustomization.ArenaDescriptions[mapIdx]}", descStyle);
 
-            if (playerNum == 2)
+            if (!isOnlineMode && playerNum == 2)
             {
                 GUILayout.Space(6);
                 GUILayout.Label("🎮 CHẾ ĐỘ ĐIỀU KHIỂN P2:", sectionLabel);
@@ -694,6 +1332,14 @@ namespace ShadowFight2D.UI
                 }
                 GUILayout.EndHorizontal();
                 GUI.backgroundColor = Color.white;
+            }
+
+            if (!isOnlineMode)
+            {
+                GUILayout.Space(8);
+                GUILayout.Label($"👤 GIAO DIỆN XEM TRƯỚC NHÂN VẬT P{playerNum} (SKIN & VŨ KHÍ):", sectionLabel);
+                DrawCharacterPreviewCardInPanel(playerNum, contentWidth);
+                GUILayout.Space(4);
             }
 
             GUILayout.EndScrollView();
@@ -1545,7 +2191,7 @@ namespace ShadowFight2D.UI
             GUI.DrawTexture(new Rect(0, 0, w, h), _pauseBackdropTex);
 
             float modalW = Mathf.Min(w * 0.55f, 540f);
-            float modalH = 430f;
+            float modalH = 475f;
             Rect modalRect = new Rect((w - modalW) * 0.5f, (h - modalH) * 0.5f, modalW, modalH);
 
             // Modal Background
@@ -1612,6 +2258,15 @@ namespace ShadowFight2D.UI
             }
             curY += 48f;
 
+            // 4. Return to Main Menu
+            GUI.backgroundColor = new Color(0.85f, 0.25f, 0.25f);
+            if (GUI.Button(new Rect(btnX, curY, btnW, btnH), "🏠  VỀ MENU CHÍNH (MAIN MENU)", _buttonStyle))
+            {
+                ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                ReturnToMainMenu();
+            }
+            curY += 48f;
+
             GUI.backgroundColor = Color.white;
 
             // Bottom hint
@@ -1625,6 +2280,29 @@ namespace ShadowFight2D.UI
                 GameManager.Instance.ResumeGame();
             }
             StartDuel();
+        }
+
+        public void ReturnToMainMenu()
+        {
+            if (GameManager.Instance != null && GameManager.Instance.IsPaused)
+            {
+                GameManager.Instance.ResumeGame();
+            }
+            if (_countdownCoroutine != null)
+            {
+                StopCoroutine(_countdownCoroutine);
+                _countdownCoroutine = null;
+            }
+            introMainText = "";
+            introSubText = "";
+            _bannerText = "";
+            _bannerTimer = 0f;
+            matchState = MatchState.Selection;
+            currentMenuMode = GameMenuMode.MainMenu;
+
+            ApplyPreviewToFighters();
+            if (p1 != null) p1.ResetForRound(new Vector3(-5.5f, -3.35f, 0));
+            if (p2 != null) p2.ResetForRound(new Vector3(5.5f, -3.35f, 0));
         }
 
         public void ReturnToSelection()
@@ -1643,6 +2321,15 @@ namespace ShadowFight2D.UI
             _bannerText = "";
             _bannerTimer = 0f;
             matchState = MatchState.Selection;
+
+            if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.IsNetworkActive)
+            {
+                currentMenuMode = GameMenuMode.OnlineSetup;
+            }
+            else if (currentMenuMode == GameMenuMode.MainMenu)
+            {
+                currentMenuMode = GameMenuMode.OfflineSetup;
+            }
 
             ApplyPreviewToFighters();
             if (p1 != null) p1.ResetForRound(new Vector3(-5.5f, -3.35f, 0));

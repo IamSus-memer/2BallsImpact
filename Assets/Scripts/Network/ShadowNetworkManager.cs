@@ -77,7 +77,10 @@ namespace ShadowFight2D.Network
                 kcp.Port = 7777;
                 kcp.NoDelay = true;
                 kcp.Interval = 10;
-                kcp.DualMode = true;
+                // CRITICAL FOR LAN PLAY: DualMode = true causes IPv6 socket dual mode, which fails to receive
+                // or route IPv4 LAN broadcast/unicast packets on Windows and gets blocked by Windows Defender Firewall.
+                // Setting DualMode = false forces standard IPv4 socket bound to 0.0.0.0:7777.
+                kcp.DualMode = false;
             }
 
             networkAddress = "127.0.0.1";
@@ -88,6 +91,43 @@ namespace ShadowFight2D.Network
             base.Awake();
         }
 
+        public static string GetLocalIPv4()
+        {
+            try
+            {
+                using (var socket = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.InterNetwork, System.Net.Sockets.SocketType.Dgram, 0))
+                {
+                    socket.Connect("8.8.8.8", 65530);
+                    var endPoint = socket.LocalEndPoint as System.Net.IPEndPoint;
+                    if (endPoint != null)
+                        return endPoint.Address.ToString();
+                }
+            }
+            catch
+            {
+                try
+                {
+                    foreach (var netInterface in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
+                    {
+                        if (netInterface.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up &&
+                            netInterface.NetworkInterfaceType != System.Net.NetworkInformation.NetworkInterfaceType.Loopback)
+                        {
+                            var ipProps = netInterface.GetIPProperties();
+                            foreach (var addr in ipProps.UnicastAddresses)
+                            {
+                                if (addr.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+                                {
+                                    return addr.Address.ToString();
+                                }
+                            }
+                        }
+                    }
+                }
+                catch { }
+            }
+            return "127.0.0.1";
+        }
+
         // --- HOST / CLIENT / DEDICATED SERVER COMMANDS ---
         public void StartHostMatch()
         {
@@ -96,11 +136,22 @@ namespace ShadowFight2D.Network
                 StopMatch();
             }
 
+            // Ensure pure IPv4 UDP socket for LAN compatibility
+            var kcp = transport as KcpTransport;
+            if (kcp != null)
+            {
+                kcp.Port = 7777;
+                kcp.DualMode = false;
+                kcp.NoDelay = true;
+                kcp.Interval = 10;
+            }
+
             p1ConnectionId = 0; // Host is Player 1
             p2ConnectionId = -1;
             assignedLocalPlayerId = 1;
 
-            Debug.Log("[ShadowNetwork] Starting Host on port 7777...");
+            string localIp = GetLocalIPv4();
+            Debug.Log($"[ShadowNetwork] Starting Host on IP {localIp}:7777 (IPv4 DualMode=false)...");
             StartHost();
 
             if (GameManager.Instance != null)
@@ -112,7 +163,7 @@ namespace ShadowFight2D.Network
 
             if (FightHUD.Instance != null)
             {
-                FightHUD.Instance.ShowBanner("👑 ĐÃ TẠO PHÒNG HOST (PORT 7777) - BẠN ĐIỀU KHIỂN PLAYER 1!", 4f);
+                FightHUD.Instance.ShowBanner($"[HOST] PHÒNG MỞ TẠI IP LAN: {localIp}:7777 (BẠN ĐIỀU KHIỂN P1)", 5f);
             }
         }
 
@@ -123,10 +174,20 @@ namespace ShadowFight2D.Network
                 StopMatch();
             }
 
+            var kcp = transport as KcpTransport;
+            if (kcp != null)
+            {
+                kcp.Port = 7777;
+                kcp.DualMode = false;
+                kcp.NoDelay = true;
+                kcp.Interval = 10;
+            }
+
             p1ConnectionId = -1;
             p2ConnectionId = -1;
 
-            Debug.Log("[ShadowNetwork] Starting Dedicated Server on port 7777...");
+            string localIp = GetLocalIPv4();
+            Debug.Log($"[ShadowNetwork] Starting Dedicated Server on IP {localIp}:7777...");
             StartServer();
 
             if (GameManager.Instance != null)
@@ -137,7 +198,7 @@ namespace ShadowFight2D.Network
 
             if (FightHUD.Instance != null)
             {
-                FightHUD.Instance.ShowBanner("🖥️ MÁY CHỦ RIÊNG (SERVER TRỌNG TÀI) ĐÃ CHẠY - ĐỢI 2 ĐẤU THỦ VÀO...", 4f);
+                FightHUD.Instance.ShowBanner($"[SERVER] SERVER RIÊNG ĐÃ MỞ TẠI IP LAN: {localIp}:7777 - ĐANG ĐỢI 2 ĐẤU THỦ...", 5f);
             }
         }
 
@@ -148,6 +209,15 @@ namespace ShadowFight2D.Network
                 StopMatch();
             }
 
+            var kcp = transport as KcpTransport;
+            if (kcp != null)
+            {
+                kcp.Port = 7777;
+                kcp.DualMode = false;
+                kcp.NoDelay = true;
+                kcp.Interval = 10;
+            }
+
             if (string.IsNullOrWhiteSpace(ip)) ip = "127.0.0.1";
             networkAddress = ip.Trim();
 
@@ -156,7 +226,7 @@ namespace ShadowFight2D.Network
 
             if (FightHUD.Instance != null)
             {
-                FightHUD.Instance.ShowBanner($"🔗 ĐANG KẾT NỐI ĐẾN {networkAddress}...", 3f);
+                FightHUD.Instance.ShowBanner($"[KET NOI] ĐANG KẾT NỐI ĐẾN {networkAddress}:7777...", 3f);
             }
         }
 
@@ -182,7 +252,7 @@ namespace ShadowFight2D.Network
 
             if (FightHUD.Instance != null)
             {
-                FightHUD.Instance.ShowBanner("⏹️ ĐÃ NGẮT KẾT NỐI MẠNG - CHẾ ĐỘ OFFLINE", 2.5f);
+                FightHUD.Instance.ShowBanner("[OFFLINE] ĐÃ NGẮT KẾT NỐI MẠNG - TRỞ VỀ OFFLINE", 2.5f);
             }
         }
 
@@ -254,7 +324,7 @@ namespace ShadowFight2D.Network
             if (FightHUD.Instance != null && !(CurrentRole == NetworkPlayRole.Host && conn.connectionId == 0))
             {
                 string info = assignedId == 1 ? "PLAYER 1 (XANH) ĐÃ VÀO!" : (assignedId == 2 ? "PLAYER 2 (ĐỎ) ĐÃ VÀO!" : "KHÁN GIẢ ĐÃ VÀO PHÒNG!");
-                FightHUD.Instance.ShowBanner($"🌐 {info}", 3.5f);
+                FightHUD.Instance.ShowBanner($"[ONLINE] {info}", 3.5f);
                 ProceduralAudio.Play(SoundType.Parry, 1f);
                 SendMatchStateToAll();
             }
@@ -268,12 +338,12 @@ namespace ShadowFight2D.Network
             if (conn.connectionId == p1ConnectionId)
             {
                 p1ConnectionId = -1;
-                if (FightHUD.Instance != null) FightHUD.Instance.ShowBanner("⚠️ PLAYER 1 ĐÃ RỜI PHÒNG", 3f);
+                if (FightHUD.Instance != null) FightHUD.Instance.ShowBanner("[CANH BAO] PLAYER 1 ĐÃ RỜI PHÒNG", 3f);
             }
             else if (conn.connectionId == p2ConnectionId)
             {
                 p2ConnectionId = -1;
-                if (FightHUD.Instance != null) FightHUD.Instance.ShowBanner("⚠️ PLAYER 2 ĐÃ RỜI PHÒNG", 3f);
+                if (FightHUD.Instance != null) FightHUD.Instance.ShowBanner("[CANH BAO] PLAYER 2 ĐÃ RỜI PHÒNG", 3f);
             }
 
             if (ConnectedClientsCount == 0 && CurrentRole != NetworkPlayRole.DedicatedServer)
@@ -317,19 +387,19 @@ namespace ShadowFight2D.Network
                 {
                     if (GameManager.Instance.player1 != null) GameManager.Instance.player1.controlType = ControlType.Human;
                     if (GameManager.Instance.player2 != null) GameManager.Instance.player2.controlType = ControlType.NetworkRemote;
-                    if (FightHUD.Instance != null) FightHUD.Instance.ShowBanner("✅ BẠN ĐÃ ĐƯỢC GÁN LÀ PLAYER 1 (XANH CYAN)!", 4f);
+                    if (FightHUD.Instance != null) FightHUD.Instance.ShowBanner("[XAC NHAN] BẠN ĐÃ ĐƯỢC GÁN LÀ PLAYER 1 (XANH CYAN)!", 4f);
                 }
                 else if (assignedLocalPlayerId == 2)
                 {
                     if (GameManager.Instance.player1 != null) GameManager.Instance.player1.controlType = ControlType.NetworkRemote;
                     if (GameManager.Instance.player2 != null) GameManager.Instance.player2.controlType = ControlType.Human;
-                    if (FightHUD.Instance != null) FightHUD.Instance.ShowBanner("✅ BẠN ĐÃ ĐƯỢC GÁN LÀ PLAYER 2 (ĐỎ CRIMSON)!", 4f);
+                    if (FightHUD.Instance != null) FightHUD.Instance.ShowBanner("[XAC NHAN] BẠN ĐÃ ĐƯỢC GÁN LÀ PLAYER 2 (ĐỎ CRIMSON)!", 4f);
                 }
                 else // Spectator
                 {
                     if (GameManager.Instance.player1 != null) GameManager.Instance.player1.controlType = ControlType.NetworkRemote;
                     if (GameManager.Instance.player2 != null) GameManager.Instance.player2.controlType = ControlType.NetworkRemote;
-                    if (FightHUD.Instance != null) FightHUD.Instance.ShowBanner("👀 BẠN LÀ KHÁN GIẢ (SPECTATOR) ĐANG XEM TRẬN ĐẤU!", 4f);
+                    if (FightHUD.Instance != null) FightHUD.Instance.ShowBanner("[XEM] BẠN LÀ KHÁN GIẢ (SPECTATOR) ĐANG XEM TRẬN ĐẤU!", 4f);
                 }
             }
         }
@@ -351,7 +421,7 @@ namespace ShadowFight2D.Network
 
                 if (FightHUD.Instance != null)
                 {
-                    FightHUD.Instance.ShowBanner("❌ MẤT KẾT NỐI VỚI SERVER - ĐÃ TRỞ VỀ OFFLINE", 3f);
+                    FightHUD.Instance.ShowBanner("[MAT KET NOI] MẤT KẾT NỐI VỚI SERVER! (KIỂM TRA IP HOST & WINDOWS FIREWALL)", 4.5f);
                 }
             }
         }
