@@ -104,7 +104,7 @@ namespace ShadowFight2D.AI
                 float parryChance = difficulty == ControlType.AI_Hard ? 0.75f : (difficulty == ControlType.AI_Medium ? 0.45f : 0.15f);
                 float dodgeChance = difficulty == ControlType.AI_Hard ? 0.85f : 0.5f;
 
-                if (dist < 3.5f && Random.value < parryChance)
+                if (dist < 3.5f && _self.ParryCooldownProgress >= 1f && Random.value < parryChance)
                 {
                     // Block / Parry
                     _self.SetBlocking(true);
@@ -143,7 +143,7 @@ namespace ShadowFight2D.AI
             // 3. ATTACK EXECUTION IF IN RANGE
             if (dist <= preferredRange + 0.4f && Mathf.Abs(diffY) < 1.6f)
             {
-                if (Random.value < 0.25f)
+                if (Random.value < 0.25f && _self.HeavyCooldownProgress >= 1f)
                 {
                     _self.PerformHeavyAttack();
                 }

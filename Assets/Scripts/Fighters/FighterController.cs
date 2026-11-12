@@ -74,6 +74,10 @@ namespace ShadowFight2D.Fighters
         private float _comboResetTimer = 0f;
 
         // Cooldowns
+        public float heavyAttackCooldown = 0.3f;
+        public float parryCooldown = 0.25f;
+        private float _lastHeavyAttackEndTime = -10f;
+        private float _lastParryTime = -10f;
         private float _lastSkill1Time = -10f;
         private float _lastSkill2Time = -10f;
 
@@ -105,6 +109,15 @@ namespace ShadowFight2D.Fighters
         public bool IsDashing => _isDashing;
         public bool IsBlocking => _isBlocking;
         public float DashCooldownProgress => Mathf.Clamp01((Time.time - _lastDashTime) / dashCooldown);
+        public float HeavyCooldownProgress
+        {
+            get
+            {
+                if (state == FighterState.HeavyAttack) return 0f;
+                return Mathf.Clamp01((Time.time - _lastHeavyAttackEndTime) / heavyAttackCooldown);
+            }
+        }
+        public float ParryCooldownProgress => Mathf.Clamp01((Time.time - _lastParryTime) / parryCooldown);
         public float Skill1CooldownProgress => Mathf.Clamp01((Time.time - _lastSkill1Time) / Skill1Data.cooldown);
         public float Skill2CooldownProgress => Mathf.Clamp01((Time.time - _lastSkill2Time) / Skill2Data.cooldown);
         public int ComboHits => _currentComboCount;
@@ -175,6 +188,10 @@ namespace ShadowFight2D.Fighters
             this.skill2 = s2;
 
             WeaponData = WeaponData.GetDefault(weapon);
+            if (WeaponData != null && WeaponData.heavyCooldown > 0f)
+            {
+                heavyAttackCooldown = WeaponData.heavyCooldown;
+            }
             Skill1Data = SkillData.GetDefault(s1);
             Skill2Data = SkillData.GetDefault(s2);
 
@@ -1027,10 +1044,18 @@ namespace ShadowFight2D.Fighters
         {
             if (isBlocking && !_isBlocking)
             {
-                _blockStartTime = Time.time;
+                if (Time.time - _lastParryTime >= parryCooldown)
+                {
+                    _lastParryTime = Time.time;
+                    _blockStartTime = Time.time;
+                }
+                else
+                {
+                    _blockStartTime = -10f; // Parry on cooldown; regular block only
+                }
             }
             _isBlocking = isBlocking;
-            if (_isBlocking && state != FighterState.SkillCast && state != FighterState.Attack)
+            if (_isBlocking && state != FighterState.SkillCast && state != FighterState.Attack && state != FighterState.HeavyAttack)
             {
                 state = FighterState.Block;
                 _bodyRenderer.color = new Color(0.2f, 0.25f, 0.35f);
@@ -1179,7 +1204,9 @@ namespace ShadowFight2D.Fighters
 
         public void PerformHeavyAttack()
         {
-            if (_isDashing || state == FighterState.SkillCast) return;
+            if (_isDashing || state == FighterState.SkillCast || state == FighterState.Attack || state == FighterState.HeavyAttack) return;
+            if (Time.time - _lastHeavyAttackEndTime < heavyAttackCooldown) return;
+
             Network.ShadowNetworkController.SendCombatAction((int)playerId, 1, transform.position, 0, Vector2.zero, true);
             StartCoroutine(HeavyAttackRoutine());
         }
@@ -1269,6 +1296,7 @@ namespace ShadowFight2D.Fighters
 
             if (_weaponRenderer != null) _weaponRenderer.ResetPosition();
             state = FighterState.Idle;
+            _lastHeavyAttackEndTime = Time.time;
         }
 
         private void FireRangedProjectile(int damage, float speed, bool isPiercing)
@@ -1632,6 +1660,8 @@ namespace ShadowFight2D.Fighters
             if (_isBlocking && canBeParried && (Time.time - _blockStartTime <= PARRY_WINDOW))
             {
                 // PERFECT PARRY!
+                _lastParryTime = Time.time;
+                _blockStartTime = -10f;
                 ProceduralAudio.Play(SoundType.Parry, 1f);
                 Network.ShadowNetworkController.SendCombatAction((int)playerId, 4, transform.position);
                 ShadowVFXManager.Instance.SpawnDamageNumber(transform.position, 0, false, true);
@@ -1738,6 +1768,8 @@ namespace ShadowFight2D.Fighters
             _counterAttacker = null;
             _currentComboCount = 0;
             _lastDashTime = -10f;
+            _lastHeavyAttackEndTime = -10f;
+            _lastParryTime = -10f;
             _lastSkill1Time = -10f;
             _lastSkill2Time = -10f;
             _jumpsRemaining = maxJumps;

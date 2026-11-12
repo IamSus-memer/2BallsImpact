@@ -251,7 +251,7 @@ namespace ShadowFight2D.Core
             // Check match winner (Best of 3 -> 2 wins)
             if (hud.p1RoundWins >= 2 || hud.p2RoundWins >= 2)
             {
-                string matchWin = hud.p1RoundWins >= 2 ? "★ VICTORY! PLAYER 1 IS THE SHADOW MASTER! ★" : "★ VICTORY! PLAYER 2 WINS THE TOURNAMENT! ★";
+                string matchWin = hud.p1RoundWins >= 2 ? "[VICTORY] PLAYER 1 IS THE SHADOW MASTER!" : "[VICTORY] PLAYER 2 WINS THE TOURNAMENT!";
                 hud.ShowBanner(matchWin, 4.5f);
                 yield return new WaitForSeconds(3.5f);
 
