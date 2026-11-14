@@ -694,6 +694,10 @@ namespace ShadowFight2D.Network
             {
                 FightHUD.Instance.StartDuel();
             }
+            else if (prevState != MatchState.Selection && nextState == MatchState.Selection)
+            {
+                FightHUD.Instance.EndMatchAndReset(false);
+            }
             else
             {
                 FightHUD.Instance.matchState = nextState;

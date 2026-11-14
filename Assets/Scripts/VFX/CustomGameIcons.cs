@@ -27,6 +27,35 @@ namespace ShadowFight2D.VFX
         private static Texture2D _serverIcon;
         private static Texture2D _titleBannerTex;
 
+        // Button dedicated icons (20x20)
+        private static Texture2D _backIcon;
+        private static Texture2D _fightIcon;
+        private static Texture2D _playIcon;
+        private static Texture2D _pauseIcon;
+        private static Texture2D _restartIcon;
+        private static Texture2D _settingsIcon;
+        private static Texture2D _homeIcon;
+        private static Texture2D _closeIcon;
+        private static Texture2D _copyIcon;
+        private static Texture2D _pasteIcon;
+        private static Texture2D _mapIcon;
+        private static Texture2D _humanIcon;
+        private static Texture2D _botIcon;
+        private static Texture2D _skinIcon;
+
+        // Button versions of weapons & skills (20x20)
+        private static Texture2D _unarmedBtnIcon;
+        private static Texture2D _katanaBtnIcon;
+        private static Texture2D _spearBtnIcon;
+        private static Texture2D _rangedBtnIcon;
+
+        private static Texture2D _skillBlinkBtn;
+        private static Texture2D _skillSurgeBtn;
+        private static Texture2D _skillSpinBtn;
+        private static Texture2D _skillMeteorBtn;
+        private static Texture2D _skillCounterBtn;
+        private static Texture2D _skillLaserBtn;
+
         public static Texture2D OnlineLogo => _onlineLogo ??= CreateOnlineLogo();
         public static Texture2D OfflineLogo => _offlineLogo ??= CreateOfflineLogo();
         public static Texture2D GuideLogo => _guideLogo ??= CreateGuideLogo();
@@ -47,6 +76,47 @@ namespace ShadowFight2D.VFX
         public static Texture2D JoinIcon => _joinIcon ??= CreateJoinIcon();
         public static Texture2D ServerIcon => _serverIcon ??= CreateServerIcon();
         public static Texture2D TitleBannerTex => _titleBannerTex ??= CreateTitleBanner();
+
+        public static Texture2D BackIcon => _backIcon ??= CreateBackIcon();
+        public static Texture2D FightIcon => _fightIcon ??= CreateFightIcon();
+        public static Texture2D PlayIcon => _playIcon ??= CreatePlayIcon();
+        public static Texture2D PauseIcon => _pauseIcon ??= CreatePauseIcon();
+        public static Texture2D RestartIcon => _restartIcon ??= CreateRestartIcon();
+        public static Texture2D SettingsIcon => _settingsIcon ??= CreateSettingsIcon();
+        public static Texture2D HomeIcon => _homeIcon ??= CreateHomeIcon();
+        public static Texture2D CloseIcon => _closeIcon ??= CreateCloseIcon();
+        public static Texture2D CopyIcon => _copyIcon ??= CreateCopyIcon();
+        public static Texture2D PasteIcon => _pasteIcon ??= CreatePasteIcon();
+        public static Texture2D MapIcon => _mapIcon ??= CreateMapIcon();
+        public static Texture2D HumanIcon => _humanIcon ??= CreateHumanIcon();
+        public static Texture2D BotIcon => _botIcon ??= CreateBotIcon();
+        public static Texture2D SkinIcon => _skinIcon ??= CreateSkinIcon();
+
+        public static Texture2D GetWeaponBtnIcon(WeaponType type)
+        {
+            switch (type)
+            {
+                case WeaponType.Unarmed: return _unarmedBtnIcon ??= CreateUnarmedBtnIcon();
+                case WeaponType.Katana:  return _katanaBtnIcon ??= CreateKatanaBtnIcon();
+                case WeaponType.Spear:   return _spearBtnIcon ??= CreateSpearBtnIcon();
+                case WeaponType.Ranged:  return _rangedBtnIcon ??= CreateRangedBtnIcon();
+                default: return _katanaBtnIcon ??= CreateKatanaBtnIcon();
+            }
+        }
+
+        public static Texture2D GetSkillBtnIcon(SkillId id)
+        {
+            switch (id)
+            {
+                case SkillId.ShadowStep:     return _skillBlinkBtn ??= CreateSkillBlinkBtn();
+                case SkillId.DarkSurge:      return _skillSurgeBtn ??= CreateSkillSurgeBtn();
+                case SkillId.CycloneSpin:    return _skillSpinBtn ??= CreateSkillSpinBtn();
+                case SkillId.MeteorSlam:     return _skillMeteorBtn ??= CreateSkillMeteorBtn();
+                case SkillId.ShadowCounter:  return _skillCounterBtn ??= CreateSkillCounterBtn();
+                case SkillId.ExecutionLaser: return _skillLaserBtn ??= CreateSkillLaserBtn();
+                default: return _skillBlinkBtn ??= CreateSkillBlinkBtn();
+            }
+        }
 
         public static Texture2D GetWeaponIcon(WeaponType type)
         {
@@ -829,6 +899,576 @@ namespace ShadowFight2D.VFX
                         float glow = Mathf.Clamp01(1f - dist * 0.75f);
                         Color fill = Color.Lerp(darkPlate, new Color(0.08f, 0.14f, 0.24f, 0.98f), glow);
                         tex.SetPixel(x, y, fill);
+                    }
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        // --- BUTTON DEDICATED ICONS (20x20) ---
+        private static Texture2D CreateBackIcon()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color col = new Color(0.35f, 0.95f, 1f, 1f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dy = Mathf.Abs(y - 10f);
+                    float targetX = 6f + dy * 1.15f;
+                    if (Mathf.Abs(x - targetX) <= 1.4f && y >= 3 && y <= 17)
+                    {
+                        tex.SetPixel(x, y, col);
+                    }
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateFightIcon()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color orange = new Color(1f, 0.5f, 0.15f, 1f);
+            Color yellow = new Color(1f, 0.92f, 0.3f, 1f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float d1 = Mathf.Abs((y - 10f) - (x - 10f)) / 1.414f;
+                    float d2 = Mathf.Abs((y - 10f) + (x - 10f)) / 1.414f;
+                    if ((d1 <= 1.25f || d2 <= 1.25f) && Mathf.Abs(x - 10f) <= 7f && Mathf.Abs(y - 10f) <= 7f)
+                    {
+                        tex.SetPixel(x, y, (d1 <= 0.6f || d2 <= 0.6f) ? yellow : orange);
+                    }
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreatePlayIcon()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color green = new Color(0.2f, 0.95f, 0.45f, 1f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float halfH = (x - 4f) * 0.6f;
+                    if (x >= 5 && x <= 16 && Mathf.Abs(y - 10f) <= halfH)
+                    {
+                        tex.SetPixel(x, y, green);
+                    }
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreatePauseIcon()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color gold = new Color(1f, 0.85f, 0.25f, 1f);
+            for (int y = 3; y <= 16; y++)
+            {
+                for (int x = 5; x <= 8; x++) tex.SetPixel(x, y, gold);
+                for (int x = 12; x <= 15; x++) tex.SetPixel(x, y, gold);
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateRestartIcon()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color cyan = new Color(0.3f, 0.85f, 1f, 1f);
+            Vector2 c = new Vector2(10f, 10f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    Vector2 p = new Vector2(x, y) - c;
+                    float d = p.magnitude;
+                    bool onRing = (d >= 4.5f && d <= 7.2f);
+                    float angle = Mathf.Atan2(p.y, p.x) * Mathf.Rad2Deg;
+                    if (onRing && (angle < 45f || angle > 115f))
+                    {
+                        tex.SetPixel(x, y, cyan);
+                    }
+                    if (x >= 8 && x <= 14 && y >= 13 && y <= 17 && (x - 8) >= (y - 13))
+                    {
+                        tex.SetPixel(x, y, cyan);
+                    }
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateSettingsIcon()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color orange = new Color(1f, 0.65f, 0.2f, 1f);
+            Vector2 c = new Vector2(10f, 10f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    Vector2 p = new Vector2(x, y) - c;
+                    float d = p.magnitude;
+                    float angle = Mathf.Atan2(p.y, p.x);
+                    float teeth = Mathf.Sin(angle * 6f);
+                    float maxR = 6.8f + (teeth > 0.3f ? 1.5f : 0f);
+                    if (d >= 2.5f && d <= maxR)
+                    {
+                        tex.SetPixel(x, y, orange);
+                    }
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateHomeIcon()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color red = new Color(1f, 0.45f, 0.35f, 1f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float roofH = 17f - Mathf.Abs(x - 10f);
+                    bool onRoof = (y <= roofH && y >= 10 && Mathf.Abs(x - 10f) <= 7);
+                    bool onBase = (x >= 5 && x <= 15 && y >= 3 && y <= 10);
+                    bool inDoor = (x >= 8 && x <= 12 && y >= 3 && y <= 7);
+                    if ((onRoof || onBase) && !inDoor)
+                    {
+                        tex.SetPixel(x, y, red);
+                    }
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateCloseIcon()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color red = new Color(1f, 0.35f, 0.35f, 1f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float d1 = Mathf.Abs((y - 10f) - (x - 10f)) / 1.414f;
+                    float d2 = Mathf.Abs((y - 10f) + (x - 10f)) / 1.414f;
+                    if ((d1 <= 1.35f || d2 <= 1.35f) && Mathf.Abs(x - 10f) <= 6f && Mathf.Abs(y - 10f) <= 6f)
+                    {
+                        tex.SetPixel(x, y, red);
+                    }
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateCopyIcon()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color blue = new Color(0.4f, 0.8f, 1f, 1f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    bool b1 = ((x == 4 || x == 12) && y >= 7 && y <= 16) || ((y == 7 || y == 16) && x >= 4 && x <= 12);
+                    bool f1 = (x >= 8 && x <= 16 && y >= 3 && y <= 12);
+                    bool fInner = (x >= 9 && x <= 15 && y >= 4 && y <= 11);
+                    if (b1 || (f1 && !fInner) || (f1 && (y == 8 || y == 6) && x >= 10 && x <= 14))
+                    {
+                        tex.SetPixel(x, y, blue);
+                    }
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreatePasteIcon()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color cream = new Color(0.92f, 0.94f, 0.98f, 1f);
+            Color gold = new Color(1f, 0.85f, 0.3f, 1f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    if (x >= 8 && x <= 12 && y >= 15 && y <= 18)
+                    {
+                        tex.SetPixel(x, y, gold);
+                    }
+                    else if (x >= 4 && x <= 16 && y >= 2 && y <= 15)
+                    {
+                        bool isBorder = (x <= 5 || x >= 15 || y <= 3 || y >= 14);
+                        tex.SetPixel(x, y, isBorder ? gold : cream);
+                    }
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateMapIcon()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color cyan = new Color(0.35f, 0.95f, 1f, 1f);
+            Color purple = new Color(0.7f, 0.4f, 1f, 1f);
+            Vector2 c = new Vector2(10f, 10f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    Vector2 p = new Vector2(x, y) - c;
+                    float d = p.magnitude;
+                    if (Mathf.Abs(d - 7.5f) <= 1.2f)
+                    {
+                        tex.SetPixel(x, y, cyan);
+                    }
+                    else if ((Mathf.Abs(p.x) + Mathf.Abs(p.y)) <= 3.5f)
+                    {
+                        tex.SetPixel(x, y, purple);
+                    }
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateHumanIcon()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color green = new Color(0.25f, 0.95f, 0.5f, 1f);
+            Vector2 cHead = new Vector2(10f, 13.5f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dHead = (new Vector2(x, y) - cHead).magnitude;
+                    if (dHead <= 3.2f)
+                    {
+                        tex.SetPixel(x, y, green);
+                    }
+                    else if (y >= 3 && y <= 8 && Mathf.Abs(x - 10f) <= (8f - (y - 3) * 0.8f))
+                    {
+                        tex.SetPixel(x, y, green);
+                    }
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateBotIcon()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color violet = new Color(0.85f, 0.5f, 1f, 1f);
+            Color eyeGlow = new Color(0.2f, 1f, 0.9f, 1f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    if (x == 10 && y >= 14 && y <= 17) tex.SetPixel(x, y, violet);
+                    if (Mathf.Abs(x - 10) <= 1 && y == 17) tex.SetPixel(x, y, eyeGlow);
+                    if (x >= 5 && x <= 15 && y >= 4 && y <= 13)
+                    {
+                        if (y >= 8 && y <= 9 && x >= 7 && x <= 13)
+                        {
+                            tex.SetPixel(x, y, eyeGlow);
+                        }
+                        else
+                        {
+                            tex.SetPixel(x, y, violet);
+                        }
+                    }
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateSkinIcon()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color gold = new Color(1f, 0.85f, 0.25f, 1f);
+            Color eye = new Color(0.2f, 0.95f, 1f, 1f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x - 10f) / 6.5f;
+                    float dy = (y - 10f) / 7.5f;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    if (d <= 1.0f)
+                    {
+                        if (y >= 9 && y <= 11 && Mathf.Abs(x - 10f) <= 4.5f)
+                        {
+                            tex.SetPixel(x, y, eye);
+                        }
+                        else
+                        {
+                            tex.SetPixel(x, y, gold);
+                        }
+                    }
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        // --- BUTTON WEAPON ICONS (20x20) ---
+        private static Texture2D CreateUnarmedBtnIcon()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color gold = new Color(1f, 0.85f, 0.25f, 1f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    if (Mathf.Abs(x - 10f) <= 5.5f && Mathf.Abs(y - 9.5f) <= 4.5f)
+                    {
+                        tex.SetPixel(x, y, gold);
+                    }
+                    if (y >= 14 && y <= 16 && (x == 7 || x == 10 || x == 13))
+                    {
+                        tex.SetPixel(x, y, Color.white);
+                    }
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateKatanaBtnIcon()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color blade = new Color(0.35f, 0.95f, 1f, 1f);
+            Color gold = new Color(1f, 0.85f, 0.25f, 1f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dBlade = Mathf.Abs((y - 3f) - (x - 3f)) / 1.414f;
+                    float proj = ((x - 3f) + (y - 3f)) / 1.414f;
+                    if (dBlade <= 1.15f && proj >= 0f && proj <= 17f)
+                    {
+                        tex.SetPixel(x, y, (proj < 4f) ? new Color(0.3f, 0.15f, 0.1f) : blade);
+                    }
+                    if (Mathf.Abs(proj - 4f) <= 1.0f && dBlade <= 3.5f)
+                    {
+                        tex.SetPixel(x, y, gold);
+                    }
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateSpearBtnIcon()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color shaft = new Color(0.85f, 0.9f, 0.95f, 1f);
+            Color red = new Color(1f, 0.25f, 0.25f, 1f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dShaft = Mathf.Abs((y - 3f) - (x - 3f)) / 1.414f;
+                    float proj = ((x - 3f) + (y - 3f)) / 1.414f;
+                    if (dShaft <= 0.85f && proj >= 0f && proj <= 18f)
+                    {
+                        tex.SetPixel(x, y, shaft);
+                    }
+                    if (proj >= 13f && proj <= 15f && dShaft <= 2.2f)
+                    {
+                        tex.SetPixel(x, y, red);
+                    }
+                    if (proj > 15f && dShaft <= (18f - proj) * 0.8f)
+                    {
+                        tex.SetPixel(x, y, Color.white);
+                    }
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateRangedBtnIcon()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color bow = new Color(0.4f, 0.85f, 1f, 1f);
+            Color arrow = new Color(1f, 0.9f, 0.3f, 1f);
+            Vector2 c = new Vector2(7f, 10f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dArc = (new Vector2(x, y) - c).magnitude;
+                    if (Mathf.Abs(dArc - 6.5f) <= 1.1f && x <= 7 && y >= 4 && y <= 16)
+                    {
+                        tex.SetPixel(x, y, bow);
+                    }
+                    if (y == 10 && x >= 4 && x <= 16)
+                    {
+                        tex.SetPixel(x, y, arrow);
+                    }
+                    if (x >= 14 && Mathf.Abs(y - 10f) <= (16f - x))
+                    {
+                        tex.SetPixel(x, y, arrow);
+                    }
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        // --- BUTTON SKILL ICONS (20x20) ---
+        private static Texture2D CreateSkillBlinkBtn()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color cyan = new Color(0.25f, 0.95f, 1f, 1f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    if ((x == 10 || x == 11) && y >= 3 && y <= 16) tex.SetPixel(x, y, cyan);
+                    if (Mathf.Abs((y - 10) - (x - 10)) <= 1.2f && x >= 6 && x <= 14) tex.SetPixel(x, y, Color.white);
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateSkillSurgeBtn()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color fire = new Color(1f, 0.45f, 0.15f, 1f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = Mathf.Abs(x - 10f);
+                    float h = 16f - dx * 2.2f;
+                    if (y >= 4 && y <= h)
+                    {
+                        tex.SetPixel(x, y, (dx <= 1.5f && y <= 12) ? Color.yellow : fire);
+                    }
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateSkillSpinBtn()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color teal = new Color(0.2f, 1f, 0.85f, 1f);
+            Vector2 c = new Vector2(10f, 10f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    Vector2 p = new Vector2(x, y) - c;
+                    float d = p.magnitude;
+                    if (d <= 7f && (Mathf.Abs(p.x) <= 1.2f || Mathf.Abs(p.y) <= 1.2f))
+                    {
+                        tex.SetPixel(x, y, teal);
+                    }
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateSkillMeteorBtn()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color orange = new Color(1f, 0.65f, 0.1f, 1f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float d = (new Vector2(x, y) - new Vector2(8f, 7f)).magnitude;
+                    if (d <= 3.8f) tex.SetPixel(x, y, orange);
+                    if (y - x >= 0 && y - x <= 4 && x >= 8 && y >= 8 && x + y <= 30)
+                    {
+                        tex.SetPixel(x, y, Color.yellow);
+                    }
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateSkillCounterBtn()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color gold = new Color(1f, 0.85f, 0.25f, 1f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = Mathf.Abs(x - 10f);
+                    if (y >= 4 && y <= 16 && dx <= 5.5f)
+                    {
+                        if (y <= 10 && dx > (y - 3) * 0.9f) continue;
+                        bool isBorder = (dx >= 4.2f || y <= 5 || y >= 15);
+                        tex.SetPixel(x, y, isBorder ? gold : new Color(0.2f, 0.35f, 0.5f, 1f));
+                    }
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateSkillLaserBtn()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color magenta = new Color(0.85f, 0.35f, 1f, 1f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    if (Mathf.Abs(y - 10f) <= 1.5f && x >= 3 && x <= 17)
+                    {
+                        tex.SetPixel(x, y, Mathf.Abs(y - 10f) <= 0.6f ? Color.white : magenta);
+                    }
+                    if (Mathf.Abs(x - 10f) <= 1.5f && Mathf.Abs(y - 10f) <= 4.5f)
+                    {
+                        tex.SetPixel(x, y, magenta);
                     }
                 }
             }

@@ -662,7 +662,7 @@ namespace ShadowFight2D.UI
                 fontSize = Mathf.Clamp(Mathf.RoundToInt(btnH * 0.35f), 15, 18),
                 fontStyle = FontStyle.Bold
             };
-            if (GUI.Button(btnRect, buttonText, btnStyle))
+            if (GUI.Button(btnRect, new GUIContent("  " + buttonText, iconTex), btnStyle))
             {
                 onClick?.Invoke();
             }
@@ -682,7 +682,7 @@ namespace ShadowFight2D.UI
             float headerY = 6f;
             float backBtnW = 140f;
             GUI.backgroundColor = new Color(0.3f, 0.35f, 0.45f);
-            if (GUI.Button(new Rect(14f, headerY + 4f, backBtnW, 32f), "[<] MENU CHINH", new GUIStyle(_buttonStyle) { fontSize = 12, fontStyle = FontStyle.Bold }))
+            if (GUI.Button(new Rect(14f, headerY + 4f, backBtnW, 32f), new GUIContent("  MENU CHÍNH", CustomGameIcons.BackIcon), new GUIStyle(_buttonStyle) { fontSize = 12, fontStyle = FontStyle.Bold }))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
                 currentMenuMode = GameMenuMode.MainMenu;
@@ -724,14 +724,14 @@ namespace ShadowFight2D.UI
             float startX = (w - totalBottomW) * 0.5f;
 
             GUI.backgroundColor = new Color(0.28f, 0.32f, 0.42f);
-            if (GUI.Button(new Rect(startX, bottomY, backBottomW, 46f), "[<] MENU CHINH", new GUIStyle(_buttonStyle) { fontSize = 14 }))
+            if (GUI.Button(new Rect(startX, bottomY, backBottomW, 46f), new GUIContent("  MENU CHÍNH", CustomGameIcons.BackIcon), new GUIStyle(_buttonStyle) { fontSize = 14 }))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
                 currentMenuMode = GameMenuMode.MainMenu;
             }
 
             GUI.backgroundColor = showGuidebook ? new Color(1f, 0.82f, 0.2f) : new Color(0.22f, 0.62f, 0.95f);
-            if (GUI.Button(new Rect(startX + backBottomW + 12f, bottomY, guideBtnW, 46f), "[?] SO TAY [F1]", new GUIStyle(_buttonStyle) { fontSize = 15 }))
+            if (GUI.Button(new Rect(startX + backBottomW + 12f, bottomY, guideBtnW, 46f), new GUIContent("  SỔ TAY [F1]", CustomGameIcons.GuideLogo), new GUIStyle(_buttonStyle) { fontSize = 15 }))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
                 showGuidebook = !showGuidebook;
@@ -739,7 +739,7 @@ namespace ShadowFight2D.UI
 
             Rect startRect = new Rect(startX + backBottomW + 12f + guideBtnW + 12f, bottomY, startBtnW, 46f);
             GUI.backgroundColor = new Color(0.12f, 0.88f, 0.38f);
-            if (GUI.Button(startRect, "[>] SAN SANG - VAO TRAN (FIGHT!)", new GUIStyle(_buttonStyle) { fontSize = 16, fontStyle = FontStyle.BoldAndItalic }))
+            if (GUI.Button(startRect, new GUIContent("  SẴN SÀNG - VÀO TRẬN (FIGHT!)", CustomGameIcons.FightIcon), new GUIStyle(_buttonStyle) { fontSize = 16, fontStyle = FontStyle.BoldAndItalic }))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
                 showGuidebook = false;
@@ -864,7 +864,7 @@ namespace ShadowFight2D.UI
             float headerY = 6f;
             float backBtnW = 140f;
             GUI.backgroundColor = new Color(0.3f, 0.35f, 0.45f);
-            if (GUI.Button(new Rect(14f, headerY + 4f, backBtnW, 32f), "[<] MENU CHINH", new GUIStyle(_buttonStyle) { fontSize = 12, fontStyle = FontStyle.Bold }))
+            if (GUI.Button(new Rect(14f, headerY + 4f, backBtnW, 32f), new GUIContent("  MENU CHÍNH", CustomGameIcons.BackIcon), new GUIStyle(_buttonStyle) { fontSize = 12, fontStyle = FontStyle.Bold }))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
                 currentMenuMode = GameMenuMode.MainMenu;
@@ -903,14 +903,14 @@ namespace ShadowFight2D.UI
             float startX = (w - totalBottomW) * 0.5f;
 
             GUI.backgroundColor = new Color(0.28f, 0.32f, 0.42f);
-            if (GUI.Button(new Rect(startX, bottomY, backBottomW, 46f), "[<] MENU CHINH", new GUIStyle(_buttonStyle) { fontSize = 14 }))
+            if (GUI.Button(new Rect(startX, bottomY, backBottomW, 46f), new GUIContent("  MENU CHÍNH", CustomGameIcons.BackIcon), new GUIStyle(_buttonStyle) { fontSize = 14 }))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
                 currentMenuMode = GameMenuMode.MainMenu;
             }
 
             GUI.backgroundColor = showGuidebook ? new Color(1f, 0.82f, 0.2f) : new Color(0.22f, 0.62f, 0.95f);
-            if (GUI.Button(new Rect(startX + backBottomW + 12f, bottomY, guideBtnW, 46f), "[?] SO TAY [F1]", new GUIStyle(_buttonStyle) { fontSize = 15 }))
+            if (GUI.Button(new Rect(startX + backBottomW + 12f, bottomY, guideBtnW, 46f), new GUIContent("  SỔ TAY [F1]", CustomGameIcons.GuideLogo), new GUIStyle(_buttonStyle) { fontSize = 15 }))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
                 showGuidebook = !showGuidebook;
@@ -918,7 +918,7 @@ namespace ShadowFight2D.UI
 
             Rect startRect = new Rect(startX + backBottomW + 12f + guideBtnW + 12f, bottomY, startBtnW, 46f);
             GUI.backgroundColor = new Color(0.12f, 0.88f, 0.38f);
-            if (GUI.Button(startRect, "[>] BAT DAU TRAN DAU (FIGHT!)", new GUIStyle(_buttonStyle) { fontSize = 16, fontStyle = FontStyle.BoldAndItalic }))
+            if (GUI.Button(startRect, new GUIContent("  BẮT ĐẦU TRẬN ĐẤU (FIGHT!)", CustomGameIcons.FightIcon), new GUIStyle(_buttonStyle) { fontSize = 16, fontStyle = FontStyle.BoldAndItalic }))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
                 showGuidebook = false;
@@ -1029,7 +1029,7 @@ namespace ShadowFight2D.UI
 
                 // Host button
                 GUI.backgroundColor = new Color(0.2f, 0.82f, 0.95f);
-                if (GUILayout.Button("[HOST] TAO PHONG (P1)", GUILayout.Height(30), GUILayout.Width(170)))
+                if (GUILayout.Button(new GUIContent("  TẠO PHÒNG (P1)", CustomGameIcons.ServerIcon), GUILayout.Height(30), GUILayout.Width(170)))
                 {
                     ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
                     net.StartHostMatch();
@@ -1037,7 +1037,7 @@ namespace ShadowFight2D.UI
 
                 // Dedicated Server button
                 GUI.backgroundColor = new Color(0.95f, 0.75f, 0.2f);
-                if (GUILayout.Button("[SERVER] RIENG", GUILayout.Height(30), GUILayout.Width(120)))
+                if (GUILayout.Button(new GUIContent("  SERVER RIÊNG", CustomGameIcons.ServerIcon), GUILayout.Height(30), GUILayout.Width(135)))
                 {
                     ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
                     net.StartDedicatedServer();
@@ -1049,7 +1049,7 @@ namespace ShadowFight2D.UI
 
                 // Paste IP button
                 GUI.backgroundColor = new Color(0.6f, 0.65f, 0.75f);
-                if (GUILayout.Button("[DAN IP]", GUILayout.Height(30), GUILayout.Width(70)))
+                if (GUILayout.Button(new GUIContent("  DÁN", CustomGameIcons.PasteIcon), GUILayout.Height(30), GUILayout.Width(75)))
                 {
                     string clip = GUIUtility.systemCopyBuffer;
                     if (!string.IsNullOrWhiteSpace(clip)) serverIpInput = clip.Trim();
@@ -1057,7 +1057,7 @@ namespace ShadowFight2D.UI
 
                 // Join button
                 GUI.backgroundColor = new Color(1f, 0.35f, 0.45f);
-                if (GUILayout.Button("[>] VAO PHONG", GUILayout.Height(30), GUILayout.Width(120)))
+                if (GUILayout.Button(new GUIContent("  VÀO PHÒNG", CustomGameIcons.JoinIcon), GUILayout.Height(30), GUILayout.Width(130)))
                 {
                     ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
                     net.JoinMatch(serverIpInput);
@@ -1066,7 +1066,7 @@ namespace ShadowFight2D.UI
                 GUILayout.Space(10);
                 // 1-Click Copy Local LAN IP
                 GUI.backgroundColor = new Color(0.25f, 0.55f, 0.85f);
-                if (GUILayout.Button($"[SAO CHEP IP LAN: {myLocalIp}]", GUILayout.Height(30), GUILayout.Width(220)))
+                if (GUILayout.Button(new GUIContent($"  SAO CHÉP IP LAN: {myLocalIp}", CustomGameIcons.CopyIcon), GUILayout.Height(30), GUILayout.Width(240)))
                 {
                     GUIUtility.systemCopyBuffer = myLocalIp;
                     ShowBanner($"[IP LAN] DA SAO CHEP IP: {myLocalIp} (GUI CHO BAN BE DE KET NOI)", 4f);
@@ -1078,18 +1078,18 @@ namespace ShadowFight2D.UI
                 GUI.color = new Color(1f, 0.85f, 0.3f);
                 string p1Status = net.p1ConnectionId != -1 ? "P1: Da Vao" : "P1: Cho...";
                 string p2Status = net.p2ConnectionId != -1 ? "P2: Da Vao" : "P2: Cho...";
-                GUILayout.Label($"[SERVER RIENG] IP: {myLocalIp}:7777 | {p1Status} | {p2Status} | Khach: {net.ConnectedClientsCount}", EditorBoldLabel(), GUILayout.Width(rect.width - 270));
+                GUILayout.Label($"[SERVER RIENG] IP: {myLocalIp}:7777 | {p1Status} | {p2Status} | Khach: {net.ConnectedClientsCount}", EditorBoldLabel(), GUILayout.Width(rect.width - 290));
                 GUI.color = Color.white;
 
                 GUI.backgroundColor = new Color(0.3f, 0.6f, 0.95f);
-                if (GUILayout.Button("[SAO CHEP IP]", GUILayout.Height(30), GUILayout.Width(120)))
+                if (GUILayout.Button(new GUIContent("  SAO CHÉP IP", CustomGameIcons.CopyIcon), GUILayout.Height(30), GUILayout.Width(130)))
                 {
                     GUIUtility.systemCopyBuffer = myLocalIp;
                     ShowBanner($"[IP LAN] DA SAO CHEP IP SERVER: {myLocalIp}", 3f);
                 }
 
                 GUI.backgroundColor = new Color(0.9f, 0.25f, 0.25f);
-                if (GUILayout.Button("[X] DUNG SERVER", GUILayout.Height(30), GUILayout.Width(130)))
+                if (GUILayout.Button(new GUIContent("  DỪNG SERVER", CustomGameIcons.CloseIcon), GUILayout.Height(30), GUILayout.Width(135)))
                 {
                     ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
                     net.StopMatch();
@@ -1102,18 +1102,18 @@ namespace ShadowFight2D.UI
                 string statusText = net.ConnectedClientsCount > 1
                     ? $"[HOST P1] DOI THU P2 DA VAO PHONG! | IP LAN: {myLocalIp}:7777"
                     : $"[HOST P1] DANG CHO P2 | GUI IP NAY CHO BAN: {myLocalIp}:7777";
-                GUILayout.Label(statusText, EditorBoldLabel(), GUILayout.Width(rect.width - 260));
+                GUILayout.Label(statusText, EditorBoldLabel(), GUILayout.Width(rect.width - 280));
                 GUI.color = Color.white;
 
                 GUI.backgroundColor = new Color(0.3f, 0.6f, 0.95f);
-                if (GUILayout.Button("[SAO CHEP IP]", GUILayout.Height(30), GUILayout.Width(120)))
+                if (GUILayout.Button(new GUIContent("  SAO CHÉP IP", CustomGameIcons.CopyIcon), GUILayout.Height(30), GUILayout.Width(130)))
                 {
                     GUIUtility.systemCopyBuffer = myLocalIp;
                     ShowBanner($"[IP LAN] DA SAO CHEP IP: {myLocalIp}", 3f);
                 }
 
                 GUI.backgroundColor = new Color(0.9f, 0.25f, 0.25f);
-                if (GUILayout.Button("[X] HUY PHONG", GUILayout.Height(30), GUILayout.Width(120)))
+                if (GUILayout.Button(new GUIContent("  HỦY PHÒNG", CustomGameIcons.CloseIcon), GUILayout.Height(30), GUILayout.Width(130)))
                 {
                     ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
                     net.StopMatch();
@@ -1124,11 +1124,11 @@ namespace ShadowFight2D.UI
             {
                 GUI.color = new Color(0.4f, 1f, 0.5f);
                 string roleText = net.assignedLocalPlayerId == 1 ? "P1 (XANH)" : (net.assignedLocalPlayerId == 2 ? "P2 (DO)" : "KHAN GIA");
-                GUILayout.Label($"[CLIENT] DA VAO PHONG ({net.networkAddress}:7777) - VI TRI: {roleText} - PING: {net.RoundTripTime:F0}ms", EditorBoldLabel(), GUILayout.Width(rect.width - 150));
+                GUILayout.Label($"[CLIENT] DA VAO PHONG ({net.networkAddress}:7777) - VI TRI: {roleText} - PING: {net.RoundTripTime:F0}ms", EditorBoldLabel(), GUILayout.Width(rect.width - 160));
                 GUI.color = Color.white;
 
                 GUI.backgroundColor = new Color(0.9f, 0.25f, 0.25f);
-                if (GUILayout.Button("[X] ROI PHONG", GUILayout.Height(30), GUILayout.Width(120)))
+                if (GUILayout.Button(new GUIContent("  RỜI PHÒNG", CustomGameIcons.CloseIcon), GUILayout.Height(30), GUILayout.Width(130)))
                 {
                     ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
                     net.StopMatch();
@@ -1277,10 +1277,10 @@ namespace ShadowFight2D.UI
                 string label = GetWeaponShortName(wt);
                 GUIStyle btnStyle = new GUIStyle(GUI.skin.button)
                 {
-                    fontSize = isSelected ? 14 : 13,
+                    fontSize = isSelected ? 13 : 12,
                     fontStyle = isSelected ? FontStyle.BoldAndItalic : FontStyle.Bold
                 };
-                if (GUILayout.Button(label, btnStyle, GUILayout.Width(weapBtnW), GUILayout.Height(36)))
+                if (GUILayout.Button(new GUIContent(" " + label, CustomGameIcons.GetWeaponBtnIcon(wt)), btnStyle, GUILayout.Width(weapBtnW), GUILayout.Height(36)))
                 {
                     if (playerNum == 1) p1SelectedWeapon = wt;
                     else p2SelectedWeapon = wt;
@@ -1355,9 +1355,10 @@ namespace ShadowFight2D.UI
 
                     bool isCur = p2ControlType == ct;
                     GUI.backgroundColor = isCur ? Color.yellow : new Color(0.25f, 0.27f, 0.32f);
-                    string ctLabel = ct == ControlType.Human ? "[PvP] Ban Phim" : ct.ToString().Replace("AI_", "[BOT] ");
+                    string ctLabel = ct == ControlType.Human ? "Bàn Phím" : ct.ToString().Replace("AI_", "[BOT] ");
                     GUIStyle ctStyle = new GUIStyle(GUI.skin.button) { fontSize = isCur ? 13 : 12, fontStyle = isCur ? FontStyle.BoldAndItalic : FontStyle.Bold };
-                    if (GUILayout.Button(ctLabel, ctStyle, GUILayout.Width(ctrlBtnW), GUILayout.Height(32)))
+                    Texture2D ctIcon = (ct == ControlType.Human) ? CustomGameIcons.HumanIcon : CustomGameIcons.BotIcon;
+                    if (GUILayout.Button(new GUIContent(" " + ctLabel, ctIcon), ctStyle, GUILayout.Width(ctrlBtnW), GUILayout.Height(32)))
                     {
                         p2ControlType = ct;
                         ProceduralAudio.Play(SoundType.MenuClick, 0.6f);
@@ -1391,7 +1392,7 @@ namespace ShadowFight2D.UI
                 fontSize = isSel ? 13 : 12,
                 fontStyle = isSel ? FontStyle.BoldAndItalic : FontStyle.Bold
             };
-            if (GUILayout.Button(aLabel, aBtnStyle, GUILayout.Width(width), GUILayout.Height(30)))
+            if (GUILayout.Button(new GUIContent(" " + aLabel, CustomGameIcons.MapIcon), aBtnStyle, GUILayout.Width(width), GUILayout.Height(30)))
             {
                 if (playerNum == 1) p1SelectedArena = at;
                 else p2SelectedArena = at;
@@ -1421,7 +1422,7 @@ namespace ShadowFight2D.UI
                 fontSize = isSelSkin ? 13 : 12,
                 fontStyle = isSelSkin ? FontStyle.BoldAndItalic : FontStyle.Bold
             };
-            if (GUILayout.Button(sLabel, sBtnStyle, GUILayout.Width(width), GUILayout.Height(30)))
+            if (GUILayout.Button(new GUIContent(" " + sLabel, CustomGameIcons.SkinIcon), sBtnStyle, GUILayout.Width(width), GUILayout.Height(30)))
             {
                 if (playerNum == 1) p1SelectedSkin = st;
                 else p2SelectedSkin = st;
@@ -1454,7 +1455,7 @@ namespace ShadowFight2D.UI
                         fontSize = isSel ? 13 : 12,
                         fontStyle = isSel ? FontStyle.BoldAndItalic : FontStyle.Bold
                     };
-                    if (GUILayout.Button(sName, btnStyle, GUILayout.Width(btnW), GUILayout.Height(30)))
+                    if (GUILayout.Button(new GUIContent(" " + sName, CustomGameIcons.GetSkillBtnIcon(s)), btnStyle, GUILayout.Width(btnW), GUILayout.Height(30)))
                     {
                         if (playerNum == 1)
                         {
@@ -1571,6 +1572,11 @@ namespace ShadowFight2D.UI
 
             _bannerText = "";
             _bannerTimer = 0f;
+            ClearStrayProjectiles();
+            if (GameManager.Instance != null && GameManager.Instance.gameCamera != null)
+            {
+                GameManager.Instance.gameCamera.ResetCamera();
+            }
 
             if (p1 != null)
             {
@@ -1771,10 +1777,10 @@ namespace ShadowFight2D.UI
             GUI.Label(new Rect(timerRect.x - 10f, timerRect.y + 39f, timerW + 20f, 18f), $"ROUND {currentRound}", _subStyle);
 
             // Compact Pause & Guidebook Buttons under Round Tracker
-            float topBtnW = 92f;
+            float topBtnW = 98f;
             Rect pauseBtnRect = new Rect(w * 0.5f - topBtnW - 3f, timerRect.y + 58f, topBtnW, 22f);
             GUI.backgroundColor = new Color(0.28f, 0.35f, 0.45f, 0.9f);
-            if (GUI.Button(pauseBtnRect, "[||] TAM DUNG", new GUIStyle(GUI.skin.button) { fontSize = 10, fontStyle = FontStyle.Bold }))
+            if (GUI.Button(pauseBtnRect, new GUIContent(" TẠM DỪNG", CustomGameIcons.PauseIcon), new GUIStyle(GUI.skin.button) { fontSize = 10, fontStyle = FontStyle.Bold }))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
                 if (GameManager.Instance != null)
@@ -1785,7 +1791,7 @@ namespace ShadowFight2D.UI
 
             Rect guideBtnRect = new Rect(w * 0.5f + 3f, timerRect.y + 58f, topBtnW, 22f);
             GUI.backgroundColor = showGuidebook ? new Color(1f, 0.82f, 0.22f, 0.95f) : new Color(0.18f, 0.52f, 0.85f, 0.9f);
-            if (GUI.Button(guideBtnRect, "[?] SO TAY [F1]", new GUIStyle(GUI.skin.button) { fontSize = 10, fontStyle = FontStyle.Bold }))
+            if (GUI.Button(guideBtnRect, new GUIContent(" SỔ TAY [F1]", CustomGameIcons.GuideLogo), new GUIStyle(GUI.skin.button) { fontSize = 10, fontStyle = FontStyle.Bold }))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
                 showGuidebook = !showGuidebook;
@@ -2084,7 +2090,7 @@ namespace ShadowFight2D.UI
             GUI.Label(new Rect(modalRect.x, modalRect.y + 8f, modalRect.width, 30f), "[SO TAY] VO HOC & CAM NANG CHIEN THUAT [F1]", headerStyle);
 
             GUI.backgroundColor = new Color(0.9f, 0.25f, 0.25f);
-            if (GUI.Button(new Rect(modalRect.x + modalRect.width - 96f, modalRect.y + 8f, 84f, 28f), "[X] DONG", new GUIStyle(_buttonStyle) { fontSize = 12 }))
+            if (GUI.Button(new Rect(modalRect.x + modalRect.width - 96f, modalRect.y + 8f, 84f, 28f), new GUIContent("  ĐÓNG", CustomGameIcons.CloseIcon), new GUIStyle(_buttonStyle) { fontSize = 12 }))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
                 showGuidebook = false;
@@ -2104,20 +2110,20 @@ namespace ShadowFight2D.UI
             }
 
             // 4 Category Tabs
-            string[] tabNames = {
-                "[1] DIEU KHIEN & CO CHE",
-                "[2] BON HE VU KHI",
-                "[3] SAU TUYET KY (SKILLS)",
-                "[4] DIA HINH CHIEN THUAT"
+            GUIContent[] tabContents = {
+                new GUIContent("  CƠ CHẾ", CustomGameIcons.GuideLogo),
+                new GUIContent("  VŨ KHÍ", CustomGameIcons.KatanaIcon),
+                new GUIContent("  KỸ NĂNG", CustomGameIcons.SkillBlink),
+                new GUIContent("  MAP ĐẤU", CustomGameIcons.MapIcon)
             };
             float tabY = modalRect.y + 62f;
             float tabW = (modalRect.width - 36f) / 4f;
-            for (int t = 0; t < tabNames.Length; t++)
+            for (int t = 0; t < tabContents.Length; t++)
             {
                 bool isSel = (_guidebookTab == t);
                 GUI.backgroundColor = isSel ? new Color(0.15f, 0.8f, 1f) : new Color(0.22f, 0.25f, 0.32f);
                 GUIStyle tStyle = new GUIStyle(GUI.skin.button) { fontSize = 12, fontStyle = isSel ? FontStyle.BoldAndItalic : FontStyle.Bold };
-                if (GUI.Button(new Rect(modalRect.x + 12f + t * (tabW + 4f), tabY, tabW, 32f), tabNames[t], tStyle))
+                if (GUI.Button(new Rect(modalRect.x + 12f + t * (tabW + 4f), tabY, tabW, 32f), tabContents[t], tStyle))
                 {
                     _guidebookTab = t;
                     _guideScrollPos = Vector2.zero;
@@ -2310,7 +2316,7 @@ namespace ShadowFight2D.UI
 
             // 1. Resume button
             GUI.backgroundColor = new Color(0.2f, 0.85f, 0.45f);
-            if (GUI.Button(new Rect(btnX, curY, btnW, btnH), "[>] TIEP TUC CHIEN DAU (RESUME)", _buttonStyle))
+            if (GUI.Button(new Rect(btnX, curY, btnW, btnH), new GUIContent("  TIẾP TỤC CHIẾN ĐẤU (RESUME)", CustomGameIcons.PlayIcon), _buttonStyle))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
                 if (GameManager.Instance != null)
@@ -2322,7 +2328,7 @@ namespace ShadowFight2D.UI
 
             // 2. Restart Round
             GUI.backgroundColor = new Color(0.3f, 0.65f, 1f);
-            if (GUI.Button(new Rect(btnX, curY, btnW, btnH), "[R] DAU LAI VAN NAY (RESTART ROUND)", _buttonStyle))
+            if (GUI.Button(new Rect(btnX, curY, btnW, btnH), new GUIContent("  ĐẤU LẠI VÁN NÀY (RESTART ROUND)", CustomGameIcons.RestartIcon), _buttonStyle))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
                 RestartCurrentRound();
@@ -2331,7 +2337,7 @@ namespace ShadowFight2D.UI
 
             // 3. Selection / Change loadout
             GUI.backgroundColor = new Color(0.85f, 0.52f, 0.2f);
-            if (GUI.Button(new Rect(btnX, curY, btnW, btnH), "[LOADOUT] DOI VU KHI & CHIEU THUC", _buttonStyle))
+            if (GUI.Button(new Rect(btnX, curY, btnW, btnH), new GUIContent("  ĐỔI VŨ KHÍ & CHIÊU THỨC", CustomGameIcons.SettingsIcon), _buttonStyle))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
                 ReturnToSelection();
@@ -2340,7 +2346,7 @@ namespace ShadowFight2D.UI
 
             // 4. Return to Main Menu
             GUI.backgroundColor = new Color(0.85f, 0.25f, 0.25f);
-            if (GUI.Button(new Rect(btnX, curY, btnW, btnH), "[HOME] VE MENU CHINH (MAIN MENU)", _buttonStyle))
+            if (GUI.Button(new Rect(btnX, curY, btnW, btnH), new GUIContent("  VỀ MENU CHÍNH (MAIN MENU)", CustomGameIcons.HomeIcon), _buttonStyle))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
                 ReturnToMainMenu();
@@ -2362,6 +2368,84 @@ namespace ShadowFight2D.UI
             StartDuel();
         }
 
+        public void ClearStrayProjectiles()
+        {
+            var projs = UnityEngine.Object.FindObjectsByType<Combat.CombatProjectile>(FindObjectsInactive.Include);
+            for (int i = 0; i < projs.Length; i++)
+            {
+                if (projs[i] != null && projs[i].gameObject != null)
+                {
+                    Destroy(projs[i].gameObject);
+                }
+            }
+        }
+
+        public void ResetArenaAndPositions()
+        {
+            ClearStrayProjectiles();
+
+            if (p1 != null)
+            {
+                p1.ResetForRound(new Vector3(-5.5f, -3.35f, 0));
+                p1.SetFacing(1);
+            }
+            if (p2 != null)
+            {
+                p2.ResetForRound(new Vector3(5.5f, -3.35f, 0));
+                p2.SetFacing(-1);
+            }
+
+            if (Arena.ArenaBuilder.Instance != null)
+            {
+                Arena.ArenaBuilder.Instance.RebuildArena(activeMatchArena);
+            }
+
+            if (GameManager.Instance != null && GameManager.Instance.gameCamera != null)
+            {
+                GameManager.Instance.gameCamera.ResetCamera();
+            }
+
+            ApplyPreviewToFighters(false);
+        }
+
+        public void EndMatchAndReset(bool broadcastNetwork = true)
+        {
+            if (GameManager.Instance != null && GameManager.Instance.IsPaused)
+            {
+                GameManager.Instance.ResumeGame();
+            }
+
+            if (_countdownCoroutine != null)
+            {
+                StopCoroutine(_countdownCoroutine);
+                _countdownCoroutine = null;
+            }
+
+            matchState = MatchState.Selection;
+            p1RoundWins = 0;
+            p2RoundWins = 0;
+            currentRound = 1;
+            matchTimer = 99f;
+            introMainText = "";
+            introSubText = "";
+
+            if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.IsNetworkActive)
+            {
+                currentMenuMode = GameMenuMode.OnlineSetup;
+            }
+            else if (currentMenuMode == GameMenuMode.MainMenu)
+            {
+                currentMenuMode = GameMenuMode.OfflineSetup;
+            }
+
+            ResetArenaAndPositions();
+
+            if (broadcastNetwork && ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.CurrentRole == NetworkPlayRole.Host)
+            {
+                ShadowNetworkManager.Instance.SendMatchStateToAll();
+            }
+        }
+
         public void ReturnToMainMenu()
         {
             if (GameManager.Instance != null && GameManager.Instance.IsPaused)
@@ -2379,10 +2463,17 @@ namespace ShadowFight2D.UI
             _bannerTimer = 0f;
             matchState = MatchState.Selection;
             currentMenuMode = GameMenuMode.MainMenu;
+            p1RoundWins = 0;
+            p2RoundWins = 0;
+            currentRound = 1;
+            matchTimer = 99f;
 
-            ApplyPreviewToFighters();
-            if (p1 != null) p1.ResetForRound(new Vector3(-5.5f, -3.35f, 0));
-            if (p2 != null) p2.ResetForRound(new Vector3(5.5f, -3.35f, 0));
+            ResetArenaAndPositions();
+
+            if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.CurrentRole == NetworkPlayRole.Host)
+            {
+                ShadowNetworkManager.Instance.SendMatchStateToAll();
+            }
         }
 
         public void ReturnToSelection()
@@ -2401,6 +2492,10 @@ namespace ShadowFight2D.UI
             _bannerText = "";
             _bannerTimer = 0f;
             matchState = MatchState.Selection;
+            p1RoundWins = 0;
+            p2RoundWins = 0;
+            currentRound = 1;
+            matchTimer = 99f;
 
             if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.IsNetworkActive)
             {
@@ -2411,9 +2506,12 @@ namespace ShadowFight2D.UI
                 currentMenuMode = GameMenuMode.OfflineSetup;
             }
 
-            ApplyPreviewToFighters();
-            if (p1 != null) p1.ResetForRound(new Vector3(-5.5f, -3.35f, 0));
-            if (p2 != null) p2.ResetForRound(new Vector3(5.5f, -3.35f, 0));
+            ResetArenaAndPositions();
+
+            if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.CurrentRole == NetworkPlayRole.Host)
+            {
+                ShadowNetworkManager.Instance.SendMatchStateToAll();
+            }
         }
 
         public void RestartMatch()
@@ -2425,6 +2523,8 @@ namespace ShadowFight2D.UI
             currentRound = 1;
             p1RoundWins = 0;
             p2RoundWins = 0;
+            matchTimer = 99f;
+            ResetArenaAndPositions();
             StartDuel();
         }
     }

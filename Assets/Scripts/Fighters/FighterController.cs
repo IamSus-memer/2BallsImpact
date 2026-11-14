@@ -1753,12 +1753,14 @@ namespace ShadowFight2D.Fighters
         {
             StopAllCoroutines();
             transform.position = spawnPosition;
+            transform.rotation = Quaternion.identity;
             currentHealth = maxHealth;
             currentMana = 40f;
             state = FighterState.Idle;
             if (_rb != null)
             {
                 _rb.linearVelocity = Vector2.zero;
+                _rb.angularVelocity = 0f;
                 _rb.gravityScale = 3.6f;
             }
             _isDashing = false;

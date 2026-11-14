@@ -249,16 +249,20 @@ namespace ShadowFight2D.Core
             Time.timeScale = 1f;
 
             // Check match winner (Best of 3 -> 2 wins)
-            if (hud.p1RoundWins >= 2 || hud.p2RoundWins >= 2)
+            if (hud.p1RoundWins >= 2 && hud.p2RoundWins >= 2)
+            {
+                hud.ShowBanner("[HOA CHUNG CUOC] TRAN DAU BAT PHAN THANG BAI!", 4.5f);
+                yield return new WaitForSeconds(3.5f);
+
+                hud.EndMatchAndReset();
+            }
+            else if (hud.p1RoundWins >= 2 || hud.p2RoundWins >= 2)
             {
                 string matchWin = hud.p1RoundWins >= 2 ? "[VICTORY] PLAYER 1 IS THE SHADOW MASTER!" : "[VICTORY] PLAYER 2 WINS THE TOURNAMENT!";
                 hud.ShowBanner(matchWin, 4.5f);
                 yield return new WaitForSeconds(3.5f);
 
-                hud.matchState = MatchState.Selection;
-                hud.p1RoundWins = 0;
-                hud.p2RoundWins = 0;
-                hud.currentRound = 1;
+                hud.EndMatchAndReset();
             }
             else
             {

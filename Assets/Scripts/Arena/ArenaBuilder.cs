@@ -66,6 +66,20 @@ namespace ShadowFight2D.Arena
             _shakeIntensity = Mathf.Max(_shakeIntensity, intensity);
             _shakeDuration = Mathf.Max(_shakeDuration, duration);
         }
+
+        public void ResetCamera()
+        {
+            _shakeIntensity = 0f;
+            _shakeDuration = 0f;
+            _shakeOffset = Vector3.zero;
+            if (_cam == null) _cam = GetComponent<Camera>();
+            if (_cam == null) _cam = Camera.main;
+            if (_cam != null && _cam.orthographic)
+            {
+                _cam.orthographicSize = 8.5f;
+            }
+            transform.position = new Vector3(0f, 0.2f, -10f);
+        }
     }
 
     public class BoundaryShieldGlow : MonoBehaviour
