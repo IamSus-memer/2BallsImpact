@@ -20,6 +20,7 @@ namespace ShadowFight2D.Arena
         private Vector3 _shakeOffset = Vector3.zero;
         private float _shakeIntensity = 0f;
         private float _shakeDuration = 0f;
+        private float _zoomPunch = 0f;
 
         private void Awake()
         {
@@ -38,10 +39,12 @@ namespace ShadowFight2D.Arena
 
             float distance = Vector2.Distance(p1.transform.position, p2.transform.position);
             float targetZoom = Mathf.Lerp(minZoom, maxZoom, distance / zoomLimiter);
+            float punchedZoom = Mathf.Max(minZoom * 0.82f, targetZoom - _zoomPunch);
+            _zoomPunch = Mathf.MoveTowards(_zoomPunch, 0f, Time.unscaledDeltaTime * 6.5f);
 
             if (_cam != null && _cam.orthographic)
             {
-                _cam.orthographicSize = Mathf.Lerp(_cam.orthographicSize, targetZoom, Time.unscaledDeltaTime * smoothSpeed);
+                _cam.orthographicSize = Mathf.Lerp(_cam.orthographicSize, punchedZoom, Time.unscaledDeltaTime * smoothSpeed);
                 float halfWidth = _cam.orthographicSize * _cam.aspect;
                 float arenaHalf = ArenaBuilder.Instance != null ? ArenaBuilder.Instance.arenaWidth * 0.5f : 17f;
                 float maxCamX = Mathf.Max(0f, arenaHalf - halfWidth * 0.82f);
@@ -67,10 +70,21 @@ namespace ShadowFight2D.Arena
             _shakeDuration = Mathf.Max(_shakeDuration, duration);
         }
 
+        public void PunchZoom(float amount = 0.85f)
+        {
+            _zoomPunch = Mathf.Max(_zoomPunch, amount);
+            if (_cam != null && _cam.orthographic)
+            {
+                // Instant snappy micro-zoom punch inward so the impact is felt on the exact hit frame
+                _cam.orthographicSize = Mathf.Max(minZoom * 0.76f, _cam.orthographicSize - amount * 0.65f);
+            }
+        }
+
         public void ResetCamera()
         {
             _shakeIntensity = 0f;
             _shakeDuration = 0f;
+            _zoomPunch = 0f;
             _shakeOffset = Vector3.zero;
             if (_cam == null) _cam = GetComponent<Camera>();
             if (_cam == null) _cam = Camera.main;

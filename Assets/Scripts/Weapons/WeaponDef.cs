@@ -66,8 +66,8 @@ namespace ShadowFight2D.Weapons
                         attackRange = 4.8f,
                         attackSpeed = 0.5f,
                         comboHits = 2,
-                        comboDamage = new int[] { 42, 58 },
-                        heavyDamage = 98,
+                        comboDamage = new int[] { 56, 70 },
+                        heavyDamage = 120,
                         heavyCooldown = 0.3f,
                         manaGainOnHit = 12
                     };
@@ -82,8 +82,8 @@ namespace ShadowFight2D.Weapons
                         attackRange = 10f,
                         attackSpeed = 0.2f,
                         comboHits = 2,
-                        comboDamage = new int[] { 15, 20 },
-                        heavyDamage = 40,
+                        comboDamage = new int[] { 30, 35 },
+                        heavyDamage = 65,
                         heavyCooldown = 0.3f,
                         manaGainOnHit = 10
                     };

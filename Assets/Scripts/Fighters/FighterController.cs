@@ -96,6 +96,7 @@ namespace ShadowFight2D.Fighters
 
         private Vector2 _squashStretch = Vector2.one;
         private float _visualTilt = 0f;
+        private float _attackTilt = 0f;
         private bool _wasGrounded = true;
 
         // Cached Data
@@ -661,13 +662,6 @@ namespace ShadowFight2D.Fighters
                 }
             }
 
-            // Auto-face opponent if free
-            if (opponent != null && state != FighterState.Dash && state != FighterState.HitStun)
-            {
-                int desiredFace = opponent.transform.position.x > transform.position.x ? 1 : -1;
-                SetFacing(desiredFace);
-            }
-
             // Handle Input if human controlled (offline only)
             // In network mode, ShadowNetworkController handles input collection and calls ExecuteNetworkInputs directly.
             if (controlType == ControlType.Human && (!Mirror.NetworkClient.active || Mirror.NetworkServer.active))
@@ -675,11 +669,11 @@ namespace ShadowFight2D.Fighters
                 HandlePlayerInput();
             }
 
-            // Animate eye position towards opponent
-            if (opponent != null && _eyeRenderer != null)
+            // Eye position facing forward with subtle vertical gaze towards opponent
+            if (_eyeRenderer != null)
             {
-                Vector2 dir = (opponent.transform.position - transform.position).normalized;
-                _eyeRenderer.transform.localPosition = new Vector3(dir.x * 0.25f, Mathf.Clamp(dir.y * 0.15f, -0.1f, 0.2f), 0);
+                float vertGaze = opponent != null ? Mathf.Clamp((opponent.transform.position.y - transform.position.y) * 0.08f, -0.06f, 0.10f) : 0f;
+                _eyeRenderer.transform.localPosition = new Vector3(0.22f, 0.12f + vertGaze, 0);
             }
 
             UpdateVisualTransform();
@@ -710,14 +704,53 @@ namespace ShadowFight2D.Fighters
 
         private void UpdateVisualTransform()
         {
-            _squashStretch = Vector2.Lerp(_squashStretch, Vector2.one, Time.deltaTime * 12f);
+            float horizSpeed = Mathf.Abs(_rb != null ? _rb.linearVelocity.x : 0f);
+
+            // Dynamic locomotion squash/stretch & idle breathing
+            if (state == FighterState.Idle || state == FighterState.Move)
+            {
+                if (isGrounded && horizSpeed > 0.5f)
+                {
+                    // Running cycle bounce and squash
+                    float runCycle = Time.time * (11f + horizSpeed * 0.7f);
+                    float bounceY = Mathf.Abs(Mathf.Sin(runCycle)) * 0.14f;
+                    float squashX = 1f + Mathf.Sin(runCycle * 2f) * 0.09f;
+                    _squashStretch = Vector2.Lerp(_squashStretch, new Vector2(squashX, 1f / squashX), Time.deltaTime * 18f);
+                    if (_visualBody != null)
+                    {
+                        _visualBody.transform.localPosition = new Vector3(0, bounceY, 0);
+                    }
+                }
+                else if (isGrounded)
+                {
+                    // Idle breathing bob
+                    float breath = Mathf.Sin(Time.time * 3.5f) * 0.04f;
+                    _squashStretch = Vector2.Lerp(_squashStretch, new Vector2(1f - breath * 0.5f, 1f + breath), Time.deltaTime * 6f);
+                    if (_visualBody != null)
+                    {
+                        _visualBody.transform.localPosition = Vector3.Lerp(_visualBody.transform.localPosition, Vector3.zero, Time.deltaTime * 10f);
+                    }
+                }
+                else if (_rb != null)
+                {
+                    // In-air vertical velocity stretch
+                    float vy = _rb.linearVelocity.y;
+                    float stretchY = Mathf.Clamp(1f + vy * 0.025f, 0.75f, 1.35f);
+                    float squashX = 1f / Mathf.Sqrt(stretchY);
+                    _squashStretch = Vector2.Lerp(_squashStretch, new Vector2(squashX, stretchY), Time.deltaTime * 12f);
+                }
+            }
+            else if (state != FighterState.Attack && state != FighterState.HeavyAttack && state != FighterState.SkillCast)
+            {
+                _squashStretch = Vector2.Lerp(_squashStretch, Vector2.one, Time.deltaTime * 12f);
+            }
 
             float targetTilt = 0f;
             if (_rb != null && state != FighterState.Dead)
             {
-                targetTilt = Mathf.Clamp(-_rb.linearVelocity.x * 1.35f, -14f, 14f);
+                targetTilt = Mathf.Clamp(-_rb.linearVelocity.x * 1.5f, -16f, 16f);
             }
-            _visualTilt = Mathf.Lerp(_visualTilt, targetTilt, Time.deltaTime * 14f);
+            _visualTilt = Mathf.Lerp(_visualTilt, targetTilt + _attackTilt, Time.deltaTime * 18f);
 
             if (_visualBody != null)
             {
@@ -735,8 +768,12 @@ namespace ShadowFight2D.Fighters
             }
             if (_skinScarfTail != null)
             {
-                float wave = Mathf.Sin(Time.time * 9f) * 10f;
-                _skinScarfTail.localRotation = Quaternion.Euler(0, 0, wave);
+                float velX = _rb != null ? _rb.linearVelocity.x : 0f;
+                float velY = _rb != null ? _rb.linearVelocity.y : 0f;
+                float lagAngle = -velX * facingDirection * 3.8f - velY * 2.2f;
+                float wave = Mathf.Sin(Time.time * (10f + Mathf.Abs(velX) * 0.5f)) * (12f + Mathf.Abs(velX) * 1.8f);
+                float targetAngle = Mathf.Clamp(lagAngle + wave, -75f, 75f);
+                _skinScarfTail.localRotation = Quaternion.Slerp(_skinScarfTail.localRotation, Quaternion.Euler(0, 0, targetAngle), Time.deltaTime * 14f);
             }
         }
 
@@ -853,6 +890,11 @@ namespace ShadowFight2D.Fighters
             if (state == FighterState.HitStun || state == FighterState.KnockedDown || _isDashing || IsDead)
                 return;
 
+            if (Mathf.Abs(horizontal) > 0.05f && state != FighterState.Attack && state != FighterState.HeavyAttack && state != FighterState.SkillCast)
+            {
+                SetFacing(horizontal > 0f ? 1 : -1);
+            }
+
             ExecuteMovement(horizontal, vertical, jumpDown);
             SetBlocking(blockPressed);
 
@@ -949,6 +991,11 @@ namespace ShadowFight2D.Fighters
                 blockPressed = InputHelper.IsKey(KeyCode.Keypad3) || InputHelper.IsKey(KeyCode.M);
             }
 
+            if (Mathf.Abs(horizontal) > 0.05f && state != FighterState.Attack && state != FighterState.HeavyAttack && state != FighterState.SkillCast)
+            {
+                SetFacing(horizontal > 0f ? 1 : -1);
+            }
+
             // Movement
             ExecuteMovement(horizontal, vertical, jumpDown);
 
@@ -999,8 +1046,12 @@ namespace ShadowFight2D.Fighters
                 UpdateOneWayPlatformCollisions();
             }
 
-            // Horizontal Move
+            // Horizontal Move & player-controlled facing
             _rb.linearVelocity = new Vector2(horizontal * moveSpeed * speedMultiplier, _rb.linearVelocity.y);
+            if (Mathf.Abs(horizontal) > 0.05f)
+            {
+                SetFacing(horizontal > 0f ? 1 : -1);
+            }
 
             // Jump buffer & execution
             if (jump)
@@ -1080,6 +1131,11 @@ namespace ShadowFight2D.Fighters
             }
             dir.Normalize();
 
+            if (Mathf.Abs(dir.x) > 0.05f)
+            {
+                SetFacing(dir.x > 0f ? 1 : -1);
+            }
+
             StartCoroutine(PerformDashRoutine(dir));
             return true;
         }
@@ -1090,10 +1146,18 @@ namespace ShadowFight2D.Fighters
             _lastDashTime = Time.time;
             state = FighterState.Dash;
             _dashDirection = direction;
-            _squashStretch = new Vector2(1.28f, 0.76f);
+            _squashStretch = new Vector2(1.36f, 0.72f);
+            _attackTilt = (direction.x < 0 ? -14f : 14f) * facingDirection;
 
             ProceduralAudio.Play(SoundType.Dash, 0.85f);
             Network.ShadowNetworkController.SendCombatAction((int)playerId, 5, transform.position);
+
+            if (ShadowVFXManager.Instance != null)
+            {
+                ShadowVFXManager.Instance.SpawnDustCloud(transform.position - (Vector3)(direction * 0.35f), themeColor, 6);
+                ShadowVFXManager.Instance.SpawnShockwave(transform.position, themeColor, 1.4f, 0.18f);
+            }
+
             float elapsed = 0f;
             float ghostTimer = 0f;
 
@@ -1125,6 +1189,8 @@ namespace ShadowFight2D.Fighters
 
             _rb.gravityScale = origGrav;
             _rb.linearVelocity = direction * (dashSpeed * 0.3f);
+            _squashStretch = Vector2.one;
+            _attackTilt = 0f;
             _isDashing = false;
             state = FighterState.Idle;
         }
@@ -1154,7 +1220,6 @@ namespace ShadowFight2D.Fighters
 
             // Step slightly forward during attack
             _rb.linearVelocity = new Vector2(facingDirection * 3.5f, _rb.linearVelocity.y);
-            _squashStretch = new Vector2(1.16f, 0.86f);
 
             float duration = WeaponData.attackSpeed;
             float elapsed = 0f;
@@ -1163,15 +1228,10 @@ namespace ShadowFight2D.Fighters
             {
                 FireRangedProjectile(damage, 15.5f, false);
             }
-            else if (ShadowVFXManager.Instance != null)
-            {
-                float arcAngle = hitIdx == 0 ? -25f : (hitIdx == 1 ? 28f : 0f);
-                float arcScale = weaponType == WeaponType.Unarmed ? 1.15f : (weaponType == WeaponType.Spear ? 2.4f : 1.8f);
-                Vector3 arcPos = transform.position + new Vector3(facingDirection * (WeaponData.attackRange * 0.45f), 0.08f, 0f);
-                ShadowVFXManager.Instance.SpawnSlashArc(arcPos, facingDirection, arcAngle, themeColor, arcScale, duration * 0.85f);
-            }
 
+            bool arcSpawned = false;
             bool hitChecked = false;
+
             while (elapsed < duration)
             {
                 while (Time.timeScale == 0f || (UI.FightHUD.Instance != null && UI.FightHUD.Instance.matchState == MatchState.Paused))
@@ -1181,15 +1241,61 @@ namespace ShadowFight2D.Fighters
 
                 elapsed += Time.deltaTime;
                 float progress = elapsed / duration;
+
+                // Dynamic body anticipation, explosive lunge & elastic settle
+                float bodyLunge;
+                if (progress < 0.22f)
+                {
+                    float u = progress / 0.22f;
+                    _squashStretch = Vector2.Lerp(Vector2.one, new Vector2(0.85f, 1.18f), u);
+                    bodyLunge = -0.18f * u;
+                    _attackTilt = -facingDirection * (hitIdx % 2 == 0 ? 18f : -15f) * u;
+                }
+                else if (progress < 0.65f)
+                {
+                    float u = (progress - 0.22f) / 0.43f;
+                    _squashStretch = Vector2.Lerp(new Vector2(0.85f, 1.18f), new Vector2(1.36f, 0.74f), Mathf.Sin(u * Mathf.PI * 0.5f));
+                    bodyLunge = Mathf.Lerp(-0.18f, 0.48f, u);
+                    _attackTilt = facingDirection * (hitIdx % 2 == 0 ? 28f : -22f);
+
+                    // Synchronized slash arc burst exactly at the snap of the swing!
+                    if (!arcSpawned && weaponType != WeaponType.Ranged)
+                    {
+                        arcSpawned = true;
+                        if (ShadowVFXManager.Instance != null)
+                        {
+                            float arcAngle = hitIdx == 0 ? 35f : (hitIdx == 1 ? -35f : 10f);
+                            float sweepAngle = hitIdx == 0 ? -75f : (hitIdx == 1 ? 75f : -40f);
+                            float arcScale = weaponType == WeaponType.Unarmed ? 1.25f : (weaponType == WeaponType.Spear ? 2.6f : 2.0f);
+                            Vector3 arcPos = transform.position + new Vector3(facingDirection * (WeaponData.attackRange * 0.5f), 0.05f, 0f);
+                            ShadowVFXManager.Instance.SpawnSlashArc(arcPos, facingDirection, arcAngle, themeColor, arcScale, duration * 0.65f, sweepAngle);
+                        }
+                    }
+                }
+                else
+                {
+                    float u = (progress - 0.65f) / 0.35f;
+                    _squashStretch = Vector2.Lerp(new Vector2(1.36f, 0.74f), Vector2.one, u);
+                    bodyLunge = Mathf.Lerp(0.48f, 0f, u);
+                    _attackTilt = Mathf.Lerp(facingDirection * (hitIdx % 2 == 0 ? 28f : -22f), 0f, u);
+                }
+
+                if (_visualBody != null)
+                {
+                    _visualBody.transform.localPosition = new Vector3(bodyLunge, 0, 0);
+                }
+
                 if (!hitChecked && progress >= 0.45f && weaponType != WeaponType.Ranged)
                 {
                     hitChecked = true;
                     CheckMeleeHit(WeaponData.attackRange, damage, new Vector2(facingDirection * 6f, 3f));
                 }
+
                 if (_weaponRenderer != null)
                 {
                     _weaponRenderer.AnimateAttack(progress, hitIdx, false);
                 }
+
                 yield return null;
             }
 
@@ -1199,6 +1305,9 @@ namespace ShadowFight2D.Fighters
             }
 
             if (_weaponRenderer != null) _weaponRenderer.ResetPosition();
+            if (_visualBody != null) _visualBody.transform.localPosition = Vector3.zero;
+            _squashStretch = Vector2.one;
+            _attackTilt = 0f;
             state = FighterState.Idle;
         }
 
@@ -1215,7 +1324,6 @@ namespace ShadowFight2D.Fighters
         {
             state = FighterState.HeavyAttack;
             ProceduralAudio.Play(SoundType.SwingHeavy, 0.9f, 0.85f);
-            _squashStretch = new Vector2(1.25f, 0.8f);
 
             float duration = 0.45f;
             float elapsed = 0f;
@@ -1225,31 +1333,16 @@ namespace ShadowFight2D.Fighters
             {
                 // Iaijutsu Flash Thrust: Teleport/Dash slice forward 3.5 meters!
                 _rb.linearVelocity = new Vector2(facingDirection * 18f, 0f);
-                if (ShadowVFXManager.Instance != null)
-                {
-                    Vector3 arcPos = transform.position + new Vector3(facingDirection * 1.4f, 0.05f, 0f);
-                    ShadowVFXManager.Instance.SpawnSlashArc(arcPos, facingDirection, -8f, Color.Lerp(themeColor, Color.white, 0.35f), 2.3f, 0.28f);
-                }
             }
             else if (weaponType == WeaponType.Unarmed)
             {
                 // Uppercut Launch
                 _rb.linearVelocity = new Vector2(facingDirection * 6f, 11f);
-                if (ShadowVFXManager.Instance != null)
-                {
-                    Vector3 arcPos = transform.position + new Vector3(facingDirection * 0.85f, 0.35f, 0f);
-                    ShadowVFXManager.Instance.SpawnSlashArc(arcPos, facingDirection, 55f, themeColor, 1.75f, 0.26f);
-                }
             }
             else if (weaponType == WeaponType.Spear)
             {
                 // Helicopter spin forward
                 _rb.linearVelocity = new Vector2(facingDirection * 5f, 0f);
-                if (ShadowVFXManager.Instance != null)
-                {
-                    ShadowVFXManager.Instance.SpawnSlashArc(transform.position, facingDirection, 18f, themeColor, 2.4f, 0.32f);
-                    ShadowVFXManager.Instance.SpawnSlashArc(transform.position, -facingDirection, -18f, themeColor, 2.4f, 0.32f);
-                }
             }
             else if (weaponType == WeaponType.Ranged)
             {
@@ -1257,7 +1350,9 @@ namespace ShadowFight2D.Fighters
                 _rb.linearVelocity = new Vector2(-facingDirection * 7f, 6f);
             }
 
+            bool heavyArcSpawned = false;
             bool heavyHitChecked = false;
+
             while (elapsed < duration)
             {
                 while (Time.timeScale == 0f || (UI.FightHUD.Instance != null && UI.FightHUD.Instance.matchState == MatchState.Paused))
@@ -1267,20 +1362,79 @@ namespace ShadowFight2D.Fighters
 
                 elapsed += Time.deltaTime;
                 float progress = elapsed / duration;
+
+                // Deep heavy anticipation, power dash lunge & follow-through
+                float bodyLunge;
+                if (progress < 0.25f)
+                {
+                    float u = progress / 0.25f;
+                    _squashStretch = Vector2.Lerp(Vector2.one, new Vector2(0.8f, 1.28f), u);
+                    bodyLunge = -0.28f * u;
+                    _attackTilt = -facingDirection * (weaponType == WeaponType.Unarmed ? -22f : 32f) * u;
+                }
+                else if (progress < 0.68f)
+                {
+                    float u = (progress - 0.25f) / 0.43f;
+                    _squashStretch = Vector2.Lerp(new Vector2(0.8f, 1.28f), new Vector2(1.48f, 0.68f), Mathf.Sin(u * Mathf.PI * 0.5f));
+                    bodyLunge = Mathf.Lerp(-0.28f, 0.72f, u);
+                    _attackTilt = facingDirection * (weaponType == WeaponType.Unarmed ? 38f : -35f);
+
+                    // Synchronized heavy slash arc burst exactly at strike snap!
+                    if (!heavyArcSpawned && weaponType != WeaponType.Ranged)
+                    {
+                        heavyArcSpawned = true;
+                        if (ShadowVFXManager.Instance != null)
+                        {
+                            if (weaponType == WeaponType.Katana)
+                            {
+                                Vector3 arcPos = transform.position + new Vector3(facingDirection * 1.5f, 0.05f, 0f);
+                                ShadowVFXManager.Instance.SpawnSlashArc(arcPos, facingDirection, 45f, Color.Lerp(themeColor, Color.white, 0.45f), 2.8f, 0.28f, -95f);
+                                ShadowVFXManager.Instance.SpawnImpactFlash(arcPos, themeColor, 2.4f);
+                            }
+                            else if (weaponType == WeaponType.Unarmed)
+                            {
+                                Vector3 arcPos = transform.position + new Vector3(facingDirection * 0.95f, 0.45f, 0f);
+                                ShadowVFXManager.Instance.SpawnSlashArc(arcPos, facingDirection, -55f, themeColor, 2.2f, 0.26f, 100f);
+                                ShadowVFXManager.Instance.SpawnShockwave(transform.position, themeColor, 2.2f, 0.2f);
+                            }
+                            else if (weaponType == WeaponType.Spear)
+                            {
+                                ShadowVFXManager.Instance.SpawnSlashArc(transform.position, facingDirection, 25f, themeColor, 2.8f, 0.32f, -120f);
+                                ShadowVFXManager.Instance.SpawnSlashArc(transform.position, -facingDirection, -25f, themeColor, 2.8f, 0.32f, 120f);
+                            }
+                        }
+                    }
+                }
+                else
+                {
+                    float u = (progress - 0.68f) / 0.32f;
+                    _squashStretch = Vector2.Lerp(new Vector2(1.48f, 0.68f), Vector2.one, u);
+                    bodyLunge = Mathf.Lerp(0.72f, 0f, u);
+                    _attackTilt = Mathf.Lerp(facingDirection * (weaponType == WeaponType.Unarmed ? 38f : -35f), 0f, u);
+                }
+
+                if (_visualBody != null)
+                {
+                    _visualBody.transform.localPosition = new Vector3(bodyLunge, 0, 0);
+                }
+
                 if (!heavyHitChecked && progress >= 0.5f && weaponType != WeaponType.Ranged)
                 {
                     heavyHitChecked = true;
                     Vector2 knock = (weaponType == WeaponType.Unarmed) ? new Vector2(facingDirection * 4f, 12f) : new Vector2(facingDirection * 10f, 4f);
                     CheckMeleeHit(WeaponData.attackRange * 1.3f, WeaponData.heavyDamage, knock, true);
                 }
+
                 if (_weaponRenderer != null)
                 {
                     _weaponRenderer.AnimateAttack(progress, 0, true);
                 }
+
                 if (weaponType == WeaponType.Katana && ShadowVFXManager.Instance != null && elapsed < duration * 0.65f)
                 {
                     ShadowVFXManager.Instance.SpawnAfterimage(transform.position, transform.rotation, _visualBody.transform.localScale, themeColor, 0.16f);
                 }
+
                 yield return null;
             }
 
@@ -1295,6 +1449,9 @@ namespace ShadowFight2D.Fighters
             }
 
             if (_weaponRenderer != null) _weaponRenderer.ResetPosition();
+            if (_visualBody != null) _visualBody.transform.localPosition = Vector3.zero;
+            _squashStretch = Vector2.one;
+            _attackTilt = 0f;
             state = FighterState.Idle;
             _lastHeavyAttackEndTime = Time.time;
         }
@@ -1363,22 +1520,24 @@ namespace ShadowFight2D.Fighters
 
                     // VFX & Sound
                     SoundType snd = (weaponType == WeaponType.Unarmed) ? SoundType.HitPunch : (weaponType == WeaponType.Katana ? SoundType.HitSlash : SoundType.HitBlunt);
-                    ProceduralAudio.Play(snd, 0.85f);
+                    ProceduralAudio.Play(snd, 0.88f, Random.Range(0.93f, 1.07f));
 
                     if (ShadowVFXManager.Instance != null)
                     {
-                        ShadowVFXManager.Instance.SpawnHitSparks(opponent.transform.position, themeColor, isHeavy ? 16 : 8);
-                        ShadowVFXManager.Instance.TriggerHitStop(isHeavy ? 0.065f : 0.028f);
+                        ShadowVFXManager.Instance.SpawnHitSparks(opponent.transform.position, themeColor, isHeavy ? 18 : 10);
+                        ShadowVFXManager.Instance.TriggerHitStop(isHeavy ? 0.068f : 0.032f);
 
                         if (isHeavy)
                         {
-                            ShadowVFXManager.Instance.SpawnShockwave(opponent.transform.position, themeColor, 2.6f, 0.28f);
+                            ShadowVFXManager.Instance.SpawnShockwave(opponent.transform.position, themeColor, 2.8f, 0.28f);
+                            ShadowVFXManager.Instance.SpawnImpactFlash(opponent.transform.position, Color.white, 3.0f);
                         }
                     }
 
                     if (GameManager.Instance != null && GameManager.Instance.gameCamera != null)
                     {
-                        GameManager.Instance.gameCamera.Shake(isHeavy ? 0.32f : 0.12f, isHeavy ? 0.2f : 0.1f);
+                        GameManager.Instance.gameCamera.Shake(isHeavy ? 0.35f : 0.14f, isHeavy ? 0.22f : 0.1f);
+                        GameManager.Instance.gameCamera.PunchZoom(isHeavy ? 1.05f : 0.48f);
                     }
                 }
             }
@@ -1406,7 +1565,14 @@ namespace ShadowFight2D.Fighters
             state = FighterState.SkillCast;
             ProceduralAudio.Play(SoundType.EnergyCharge, 0.85f);
 
-            // Cast animation / pause
+            // Ground charging sigil & gathering energy motes
+            if (ShadowVFXManager.Instance != null)
+            {
+                ShadowVFXManager.Instance.SpawnSkillChargingSigil(transform.position + Vector3.down * 0.45f, themeColor, skill.castTime + 0.3f);
+                ShadowVFXManager.Instance.SpawnEnergyConvergence(transform.position, themeColor, 12);
+            }
+
+            // Cast animation / charge-up phase with dynamic hover & power tremor
             float elapsed = 0f;
             while (elapsed < skill.castTime)
             {
@@ -1416,44 +1582,83 @@ namespace ShadowFight2D.Fighters
                 }
 
                 elapsed += Time.deltaTime;
+                float progress = elapsed / Mathf.Max(0.01f, skill.castTime);
+
+                // Charging float / levitation + power vibration
+                float hover = Mathf.Sin(progress * Mathf.PI * 2f) * 0.16f;
+                float jitter = Random.Range(-0.04f, 0.04f) * progress;
+                if (_visualBody != null)
+                {
+                    _visualBody.transform.localPosition = new Vector3(jitter, hover + jitter, 0);
+                }
+
+                // Squash and stretch anticipation pulse
+                float pulse = 1f + Mathf.Sin(progress * Mathf.PI * 4f) * 0.14f;
+                _squashStretch = new Vector2(1f / pulse, pulse);
+                _attackTilt = -facingDirection * 15f * progress;
+
+                // Animate weapon charging during skill cast
+                if (_weaponRenderer != null)
+                {
+                    _weaponRenderer.AnimateSkillCast(skill.id, progress);
+                }
+
                 ShadowVFXManager.Instance.SpawnAfterimage(transform.position, transform.rotation, _visualBody.transform.localScale, themeColor, 0.15f);
                 yield return null;
             }
+            _squashStretch = Vector2.one;
+            if (_visualBody != null) _visualBody.transform.localPosition = Vector3.zero;
 
             switch (skill.id)
             {
                 case SkillId.ShadowStep:
-                    // Teleport behind opponent & stab
+                    // Teleport behind opponent & execute dual X-cut
                     if (opponent != null)
                     {
                         ProceduralAudio.Play(SoundType.Teleport, 0.9f);
-                        ShadowVFXManager.Instance.SpawnShockwave(transform.position, themeColor, 2.2f, 0.2f);
+                        ShadowVFXManager.Instance.SpawnTeleportEffect(transform.position, themeColor);
 
-                        // Teleport position
+                        // Teleport position behind opponent
                         float behindX = opponent.transform.position.x - (opponent.facingDirection * 1.2f);
                         transform.position = new Vector3(behindX, opponent.transform.position.y, transform.position.z);
                         SetFacing(opponent.facingDirection);
 
-                        ShadowVFXManager.Instance.SpawnShockwave(transform.position, themeColor, 2.2f, 0.2f);
-                        ShadowVFXManager.Instance.SpawnSlashArc(opponent.transform.position, facingDirection, 32f, themeColor, 2.1f, 0.24f);
-                        ShadowVFXManager.Instance.SpawnSlashArc(opponent.transform.position, facingDirection, -32f, Color.white, 1.8f, 0.24f);
+                        ShadowVFXManager.Instance.SpawnTeleportEffect(transform.position, themeColor);
+                        ShadowVFXManager.Instance.SpawnCrossSlash(opponent.transform.position, facingDirection, themeColor, 2.8f, 0.28f);
+
+                        // Dynamic execution cut posture
+                        if (_visualBody != null) _visualBody.transform.localPosition = new Vector3(facingDirection * 0.45f, 0, 0);
+                        _squashStretch = new Vector2(1.38f, 0.72f);
+                        _attackTilt = facingDirection * 35f;
+                        if (_weaponRenderer != null) _weaponRenderer.AnimateAttack(0.55f, 0, true);
+
                         yield return new WaitForSeconds(0.08f);
 
                         opponent.TakeDamage(skill.damage, new Vector2(facingDirection * 8f, 4f), this, false);
                         ProceduralAudio.Play(SoundType.HitSlash, 1f);
-                        ShadowVFXManager.Instance.SpawnHitSparks(opponent.transform.position, themeColor, 20);
-                        ShadowVFXManager.Instance.TriggerHitStop(0.055f);
+                        ShadowVFXManager.Instance.SpawnHitSparks(opponent.transform.position, themeColor, 24);
+                        ShadowVFXManager.Instance.SpawnEnergyPillar(opponent.transform.position, themeColor, 4.5f, 0.42f);
+                        ShadowVFXManager.Instance.TriggerHitStop(0.075f);
                         if (GameManager.Instance != null && GameManager.Instance.gameCamera != null)
                         {
-                            GameManager.Instance.gameCamera.Shake(0.28f, 0.18f);
+                            GameManager.Instance.gameCamera.Shake(0.38f, 0.24f);
+                            GameManager.Instance.gameCamera.PunchZoom(1.25f);
                         }
                     }
                     break;
 
                 case SkillId.DarkSurge:
-                    // Massive Hadoken blast
+                    // Massive Hadoken blast with rotating Taiji core
                     ProceduralAudio.Play(SoundType.EnergyBlast, 0.95f);
-                    ShadowVFXManager.Instance.SpawnShockwave(transform.position + new Vector3(facingDirection * 0.8f, 0, 0), themeColor, 2.2f, 0.2f);
+                    ShadowVFXManager.Instance.SpawnShockwave(transform.position + new Vector3(facingDirection * 0.8f, 0, 0), themeColor, 2.8f, 0.24f);
+                    ShadowVFXManager.Instance.SpawnFireBurst(transform.position, themeColor, 12, 1.2f);
+                    ShadowVFXManager.Instance.SpawnEnergyPillar(transform.position, themeColor, 3.8f, 0.35f);
+
+                    // Recoil pushback on caster + blast thrust posture
+                    if (_rb != null) _rb.linearVelocity = new Vector2(-facingDirection * 4.5f, _rb.linearVelocity.y);
+                    if (_visualBody != null) _visualBody.transform.localPosition = new Vector3(facingDirection * 0.4f, 0, 0);
+                    _squashStretch = new Vector2(1.42f, 0.75f);
+                    _attackTilt = facingDirection * 25f;
 
                     GameObject blast = new GameObject("DarkSurgeOrb");
                     blast.transform.position = transform.position + new Vector3(facingDirection * 1f, 0, 0);
@@ -1480,6 +1685,14 @@ namespace ShadowFight2D.Fighters
                     ohsr.color = new Color(themeColor.r, themeColor.g, themeColor.b, 0.65f);
                     ohsr.sortingOrder = 18;
 
+                    GameObject burstRing = new GameObject("OrbBurstRing");
+                    burstRing.transform.SetParent(blast.transform, false);
+                    burstRing.transform.localScale = Vector3.one * 2.2f;
+                    var brsr = burstRing.AddComponent<SpriteRenderer>();
+                    brsr.sprite = ProceduralSprites.GetImpactBurst(128, 12);
+                    brsr.color = Color.Lerp(themeColor, Color.white, 0.55f);
+                    brsr.sortingOrder = 21;
+
                     CombatProjectile bp = blast.AddComponent<CombatProjectile>();
                     bp.owner = this;
                     bp.damage = skill.damage;
@@ -1493,29 +1706,37 @@ namespace ShadowFight2D.Fighters
 
                     if (GameManager.Instance != null && GameManager.Instance.gameCamera != null)
                     {
-                        GameManager.Instance.gameCamera.Shake(0.25f, 0.18f);
+                        GameManager.Instance.gameCamera.Shake(0.32f, 0.22f);
+                        GameManager.Instance.gameCamera.PunchZoom(0.85f);
                     }
                     break;
 
                 case SkillId.CycloneSpin:
-                    // Whirlwind multihit
+                    // Whirlwind multihit with suction pull and explosive finisher
                     ProceduralAudio.Play(SoundType.SwingHeavy, 0.9f);
+                    ShadowVFXManager.Instance.SpawnEnergyPillar(transform.position, themeColor, 3f, 0.55f);
                     for (int i = 0; i < 6; i++)
                     {
                         if (opponent != null && Vector2.Distance(transform.position, opponent.transform.position) < 3.2f)
                         {
-                            // Pull towards center
-                            Vector2 pull = (transform.position - opponent.transform.position).normalized * 4f;
+                            Vector2 pull = (transform.position - opponent.transform.position).normalized * 4.5f;
                             opponent.GetComponent<Rigidbody2D>().linearVelocity = pull;
                             opponent.TakeDamage(skill.damage / 6, Vector2.zero, this, false);
-                            ShadowVFXManager.Instance.SpawnHitSparks(opponent.transform.position, themeColor, 5);
+                            ShadowVFXManager.Instance.SpawnHitSparks(opponent.transform.position, themeColor, 6);
                         }
                         int arcDir = (i % 2 == 0) ? 1 : -1;
-                        ShadowVFXManager.Instance.SpawnSlashArc(transform.position, arcDir, (i % 3 - 1) * 18f, themeColor, 2.3f, 0.14f);
-                        ShadowVFXManager.Instance.SpawnShockwave(transform.position, themeColor, 2.6f, 0.15f);
+                        ShadowVFXManager.Instance.SpawnSlashArc(transform.position, arcDir, (i % 3 - 1) * 18f, themeColor, 2.5f, 0.14f);
+                        ShadowVFXManager.Instance.SpawnFireBurst(transform.position, themeColor, 5, 0.65f);
+                        ShadowVFXManager.Instance.SpawnShockwave(transform.position, themeColor, 2.8f, 0.15f);
+
+                        // Rapid body vortex rotation & afterimages
+                        _attackTilt += -facingDirection * 120f;
+                        if (_visualBody != null) _visualBody.transform.localRotation = Quaternion.Euler(0, 0, _attackTilt);
+                        ShadowVFXManager.Instance.SpawnAfterimage(transform.position, transform.rotation, _visualBody.transform.localScale, themeColor, 0.18f);
+
                         if (GameManager.Instance != null && GameManager.Instance.gameCamera != null)
                         {
-                            GameManager.Instance.gameCamera.Shake(0.12f, 0.08f);
+                            GameManager.Instance.gameCamera.Shake(0.14f, 0.09f);
                         }
                         yield return new WaitForSeconds(0.08f);
                     }
@@ -1523,56 +1744,78 @@ namespace ShadowFight2D.Fighters
                     {
                         opponent.TakeDamage(40, new Vector2(facingDirection * 12f, 7f), this, false);
                         ProceduralAudio.Play(SoundType.EnergyBlast, 0.8f);
-                        ShadowVFXManager.Instance.SpawnShockwave(transform.position, Color.white, 3.4f, 0.22f);
+                        ShadowVFXManager.Instance.SpawnShockwave(transform.position, Color.white, 3.6f, 0.24f);
+                        ShadowVFXManager.Instance.SpawnFireBurst(transform.position, themeColor, 12, 1.4f);
+                        ShadowVFXManager.Instance.SpawnDustCloud(transform.position, themeColor, 6);
                         if (GameManager.Instance != null && GameManager.Instance.gameCamera != null)
                         {
-                            GameManager.Instance.gameCamera.Shake(0.35f, 0.22f);
+                            GameManager.Instance.gameCamera.Shake(0.48f, 0.3f);
+                            GameManager.Instance.gameCamera.PunchZoom(1.35f);
                         }
                     }
                     break;
 
                 case SkillId.MeteorSlam:
-                    // Rocket up then crash down
-                    ShadowVFXManager.Instance.SpawnShockwave(transform.position, themeColor, 2.4f, 0.2f);
-                    _rb.linearVelocity = new Vector2(0, 24f);
+                    // Rocket up then crash down with lightning surge
+                    ShadowVFXManager.Instance.SpawnShockwave(transform.position, themeColor, 2.5f, 0.2f);
+                    ShadowVFXManager.Instance.SpawnFireBurst(transform.position, themeColor, 8, 1.0f);
+                    _rb.linearVelocity = new Vector2(0, 25f);
+                    _squashStretch = new Vector2(0.62f, 1.55f);
+                    _attackTilt = -facingDirection * 10f;
                     yield return new WaitForSeconds(0.28f);
 
                     if (opponent != null)
                     {
                         transform.position = new Vector3(opponent.transform.position.x, transform.position.y, transform.position.z);
                     }
-                    _rb.linearVelocity = new Vector2(0, -32f);
+                    _rb.linearVelocity = new Vector2(0, -34f);
+                    _squashStretch = new Vector2(0.68f, 1.6f);
+                    _attackTilt = facingDirection * 15f;
 
                     while (!isGrounded)
                     {
                         ShadowVFXManager.Instance.SpawnAfterimage(transform.position, transform.rotation, _visualBody.transform.localScale, themeColor, 0.14f);
+                        if (Random.value > 0.5f)
+                        {
+                            ShadowVFXManager.Instance.SpawnLightningStrike(transform.position + Vector3.up * Random.Range(0.5f, 2f), themeColor, 0.1f);
+                        }
                         yield return null;
                     }
 
                     ProceduralAudio.Play(SoundType.GroundSlam, 1f);
-                    ShadowVFXManager.Instance.SpawnShockwave(transform.position, themeColor, 4.8f, 0.35f);
-                    ShadowVFXManager.Instance.SpawnShockwave(transform.position, Color.white, 2.8f, 0.22f);
-                    ShadowVFXManager.Instance.SpawnGroundDebris(transform.position, themeColor, 14);
-                    ShadowVFXManager.Instance.TriggerHitStop(0.075f);
+                    ShadowVFXManager.Instance.SpawnShockwave(transform.position, themeColor, 5.5f, 0.4f);
+                    ShadowVFXManager.Instance.SpawnShockwave(transform.position, Color.white, 3.2f, 0.26f);
+                    ShadowVFXManager.Instance.SpawnFireBurst(transform.position, themeColor, 14, 1.8f);
+                    ShadowVFXManager.Instance.SpawnGroundDebris(transform.position, themeColor, 16);
+                    ShadowVFXManager.Instance.SpawnDustCloud(transform.position, themeColor, 8);
+                    ShadowVFXManager.Instance.TriggerHitStop(0.085f);
+
+                    // Massive pancake squash on ground crash
+                    _squashStretch = new Vector2(1.78f, 0.52f);
+                    if (_visualBody != null) _visualBody.transform.localPosition = new Vector3(0, -0.2f, 0);
 
                     if (GameManager.Instance != null && GameManager.Instance.gameCamera != null)
                     {
-                        GameManager.Instance.gameCamera.Shake(0.55f, 0.35f);
+                        GameManager.Instance.gameCamera.Shake(0.68f, 0.42f);
+                        GameManager.Instance.gameCamera.PunchZoom(1.65f);
                     }
 
                     if (opponent != null && Vector2.Distance(transform.position, opponent.transform.position) < 4f)
                     {
                         opponent.TakeDamage(skill.damage, new Vector2(facingDirection * 6f, 16f), this, false);
-                        ShadowVFXManager.Instance.SpawnHitSparks(opponent.transform.position, themeColor, 22);
+                        ShadowVFXManager.Instance.SpawnHitSparks(opponent.transform.position, themeColor, 24);
                     }
                     break;
 
                 case SkillId.ShadowCounter:
-                    // Counter stance: wait for attack
+                    // Defensive counter stance with glowing shield bubble
                     _isCounterStance = true;
                     _counterTriggered = false;
                     _counterAttacker = null;
                     _bodyRenderer.color = Color.Lerp(themeColor, Color.white, 0.65f);
+                    _squashStretch = new Vector2(1.15f, 0.88f);
+                    _attackTilt = -facingDirection * 14f;
+                    ShadowVFXManager.Instance.SpawnShieldBarrier(transform.position, themeColor, 0.85f);
                     ShadowVFXManager.Instance.SpawnShockwave(transform.position, themeColor, 1.8f, 0.2f);
 
                     float counterTimer = 0.85f;
@@ -1599,47 +1842,79 @@ namespace ShadowFight2D.Fighters
 
                         ProceduralAudio.Play(SoundType.Parry, 1f);
                         ProceduralAudio.Play(SoundType.EnergyBlast, 1f);
-                        ShadowVFXManager.Instance.TriggerHitStop(0.07f);
-                        ShadowVFXManager.Instance.SpawnSlashArc(counterTarget.transform.position, facingDirection, 15f, Color.yellow, 2.4f, 0.26f);
+                        ShadowVFXManager.Instance.TriggerHitStop(0.085f);
+                        ShadowVFXManager.Instance.SpawnTeleportEffect(transform.position, Color.yellow);
+                        ShadowVFXManager.Instance.SpawnLightningStrike(counterTarget.transform.position, Color.yellow, 0.28f);
+                        ShadowVFXManager.Instance.SpawnCrossSlash(counterTarget.transform.position, facingDirection, Color.yellow, 3.0f, 0.32f);
+
+                        if (_visualBody != null) _visualBody.transform.localPosition = new Vector3(facingDirection * 0.45f, 0, 0);
+                        _attackTilt = facingDirection * 36f;
+                        _squashStretch = new Vector2(1.4f, 0.72f);
+                        if (_weaponRenderer != null) _weaponRenderer.AnimateAttack(0.55f, 0, true);
+
                         counterTarget.TakeDamage(skill.damage, new Vector2(facingDirection * 14f, 6f), this, false);
                         ShadowVFXManager.Instance.SpawnDamageNumber(counterTarget.transform.position, skill.damage, true, true);
-                        ShadowVFXManager.Instance.SpawnHitSparks(counterTarget.transform.position, Color.yellow, 25);
-                        ShadowVFXManager.Instance.SpawnShockwave(counterTarget.transform.position, Color.yellow, 3.4f, 0.28f);
+                        ShadowVFXManager.Instance.SpawnHitSparks(counterTarget.transform.position, Color.yellow, 28);
+                        ShadowVFXManager.Instance.SpawnFireBurst(counterTarget.transform.position, Color.yellow, 16, 1.6f);
+                        ShadowVFXManager.Instance.SpawnShockwave(counterTarget.transform.position, Color.yellow, 4.0f, 0.32f);
+                        ShadowVFXManager.Instance.SpawnEnergyPillar(counterTarget.transform.position, Color.yellow, 5.0f, 0.45f);
 
                         if (GameManager.Instance != null && GameManager.Instance.gameCamera != null)
                         {
-                            GameManager.Instance.gameCamera.Shake(0.45f, 0.28f);
+                            GameManager.Instance.gameCamera.Shake(0.58f, 0.38f);
+                            GameManager.Instance.gameCamera.PunchZoom(1.45f);
                         }
                     }
                     _bodyRenderer.color = new Color(0.08f, 0.08f, 0.1f);
                     break;
 
                 case SkillId.ExecutionLaser:
-                    // Devastating full screen laser
+                    // Full screen annihilation plasma laser
                     ProceduralAudio.Play(SoundType.EnergyBlast, 1f);
-                    ShadowVFXManager.Instance.SpawnMultiLayerBeam(transform.position, facingDirection, themeColor, 0.32f);
-                    ShadowVFXManager.Instance.TriggerHitStop(0.06f);
+                    ShadowVFXManager.Instance.SpawnMultiLayerBeam(transform.position, facingDirection, themeColor, 0.38f);
+                    ShadowVFXManager.Instance.SpawnEnergyPillar(transform.position, themeColor, 4f, 0.4f);
+                    ShadowVFXManager.Instance.SpawnShockwave(transform.position, Color.white, 3.0f, 0.25f);
+                    ShadowVFXManager.Instance.TriggerHitStop(0.07f);
+
+                    // Recoil pushback on caster + recoil tilt
+                    if (_rb != null) _rb.linearVelocity = new Vector2(-facingDirection * 10f, 1.5f);
+                    _attackTilt = -facingDirection * 32f;
+                    _squashStretch = new Vector2(1.52f, 0.7f);
+                    if (_visualBody != null) _visualBody.transform.localPosition = new Vector3(-facingDirection * 0.35f, 0, 0);
 
                     if (GameManager.Instance != null && GameManager.Instance.gameCamera != null)
                     {
-                        GameManager.Instance.gameCamera.Shake(0.5f, 0.3f);
+                        GameManager.Instance.gameCamera.Shake(0.65f, 0.38f);
+                        GameManager.Instance.gameCamera.PunchZoom(1.55f);
+                    }
+
+                    // Sizzling lightning bolts along the beam trajectory
+                    for (int bi = 1; bi <= 4; bi++)
+                    {
+                        Vector3 beamPt = transform.position + new Vector3(facingDirection * bi * 3.8f, Random.Range(-0.4f, 0.4f), 0);
+                        ShadowVFXManager.Instance.SpawnLightningStrike(beamPt, themeColor, 0.16f);
                     }
 
                     // Damage in beam
-                    if (opponent != null && Mathf.Abs(opponent.transform.position.y - transform.position.y) < 1.5f)
+                    if (opponent != null && Mathf.Abs(opponent.transform.position.y - transform.position.y) < 1.6f)
                     {
                         bool inLaser = (facingDirection > 0 && opponent.transform.position.x > transform.position.x) ||
                                        (facingDirection < 0 && opponent.transform.position.x < transform.position.x);
                         if (inLaser)
                         {
-                            opponent.TakeDamage(skill.damage, new Vector2(facingDirection * 15f, 5f), this, false);
-                            ShadowVFXManager.Instance.SpawnHitSparks(opponent.transform.position, themeColor, 26);
+                            opponent.TakeDamage(skill.damage, new Vector2(facingDirection * 16f, 5f), this, false);
+                            ShadowVFXManager.Instance.SpawnHitSparks(opponent.transform.position, themeColor, 30);
+                            ShadowVFXManager.Instance.SpawnFireBurst(opponent.transform.position, themeColor, 12, 1.5f);
                         }
                     }
                     break;
             }
 
             yield return new WaitForSeconds(0.12f);
+            if (_weaponRenderer != null) _weaponRenderer.ResetPosition();
+            if (_visualBody != null) _visualBody.transform.localPosition = Vector3.zero;
+            _squashStretch = Vector2.one;
+            _attackTilt = 0f;
             state = FighterState.Idle;
         }
 
@@ -1670,7 +1945,8 @@ namespace ShadowFight2D.Fighters
 
                 if (GameManager.Instance != null && GameManager.Instance.gameCamera != null)
                 {
-                    GameManager.Instance.gameCamera.Shake(0.35f, 0.22f);
+                    GameManager.Instance.gameCamera.Shake(0.38f, 0.24f);
+                    GameManager.Instance.gameCamera.PunchZoom(1.15f);
                 }
 
                 currentMana = Mathf.Min(maxMana, currentMana + 22f);
@@ -1720,10 +1996,14 @@ namespace ShadowFight2D.Fighters
             state = FighterState.HitStun;
             _rb.linearVelocity = knockback;
 
-            // Flash red
-            _bodyRenderer.color = new Color(0.6f, 0.1f, 0.1f);
+            float knockDir = knockback.x != 0 ? Mathf.Sign(knockback.x) : -facingDirection;
+            _attackTilt = -knockDir * 24f;
 
             float elapsed = 0f;
+            Color baseBodyColor = new Color(0.08f, 0.08f, 0.1f);
+            Color hitFlashColor = Color.white;
+            Color damageTint = new Color(0.75f, 0.12f, 0.12f);
+
             while (elapsed < duration)
             {
                 while (Time.timeScale == 0f || (UI.FightHUD.Instance != null && UI.FightHUD.Instance.matchState == MatchState.Paused))
@@ -1731,10 +2011,38 @@ namespace ShadowFight2D.Fighters
                     yield return null;
                 }
                 elapsed += Time.deltaTime;
+                float t = elapsed / duration;
+
+                // Hit flinch trembling jitter
+                float shakeIntensity = (1f - t) * 0.15f;
+                if (_visualBody != null)
+                {
+                    _visualBody.transform.localPosition = (Vector3)Random.insideUnitCircle * shakeIntensity;
+                }
+
+                // Elastic jelly squash wobble
+                float wobble = Mathf.Sin(t * Mathf.PI * 3.5f) * Mathf.Exp(-t * 3f) * 0.28f;
+                _squashStretch = new Vector2(1f - wobble, 1f + wobble);
+
+                // Flash: white -> red -> base
+                if (t < 0.22f)
+                {
+                    _bodyRenderer.color = Color.Lerp(hitFlashColor, damageTint, t / 0.22f);
+                }
+                else
+                {
+                    _bodyRenderer.color = Color.Lerp(damageTint, baseBodyColor, (t - 0.22f) / 0.78f);
+                }
+
+                _attackTilt = Mathf.Lerp(-knockDir * 24f, 0f, t);
                 yield return null;
             }
 
-            _bodyRenderer.color = new Color(0.08f, 0.08f, 0.1f);
+            _bodyRenderer.color = baseBodyColor;
+            _attackTilt = 0f;
+            _squashStretch = Vector2.one;
+            if (_visualBody != null) _visualBody.transform.localPosition = Vector3.zero;
+
             if (state == FighterState.HitStun)
             {
                 state = FighterState.Idle;
@@ -1784,6 +2092,8 @@ namespace ShadowFight2D.Fighters
             damageMultiplier = 1f;
             _squashStretch = Vector2.one;
             _visualTilt = 0f;
+            _attackTilt = 0f;
+            if (_visualBody != null) _visualBody.transform.localPosition = Vector3.zero;
 
             if (_weaponRenderer != null)
             {

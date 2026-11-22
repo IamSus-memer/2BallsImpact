@@ -1511,5 +1511,248 @@ namespace ShadowFight2D.VFX
             _cache[key] = sprite;
             return sprite;
         }
+
+        // ==========================================
+        //  UPGRADED COMBAT & SKILL VFX SPRITES
+        // ==========================================
+
+        public static Sprite GetSlashStreak(int width = 192, int height = 48)
+        {
+            string key = $"slashstreak_{width}_{height}";
+            if (_cache.TryGetValue(key, out var cached) && cached != null) return cached;
+
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Color[] colors = new Color[width * height];
+            float hy = height * 0.5f;
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    float tx = (float)x / (width - 1);
+                    float dy = Mathf.Abs(y + 0.5f - hy) / hy;
+                    float widthFade = 1f - Mathf.Clamp01(dy / (0.12f + 0.88f * (1f - tx)));
+                    float lenFade = Mathf.Pow(tx, 0.45f) * Mathf.Pow(1f - tx, 0.12f);
+                    float alpha = Mathf.Clamp01(widthFade * lenFade * 1.85f);
+                    colors[y * width + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+            tex.SetPixels(colors);
+            tex.Apply();
+            var spr = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.15f, 0.5f), 100f);
+            _cache[key] = spr;
+            return spr;
+        }
+
+        public static Sprite GetImpactBurst(int size = 128, int rays = 20)
+        {
+            string key = $"impactburst_{size}_{rays}";
+            if (_cache.TryGetValue(key, out var cached) && cached != null) return cached;
+
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Color[] colors = new Color[size * size];
+            Vector2 center = new Vector2(size * 0.5f, size * 0.5f);
+            float outerR = size * 0.5f - 1f;
+            float innerR = size * 0.14f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    Vector2 p = new Vector2(x + 0.5f, y + 0.5f) - center;
+                    float dist = p.magnitude;
+                    float alpha = 0f;
+                    if (dist >= innerR && dist <= outerR)
+                    {
+                        float angle = Mathf.Atan2(p.y, p.x);
+                        float stepAngle = Mathf.PI * 2f / rays;
+                        float modAngle = ((angle % stepAngle) + stepAngle) % stepAngle;
+                        float halfStep = stepAngle * 0.5f;
+                        float diff = Mathf.Abs(modAngle - halfStep);
+                        float rayFade = Mathf.Clamp01(1f - diff / (halfStep * 0.42f));
+                        float radialFade = Mathf.Pow(1f - Mathf.Clamp01((dist - innerR) / (outerR - innerR)), 0.75f);
+                        alpha = rayFade * radialFade;
+                    }
+                    colors[y * size + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+            tex.SetPixels(colors);
+            tex.Apply();
+            var spr = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+            _cache[key] = spr;
+            return spr;
+        }
+
+        public static Sprite GetFlameTongue(int width = 48, int height = 128)
+        {
+            string key = $"flame_{width}_{height}";
+            if (_cache.TryGetValue(key, out var cached) && cached != null) return cached;
+
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Color[] colors = new Color[width * height];
+            float hw = width * 0.5f;
+            for (int y = 0; y < height; y++)
+            {
+                float ty = (float)y / (height - 1);
+                float spread = hw * (0.7f - 0.65f * ty);
+                float waveShift = Mathf.Sin(ty * Mathf.PI * 3.2f) * hw * 0.08f;
+                for (int x = 0; x < width; x++)
+                {
+                    float dx = (x + 0.5f - hw + waveShift) / Mathf.Max(spread, 0.5f);
+                    float gauss = Mathf.Exp(-dx * dx * 2.8f);
+                    float tipFade = Mathf.Clamp01(1f - ty * ty);
+                    float baseFade = Mathf.Clamp01(ty * 3f);
+                    colors[y * width + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(gauss * tipFade * baseFade));
+                }
+            }
+            tex.SetPixels(colors);
+            tex.Apply();
+            var spr = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0f), 100f);
+            _cache[key] = spr;
+            return spr;
+        }
+
+        public static Sprite GetLightningBolt(int width = 48, int height = 192)
+        {
+            string key = $"lightning_{width}_{height}";
+            if (_cache.TryGetValue(key, out var cached) && cached != null) return cached;
+
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Color[] colors = new Color[width * height];
+            float[] cx = new float[height];
+            float hw = width * 0.5f;
+            float curX = hw;
+            float speed = 0f;
+            for (int y = height - 1; y >= 0; y--)
+            {
+                float ty = 1f - (float)y / (height - 1);
+                speed += (Mathf.PerlinNoise(ty * 7.3f, 0.5f) - 0.5f) * 2.5f;
+                speed *= 0.72f;
+                curX = Mathf.Clamp(curX + speed, 2f, width - 3f);
+                cx[y] = curX;
+            }
+            float coreW = width * 0.065f;
+            float glowW = width * 0.32f;
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    float dx = Mathf.Abs(x + 0.5f - cx[y]);
+                    float coreA = Mathf.Clamp01(1f - dx / coreW);
+                    float glowA = Mathf.Clamp01(1f - dx / glowW) * 0.55f;
+                    float alpha = Mathf.Max(coreA, glowA);
+                    colors[y * width + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+            tex.SetPixels(colors);
+            tex.Apply();
+            var spr = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
+            _cache[key] = spr;
+            return spr;
+        }
+
+        public static Sprite GetDustRing(int size = 128)
+        {
+            string key = $"dustring_{size}";
+            if (_cache.TryGetValue(key, out var cached) && cached != null) return cached;
+
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Vector2 center = new Vector2(size * 0.5f, size * 0.5f);
+            float peakR = size * 0.36f;
+            float sigma = size * 0.09f;
+            Color[] colors = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dist = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), center);
+                    float dR = dist - peakR;
+                    float alpha = Mathf.Exp(-(dR * dR) / (2f * sigma * sigma));
+                    colors[y * size + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(alpha));
+                }
+            }
+            tex.SetPixels(colors);
+            tex.Apply();
+            var spr = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+            _cache[key] = spr;
+            return spr;
+        }
+
+        public static Sprite GetEnergyStreak(int width = 128, int height = 24)
+        {
+            string key = $"energystreak_{width}_{height}";
+            if (_cache.TryGetValue(key, out var cached) && cached != null) return cached;
+
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Color[] colors = new Color[width * height];
+            float hy = height * 0.5f;
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    float tx = (float)x / (width - 1);
+                    float dy = Mathf.Abs(y + 0.5f - hy) / hy;
+                    float alpha = Mathf.Clamp01((1f - dy * dy) * (1f - tx * tx * tx));
+                    colors[y * width + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+            tex.SetPixels(colors);
+            tex.Apply();
+            var spr = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(1f, 0.5f), 100f);
+            _cache[key] = spr;
+            return spr;
+        }
+
+        public static Sprite GetHexShield(int size = 128)
+        {
+            string key = "hex_shield_" + size;
+            if (_cache.TryGetValue(key, out var cached) && cached != null) return cached;
+
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Color[] colors = new Color[size * size];
+            Vector2 center = new Vector2(size * 0.5f, size * 0.5f);
+            float radius = size * 0.45f;
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    Vector2 p = new Vector2(x + 0.5f, y + 0.5f) - center;
+                    float dist = p.magnitude;
+                    float angle = Mathf.Atan2(p.y, p.x);
+                    // Hexagon formula: r = R * cos(pi/6) / cos((angle mod pi/3) - pi/6)
+                    float segAngle = Mathf.PI / 3f;
+                    float modAngle = ((angle % segAngle) + segAngle) % segAngle;
+                    float hexDist = dist * Mathf.Cos(modAngle - segAngle * 0.5f) / Mathf.Cos(segAngle * 0.5f);
+
+                    float alpha = 0f;
+                    if (hexDist <= radius)
+                    {
+                        float rim = Mathf.Clamp01((radius - hexDist) / (radius * 0.15f));
+                        float rimAlpha = 1f - rim;
+                        float bodyAlpha = 0.22f * (1f - (dist / radius) * 0.5f);
+                        alpha = Mathf.Clamp01(rimAlpha + bodyAlpha);
+                    }
+                    colors[y * size + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+            tex.SetPixels(colors);
+            tex.Apply();
+            var spr = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+            _cache[key] = spr;
+            return spr;
+        }
     }
 }
