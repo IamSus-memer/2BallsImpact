@@ -1,1 +1,2 @@
-GAME chưa có cái mọe j cả nên có j đi mà thử vs unity á
+Trước khi sửa nhớ pull code về trước nha ae 
+
