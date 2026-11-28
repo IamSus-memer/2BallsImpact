@@ -26,6 +26,8 @@ namespace ShadowFight2D.Network
         public int facing;
         public int health;
         public float mana;
+        public float stamina;
+        public bool isExhausted;
         public int state;
         public int combo;
         public int weaponType;

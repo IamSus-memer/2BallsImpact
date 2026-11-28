@@ -96,6 +96,8 @@ namespace ShadowFight2D.UI
         private Texture2D _p1BarTex;
         private Texture2D _p2BarTex;
         private Texture2D _manaBarTex;
+        private Texture2D _staminaBarTex;
+        private Texture2D _staminaExhaustedTex;
         private Texture2D _ghostBarTex;
         private Texture2D _vsBgTex;
         private Texture2D _netBarBgTex;
@@ -185,6 +187,8 @@ namespace ShadowFight2D.UI
             _p1BarTex = MakeTex(2, 2, new Color(0.0f, 0.85f, 1f));
             _p2BarTex = MakeTex(2, 2, new Color(1f, 0.15f, 0.3f));
             _manaBarTex = MakeTex(2, 2, new Color(0.2f, 0.5f, 1f));
+            _staminaBarTex = MakeTex(2, 2, new Color(0.22f, 0.88f, 0.4f));
+            _staminaExhaustedTex = MakeTex(2, 2, new Color(0.92f, 0.28f, 0.2f));
             _ghostBarTex = MakeTex(2, 2, new Color(1f, 0.9f, 0.4f, 0.8f));
             _vsBgTex = MakeTex(2, 2, new Color(0.15f, 0.1f, 0.05f, 0.98f));
             _netBarBgTex = MakeTex(2, 2, new Color(0.08f, 0.1f, 0.14f, 0.95f));
@@ -215,6 +219,8 @@ namespace ShadowFight2D.UI
             DestroyTex(_p1BarTex);
             DestroyTex(_p2BarTex);
             DestroyTex(_manaBarTex);
+            DestroyTex(_staminaBarTex);
+            DestroyTex(_staminaExhaustedTex);
             DestroyTex(_ghostBarTex);
             DestroyTex(_vsBgTex);
             DestroyTex(_netBarBgTex);
@@ -1829,7 +1835,33 @@ namespace ShadowFight2D.UI
                 float manaRatio = Mathf.Clamp01(p1.currentMana / p1.maxMana);
                 GUI.DrawTexture(new Rect(p1X + barWidth * (1f - manaRatio), manaY, barWidth * manaRatio, manaH), _manaBarTex);
 
-                DrawRoundWinOrbs(p1X, manaY + manaH + 4f, barWidth, p1RoundWins, true, p1.themeColor);
+                // P1 Stamina Bar (Emerald Green / Red when exhausted)
+                float staminaY = manaY + manaH + 2f;
+                float staminaH = 7f;
+                GUI.DrawTexture(new Rect(p1X, staminaY, barWidth, staminaH), _darkTex);
+                float p1StaRatio = Mathf.Clamp01(p1.currentStamina / p1.maxStamina);
+                Texture2D p1StaTex = p1.isExhausted ? _staminaExhaustedTex : _staminaBarTex;
+                GUI.DrawTexture(new Rect(p1X + barWidth * (1f - p1StaRatio), staminaY, barWidth * p1StaRatio, staminaH), p1StaTex);
+
+                // 25% threshold mark (1/4 recovery required)
+                float p1TickX = p1X + barWidth * 0.75f;
+                GUI.color = new Color(1f, 1f, 1f, 0.45f);
+                GUI.DrawTexture(new Rect(p1TickX, staminaY - 1f, 1.5f, staminaH + 2f), _whiteTex);
+                GUI.color = Color.white;
+
+                if (p1.isExhausted)
+                {
+                    GUIStyle exhStyle = new GUIStyle(GUI.skin.label)
+                    {
+                        alignment = TextAnchor.MiddleRight,
+                        fontSize = 9,
+                        fontStyle = FontStyle.Bold,
+                        normal = { textColor = new Color(1f, 0.35f, 0.35f) }
+                    };
+                    GUI.Label(new Rect(p1X - 85f, staminaY - 3f, 80f, 14f), "KIỆT SỨC!", exhStyle);
+                }
+
+                DrawRoundWinOrbs(p1X, staminaY + staminaH + 4f, barWidth, p1RoundWins, true, p1.themeColor);
 
                 // League of Legends Style Compact Action Dock (Bottom-Left)
                 DrawLoLActionDock(p1, 14f, h - 68f, false);
@@ -1864,7 +1896,33 @@ namespace ShadowFight2D.UI
                 float manaRatio = Mathf.Clamp01(p2.currentMana / p2.maxMana);
                 GUI.DrawTexture(new Rect(p2X, manaY, barWidth * manaRatio, manaH), _manaBarTex);
 
-                DrawRoundWinOrbs(p2X, manaY + manaH + 4f, barWidth, p2RoundWins, false, p2.themeColor);
+                // P2 Stamina Bar (Emerald Green / Red when exhausted)
+                float staminaY = manaY + manaH + 2f;
+                float staminaH = 7f;
+                GUI.DrawTexture(new Rect(p2X, staminaY, barWidth, staminaH), _darkTex);
+                float p2StaRatio = Mathf.Clamp01(p2.currentStamina / p2.maxStamina);
+                Texture2D p2StaTex = p2.isExhausted ? _staminaExhaustedTex : _staminaBarTex;
+                GUI.DrawTexture(new Rect(p2X, staminaY, barWidth * p2StaRatio, staminaH), p2StaTex);
+
+                // 25% threshold mark (1/4 recovery required)
+                float p2TickX = p2X + barWidth * 0.25f;
+                GUI.color = new Color(1f, 1f, 1f, 0.45f);
+                GUI.DrawTexture(new Rect(p2TickX, staminaY - 1f, 1.5f, staminaH + 2f), _whiteTex);
+                GUI.color = Color.white;
+
+                if (p2.isExhausted)
+                {
+                    GUIStyle exhStyle = new GUIStyle(GUI.skin.label)
+                    {
+                        alignment = TextAnchor.MiddleLeft,
+                        fontSize = 9,
+                        fontStyle = FontStyle.Bold,
+                        normal = { textColor = new Color(1f, 0.35f, 0.35f) }
+                    };
+                    GUI.Label(new Rect(p2X + barWidth + 5f, staminaY - 3f, 80f, 14f), "KIỆT SỨC!", exhStyle);
+                }
+
+                DrawRoundWinOrbs(p2X, staminaY + staminaH + 4f, barWidth, p2RoundWins, false, p2.themeColor);
 
                 // League of Legends Style Compact Action Dock (Bottom-Right)
                 float dockW = 6 * 50f + 5 * 4f + 12f;
@@ -1941,48 +1999,55 @@ namespace ShadowFight2D.UI
 
             // Slot 0: Normal Attack
             Texture2D weapIcon = CustomGameIcons.GetWeaponIcon(f.weaponType);
+            bool normalHasSta = !f.isExhausted && f.currentStamina >= f.normalAttackStaminaCost;
             DrawLoLSlot(new Rect(startX + (slotSize + gap) * 0, slotY, slotSize, slotSize),
-                weapIcon, "DANH", isP1 ? "J" : "B/1", 1f, 0f, 0, f.currentMana, f.themeColor);
+                weapIcon, "DANH", isP1 ? "J" : "B/1", 1f, 0f, 0, f.currentMana, f.themeColor, normalHasSta);
 
             // Slot 1: Heavy Attack
             float heavyRem = (1f - f.HeavyCooldownProgress) * f.heavyAttackCooldown;
+            bool heavyHasSta = !f.isExhausted && f.currentStamina >= f.heavyAttackStaminaCost;
             DrawLoLSlot(new Rect(startX + (slotSize + gap) * 1, slotY, slotSize, slotSize),
-                weapIcon, "MANH", isP1 ? "K" : "N/2", f.HeavyCooldownProgress, heavyRem, 0, f.currentMana, f.themeColor);
+                weapIcon, "MANH", isP1 ? "K" : "N/2", f.HeavyCooldownProgress, heavyRem, 0, f.currentMana, f.themeColor, heavyHasSta);
 
             // Slot 2: Skill 1 (Q / U)
             float s1Rem = (1f - f.Skill1CooldownProgress) * f.Skill1Data.cooldown;
             Texture2D s1Icon = CustomGameIcons.GetSkillIcon(f.skill1);
             DrawLoLSlot(new Rect(startX + (slotSize + gap) * 2, slotY, slotSize, slotSize),
-                s1Icon, GetSkillIconBadge(f.skill1), isP1 ? "U" : "H/4", f.Skill1CooldownProgress, s1Rem, f.Skill1Data.manaCost, f.currentMana, f.themeColor);
+                s1Icon, GetSkillIconBadge(f.skill1), isP1 ? "U" : "H/4", f.Skill1CooldownProgress, s1Rem, f.Skill1Data.manaCost, f.currentMana, f.themeColor, true);
 
             // Slot 3: Skill 2 (W / I)
             float s2Rem = (1f - f.Skill2CooldownProgress) * f.Skill2Data.cooldown;
             Texture2D s2Icon = CustomGameIcons.GetSkillIcon(f.skill2);
             DrawLoLSlot(new Rect(startX + (slotSize + gap) * 3, slotY, slotSize, slotSize),
-                s2Icon, GetSkillIconBadge(f.skill2), isP1 ? "I" : "Y/5", f.Skill2CooldownProgress, s2Rem, f.Skill2Data.manaCost, f.currentMana, f.themeColor);
+                s2Icon, GetSkillIconBadge(f.skill2), isP1 ? "I" : "Y/5", f.Skill2CooldownProgress, s2Rem, f.Skill2Data.manaCost, f.currentMana, f.themeColor, true);
 
             // Slot 4: Dash (E / Shift)
             float dashRem = (1f - f.DashCooldownProgress) * f.dashCooldown;
+            bool dashHasSta = !f.isExhausted && f.currentStamina >= f.dashStaminaCost;
             DrawLoLSlot(new Rect(startX + (slotSize + gap) * 4, slotY, slotSize, slotSize),
-                CustomGameIcons.SkillBlink, "DASH", isP1 ? "Shift" : "R-Shf", f.DashCooldownProgress, dashRem, 0, f.currentMana, f.themeColor);
+                CustomGameIcons.SkillBlink, "DASH", isP1 ? "Shift" : "R-Shf", f.DashCooldownProgress, dashRem, 0, f.currentMana, f.themeColor, dashHasSta);
 
             // Slot 5: Block / Parry (R / L)
             float parryRem = (1f - f.ParryCooldownProgress) * f.parryCooldown;
+            bool parryHasSta = !f.isExhausted && f.currentStamina >= f.parryStaminaCost;
             DrawLoLSlot(new Rect(startX + (slotSize + gap) * 5, slotY, slotSize, slotSize),
-                CustomGameIcons.SkillCounter, "PARRY", isP1 ? "L" : "M/3", f.ParryCooldownProgress, parryRem, 0, f.currentMana, f.themeColor);
+                CustomGameIcons.SkillCounter, "PARRY", isP1 ? "L" : "M/3", f.ParryCooldownProgress, parryRem, 0, f.currentMana, f.themeColor, parryHasSta);
         }
 
-        private void DrawLoLSlot(Rect rect, Texture2D iconTex, string iconLabel, string keybind, float progress, float remainingSec, int manaCost, float currentMana, Color accentColor)
+        private void DrawLoLSlot(Rect rect, Texture2D iconTex, string iconLabel, string keybind, float progress, float remainingSec, int manaCost, float currentMana, Color accentColor, bool hasStamina = true)
         {
             GUI.DrawTexture(rect, _lolSlotBgTex);
 
             bool isReady = progress >= 0.999f;
             bool hasMana = currentMana >= manaCost;
+            bool canUse = isReady && hasMana && hasStamina;
 
             // Border frame
-            Color borderCol = (isReady && hasMana)
+            Color borderCol = canUse
                 ? Color.Lerp(accentColor, Color.white, 0.2f)
-                : new Color(0.28f, 0.3f, 0.35f, 0.8f);
+                : (!hasStamina
+                    ? new Color(0.95f, 0.28f, 0.2f, 0.85f)
+                    : new Color(0.28f, 0.3f, 0.35f, 0.8f));
 
             GUI.color = borderCol;
             GUI.DrawTexture(new Rect(rect.x, rect.y, rect.width, 1.5f), _whiteTex);
@@ -1996,7 +2061,7 @@ namespace ShadowFight2D.UI
             {
                 float iconSize = 28f;
                 Rect iconRect = new Rect(rect.x + (rect.width - iconSize) * 0.5f, rect.y + 4f, iconSize, iconSize);
-                GUI.color = (isReady && hasMana) ? Color.white : new Color(0.45f, 0.45f, 0.45f, 0.6f);
+                GUI.color = canUse ? Color.white : new Color(0.45f, 0.45f, 0.45f, 0.6f);
                 GUI.DrawTexture(iconRect, iconTex, ScaleMode.ScaleToFit);
                 GUI.color = Color.white;
 
@@ -2005,7 +2070,7 @@ namespace ShadowFight2D.UI
                     alignment = TextAnchor.LowerCenter,
                     fontSize = 9,
                     fontStyle = FontStyle.Bold,
-                    normal = { textColor = (isReady && hasMana) ? Color.white : new Color(0.55f, 0.58f, 0.62f) }
+                    normal = { textColor = canUse ? Color.white : new Color(0.55f, 0.58f, 0.62f) }
                 };
                 GUI.Label(new Rect(rect.x, rect.y + rect.height - 15f, rect.width, 14f), iconLabel, miniLabelStyle);
             }
@@ -2016,7 +2081,7 @@ namespace ShadowFight2D.UI
                     alignment = TextAnchor.MiddleCenter,
                     fontSize = 10,
                     fontStyle = FontStyle.Bold,
-                    normal = { textColor = (isReady && hasMana) ? Color.white : new Color(0.55f, 0.58f, 0.62f) }
+                    normal = { textColor = canUse ? Color.white : new Color(0.55f, 0.58f, 0.62f) }
                 };
                 GUI.Label(new Rect(rect.x, rect.y + 6f, rect.width, rect.height - 12f), iconLabel, centerStyle);
             }
@@ -2036,7 +2101,7 @@ namespace ShadowFight2D.UI
                 };
                 GUI.Label(rect, $"{remainingSec:F1}s", cdNumStyle);
             }
-            else if (!hasMana && manaCost > 0)
+            else if ((!hasMana && manaCost > 0) || !hasStamina)
             {
                 GUI.DrawTexture(rect, _cdOverlayTex);
             }
@@ -2153,9 +2218,14 @@ namespace ShadowFight2D.UI
                 GUILayout.Label("[CO CHE] CO CHE CHIEN DAU COT LOI:", hStyle);
                 GUILayout.Label(
                     "1. DO DON HOAN HAO (PERFECT PARRY - Cua so 0.18s, Hoi chieu: 0.25s):\n" +
-                    "   Neu ban nhan phim Do [L / M] ngay khoanh khac don danh cua doi phuong cham toi (trong vong 0.18s), ban se kich hoat PARRY: Mien nhiem 100% sat thuong, hoi ngay +22 Mana va lam doi thu bi choang (Stun) 0.45s! Thoi gian hoi giua moi lan parry la 0.25s.\n" +
-                    "2. DO DON THUONG (BLOCK): Giu phim Do giup giam 75% sat thuong nhan vao va hoi +10 Mana moi lan chiu don.\n" +
-                    "3. LUOT VO HUONG (360 DASH): Phim [Shift] giup nhan vat luot nhanh theo bat ky huong nao dang giu va BAT TU (mien nhiem sat thuong) trong suot 0.22 giay luot.", bStyle);
+                    "   Neu ban nhan phim Do [L / M] ngay khoanh khac don danh cua doi phuong cham toi (trong vong 0.18s), ban se kich hoat PARRY: Mien nhiem 100% sat thuong, hoi ngay +22 Mana va lam doi thu bi choang (Stun) 0.45s! DAC BIET: Perfect Parry duoc hoan lai 100% The luc (Stamina)!\n" +
+                    "2. DO DON THUONG (BLOCK): Giu phim Do giup giam 75% sat thuong nhan vao va hoi +10 Mana moi lan chiu don, tieu hao them -10 The luc.\n" +
+                    "3. LUOT VO HUONG (360 DASH): Phim [Shift] giup nhan vat luot nhanh theo bat ky huong nao dang giu va BAT TU trong 0.22s (tieu hao -22 The luc).\n" +
+                    "4. THANH THE LUC (STAMINA) & TRANG THAI KIET SUC:\n" +
+                    "   • Tieu hao The luc khi: Danh thuong (-5, tuc 5% tong The luc), Danh manh (-26), Luot (-22), Bat dau Do (-16).\n" +
+                    "   • Giu nut Do/Parry se lien tuc giam deu dan mot luong nho (-10 The luc/giay) cho den khi nha nut.\n" +
+                    "   • Khi dang giu Do ma bi dinh don danh: Giam them The luc tuong ung 10% tong sat thuong gay ra.\n" +
+                    "   • The luc tu hoi phuc (+18/giay). Khi can sach The luc se roi vao [KIET SUC]: Khoa toan bo Danh, Luot va Do/Parry cho den khi hoi phuc toi thieu 1/4 (25%) thanh!", bStyle);
             }
             else if (_guidebookTab == 1)
             {

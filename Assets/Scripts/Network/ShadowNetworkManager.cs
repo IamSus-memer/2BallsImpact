@@ -551,7 +551,7 @@ namespace ShadowFight2D.Network
             FighterController target = msg.playerId == 2 ? GameManager.Instance.player2 : GameManager.Instance.player1;
             if (target != null && target.controlType == ControlType.NetworkRemote)
             {
-                target.SyncNetworkState(msg.position, msg.velocity, msg.facing, msg.health, msg.mana, (FighterState)msg.state, msg.combo);
+                target.SyncNetworkState(msg.position, msg.velocity, msg.facing, msg.health, msg.mana, msg.stamina, msg.isExhausted, (FighterState)msg.state, msg.combo);
             }
         }
 
@@ -603,12 +603,14 @@ namespace ShadowFight2D.Network
 
             if (target.controlType == ControlType.NetworkRemote)
             {
-                target.SyncNetworkState(msg.position, msg.velocity, msg.facing, msg.health, msg.mana, (FighterState)msg.state, msg.combo);
+                target.SyncNetworkState(msg.position, msg.velocity, msg.facing, msg.health, msg.mana, msg.stamina, msg.isExhausted, (FighterState)msg.state, msg.combo);
             }
             else
             {
                 target.currentHealth = msg.health;
                 target.currentMana = msg.mana;
+                target.currentStamina = msg.stamina;
+                target.isExhausted = msg.isExhausted;
                 if (Vector2.Distance(target.transform.position, msg.position) > 1.8f)
                 {
                     target.transform.position = Vector3.Lerp(target.transform.position, new Vector3(msg.position.x, msg.position.y, target.transform.position.z), 0.35f);

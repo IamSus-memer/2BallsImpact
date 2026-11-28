@@ -28,6 +28,18 @@ namespace ShadowFight2D.Fighters
         public float currentMana = 50f;
         public float manaRegenRate = 4.5f;
 
+        [Header("Stamina")]
+        public float maxStamina = 100f;
+        public float currentStamina = 100f;
+        public float staminaRegenRate = 18f;
+        public float normalAttackStaminaCost = 5f; // 5% trên tổng 100 Stamina
+        public float heavyAttackStaminaCost = 26f;
+        public float dashStaminaCost = 22f;
+        public float parryStaminaCost = 16f;
+        public float blockHoldStaminaDrainRate = 10f;
+        public bool isExhausted = false;
+        private float _lastStaminaSpendTime = -10f;
+
         [Header("Movement")]
         public float moveSpeed = 8.5f;
         public float jumpForce = 15.5f;
@@ -639,6 +651,31 @@ namespace ShadowFight2D.Fighters
             // Mana passive regen
             currentMana = Mathf.Min(maxMana, currentMana + manaRegenRate * Time.deltaTime);
 
+            // Stamina passive regen & Block hold continuous drain
+            if (!IsDead && state != FighterState.Dead)
+            {
+                if (_isBlocking)
+                {
+                    // Continuously drain stamina while holding parry/block button
+                    currentStamina = Mathf.Max(0f, currentStamina - blockHoldStaminaDrainRate * Time.deltaTime);
+                    _lastStaminaSpendTime = Time.time;
+                    if (currentStamina <= 0.01f)
+                    {
+                        isExhausted = true;
+                        SetBlocking(false);
+                    }
+                }
+                else if (Time.time - _lastStaminaSpendTime >= 0.25f)
+                {
+                    currentStamina = Mathf.Min(maxStamina, currentStamina + staminaRegenRate * Time.deltaTime);
+                }
+
+                if (isExhausted && currentStamina >= maxStamina * 0.25f)
+                {
+                    isExhausted = false;
+                }
+            }
+
             // Combo reset timer
             if (_currentComboCount > 0)
             {
@@ -922,7 +959,7 @@ namespace ShadowFight2D.Fighters
             }
         }
 
-        public void SyncNetworkState(Vector2 pos, Vector2 vel, int facing, int hp, float mp, FighterState st, int combo)
+        public void SyncNetworkState(Vector2 pos, Vector2 vel, int facing, int hp, float mp, float sta, bool exhausted, FighterState st, int combo)
         {
             transform.position = Vector3.Lerp(transform.position, new Vector3(pos.x, pos.y, transform.position.z), Time.deltaTime * 20f);
             if (_rb != null)
@@ -932,6 +969,8 @@ namespace ShadowFight2D.Fighters
             SetFacing(facing);
             currentHealth = hp;
             currentMana = mp;
+            currentStamina = sta;
+            isExhausted = exhausted;
             state = st;
             _currentComboCount = combo;
         }
@@ -1091,18 +1130,51 @@ namespace ShadowFight2D.Fighters
             }
         }
 
+        public bool ConsumeStamina(float amount)
+        {
+            if (isExhausted || currentStamina < amount)
+                return false;
+
+            currentStamina = Mathf.Max(0f, currentStamina - amount);
+            _lastStaminaSpendTime = Time.time;
+
+            if (currentStamina <= 0.01f)
+            {
+                isExhausted = true;
+                if (_isBlocking)
+                {
+                    SetBlocking(false);
+                }
+            }
+            return true;
+        }
+
         public void SetBlocking(bool isBlocking)
         {
-            if (isBlocking && !_isBlocking)
+            if (isBlocking)
             {
-                if (Time.time - _lastParryTime >= parryCooldown)
+                if (isExhausted || currentStamina <= 0.01f)
                 {
-                    _lastParryTime = Time.time;
-                    _blockStartTime = Time.time;
+                    if (_isBlocking) SetBlocking(false);
+                    return;
                 }
-                else
+
+                if (!_isBlocking)
                 {
-                    _blockStartTime = -10f; // Parry on cooldown; regular block only
+                    if (currentStamina < parryStaminaCost || !ConsumeStamina(parryStaminaCost))
+                    {
+                        return;
+                    }
+
+                    if (Time.time - _lastParryTime >= parryCooldown)
+                    {
+                        _lastParryTime = Time.time;
+                        _blockStartTime = Time.time;
+                    }
+                    else
+                    {
+                        _blockStartTime = -10f; // Parry on cooldown; regular block only
+                    }
                 }
             }
             _isBlocking = isBlocking;
@@ -1121,7 +1193,10 @@ namespace ShadowFight2D.Fighters
         // --- OMNIDIRECTIONAL DASH ---
         public bool TryDash(Vector2 inputDirection)
         {
-            if (Time.time - _lastDashTime < dashCooldown || _isDashing || IsDead)
+            if (Time.time - _lastDashTime < dashCooldown || _isDashing || IsDead || isExhausted)
+                return false;
+
+            if (!ConsumeStamina(dashStaminaCost))
                 return false;
 
             Vector2 dir = inputDirection;
@@ -1198,7 +1273,8 @@ namespace ShadowFight2D.Fighters
         // --- ATTACKS ---
         public void PerformNormalAttack()
         {
-            if (_isDashing || state == FighterState.SkillCast) return;
+            if (_isDashing || state == FighterState.SkillCast || isExhausted) return;
+            if (!ConsumeStamina(normalAttackStaminaCost)) return;
 
             if (Time.time - _lastAttackTime > 0.8f)
             {
@@ -1313,8 +1389,9 @@ namespace ShadowFight2D.Fighters
 
         public void PerformHeavyAttack()
         {
-            if (_isDashing || state == FighterState.SkillCast || state == FighterState.Attack || state == FighterState.HeavyAttack) return;
+            if (_isDashing || state == FighterState.SkillCast || state == FighterState.Attack || state == FighterState.HeavyAttack || isExhausted) return;
             if (Time.time - _lastHeavyAttackEndTime < heavyAttackCooldown) return;
+            if (!ConsumeStamina(heavyAttackStaminaCost)) return;
 
             Network.ShadowNetworkController.SendCombatAction((int)playerId, 1, transform.position, 0, Vector2.zero, true);
             StartCoroutine(HeavyAttackRoutine());
@@ -1937,6 +2014,12 @@ namespace ShadowFight2D.Fighters
                 // PERFECT PARRY!
                 _lastParryTime = Time.time;
                 _blockStartTime = -10f;
+                // Perfect Parry refunds stamina (effectively costs 0 stamina)
+                currentStamina = Mathf.Min(maxStamina, currentStamina + parryStaminaCost);
+                if (isExhausted && currentStamina >= maxStamina * 0.25f)
+                {
+                    isExhausted = false;
+                }
                 ProceduralAudio.Play(SoundType.Parry, 1f);
                 Network.ShadowNetworkController.SendCombatAction((int)playerId, 4, transform.position);
                 ShadowVFXManager.Instance.SpawnDamageNumber(transform.position, 0, false, true);
@@ -1964,6 +2047,16 @@ namespace ShadowFight2D.Fighters
             {
                 finalDamage = Mathf.RoundToInt(scaledDamage * 0.25f);
                 currentMana = Mathf.Min(maxMana, currentMana + 10f);
+
+                // Reduce stamina by 10% of total incoming damage
+                float staminaLoss = Mathf.Max(1f, scaledDamage * 0.10f);
+                currentStamina = Mathf.Max(0f, currentStamina - staminaLoss);
+                _lastStaminaSpendTime = Time.time;
+                if (currentStamina <= 0.01f)
+                {
+                    isExhausted = true;
+                    SetBlocking(false);
+                }
             }
 
             currentHealth = Mathf.Max(0, currentHealth - finalDamage);
@@ -2064,6 +2157,9 @@ namespace ShadowFight2D.Fighters
             transform.rotation = Quaternion.identity;
             currentHealth = maxHealth;
             currentMana = 40f;
+            currentStamina = maxStamina;
+            isExhausted = false;
+            _lastStaminaSpendTime = -10f;
             state = FighterState.Idle;
             if (_rb != null)
             {

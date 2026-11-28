@@ -104,13 +104,13 @@ namespace ShadowFight2D.AI
                 float parryChance = difficulty == ControlType.AI_Hard ? 0.75f : (difficulty == ControlType.AI_Medium ? 0.45f : 0.15f);
                 float dodgeChance = difficulty == ControlType.AI_Hard ? 0.85f : 0.5f;
 
-                if (dist < 3.5f && _self.ParryCooldownProgress >= 1f && Random.value < parryChance)
+                if (dist < 3.5f && _self.ParryCooldownProgress >= 1f && !_self.isExhausted && _self.currentStamina >= _self.parryStaminaCost && Random.value < parryChance)
                 {
                     // Block / Parry
                     _self.SetBlocking(true);
                     return;
                 }
-                else if (Random.value < dodgeChance && _self.DashCooldownProgress >= 1f)
+                else if (Random.value < dodgeChance && _self.DashCooldownProgress >= 1f && !_self.isExhausted && _self.currentStamina >= _self.dashStaminaCost)
                 {
                     // Omnidirectional Dash to evade!
                     Vector2 evadeDir = new Vector2(-dirToTarget, Random.value > 0.5f ? 0.8f : -0.2f).normalized;
@@ -143,11 +143,11 @@ namespace ShadowFight2D.AI
             // 3. ATTACK EXECUTION IF IN RANGE
             if (dist <= preferredRange + 0.4f && Mathf.Abs(diffY) < 1.6f)
             {
-                if (Random.value < 0.25f && _self.HeavyCooldownProgress >= 1f)
+                if (Random.value < 0.25f && _self.HeavyCooldownProgress >= 1f && !_self.isExhausted && _self.currentStamina >= _self.heavyAttackStaminaCost)
                 {
                     _self.PerformHeavyAttack();
                 }
-                else
+                else if (!_self.isExhausted && _self.currentStamina >= _self.normalAttackStaminaCost)
                 {
                     _self.PerformNormalAttack();
                 }
@@ -177,7 +177,7 @@ namespace ShadowFight2D.AI
                 moveX = dirToTarget;
 
                 // If far and dash available, dash in!
-                if (dist > 4f && _self.DashCooldownProgress >= 1f && Random.value < 0.4f)
+                if (dist > 4f && _self.DashCooldownProgress >= 1f && !_self.isExhausted && _self.currentStamina >= _self.dashStaminaCost && Random.value < 0.4f)
                 {
                     _self.TryDash(new Vector2(dirToTarget, diffY > 1.2f ? 0.45f : 0f).normalized);
                     return;
@@ -187,7 +187,7 @@ namespace ShadowFight2D.AI
             {
                 // Retreat to maintain range
                 moveX = -dirToTarget;
-                if (_self.DashCooldownProgress >= 1f)
+                if (_self.DashCooldownProgress >= 1f && !_self.isExhausted && _self.currentStamina >= _self.dashStaminaCost)
                 {
                     _self.TryDash(new Vector2(-dirToTarget, 0.5f));
                     return;

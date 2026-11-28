@@ -50,11 +50,25 @@ Tự do lựa chọn 2 chiêu thức trước mỗi trận đấu từ kho bí k
 
 ---
 
-### 5. ❤️ Thanh Máu, 🔷 Thanh Mana & 🛑 Cơ Chế Đỡ / Phản Đòn (Parry)
+### 5. ❤️ Thanh Máu, 🔷 Thanh Mana, 🟢 Thanh Thể Lực (Stamina) & 🛑 Cơ Chế Đỡ / Phản Đòn (Parry)
 - **Thanh máu (HP)**: 1000 HP kèm thanh bóng ma (ghost bar) hiển thị tổn thương mượt mà.
 - **Thanh Mana (MP)**: Tự hồi theo thời gian (+4.5 MP/s) và hồi mạnh khi đánh trúng đối thủ (+12~16 MP) hoặc phản đòn thành công (+22 MP).
+- **Thanh Thể Lực (Stamina - 100 điểm)**:
+  - Tự động hồi phục (+18 điểm/giây, hồi chậm hơn 50%) sau 0.25s không dùng thể lực.
+  - Tiêu hao thể lực theo thao tác:
+    - **Đánh thường (Normal Attack)**: -5 Stamina (5% trên tổng lượng thể lực).
+    - **Đòn mạnh (Heavy Attack)**: -26 Stamina.
+    - **Lướt 8 hướng (Dash)**: -22 Stamina.
+    - **Bắt đầu Đỡ/Parry**: -16 Stamina (hoàn trả 100% nếu là Perfect Parry).
+    - **Giữ nút Đỡ/Parry**: Tiêu hao liên tục một lượng nhỏ (-10 Stamina/giây) cho tới khi thả nút ra.
+    - **Bị đánh trúng khi đang giữ Đỡ**: Giảm thêm Stamina tùy theo tổng lượng sát thương phải chịu (**lượng giảm = 10% tổng sát thương**).
+    - **TRỪ PARRY HOÀN HẢO (Perfect Parry)**: Hoàn trả ngay 100% chi phí thể lực (tương đương tiêu hao = 0 Stamina)!
+  - **Trạng thái Kiệt Sức (Exhausted)**:
+    - Khi thể lực cạn sạch về 0: nhân vật lập tức bị vỡ thủ (nếu đang đỡ) và rơi vào trạng thái Kiệt Sức (thanh thể lực đổi sang màu đỏ kèm cảnh báo `KIỆT SỨC!`).
+    - Trong trạng thái Kiệt Sức: **KHÔNG THỂ** Đánh thường, Đánh mạnh, Lướt, hay Đỡ/Parry (kể cả Perfect Parry).
+    - Người chơi **bắt buộc phải chờ thanh thể lực tự hồi phục tối thiểu 1/4 (25 điểm / 25%)** thì mới được giải tỏa trạng thái Kiệt Sức và thao tác tiếp được.
 - **Đỡ đòn (Block)**: Giữ phím Đỡ để giảm 75% sát thương và chống choáng (anti-stagger).
-- **Perfect Parry**: Nhấn Đỡ ngay trước khi đòn đánh của địch chạm vào (trong 0.18s) sẽ triệt tiêu 100% sát thương, làm choáng ngược lại đối thủ, hồi 22 MP và phát ra tia sét hoàng kim!
+- **Perfect Parry**: Nhấn Đỡ ngay trước khi đòn đánh của địch chạm vào (trong 0.18s) sẽ triệt tiêu 100% sát thương, làm choáng ngược lại đối thủ, hồi 22 MP, hồi lại thể lực và phát ra tia sét hoàng kim!
 
 ---
 
