@@ -68,11 +68,20 @@ namespace ShadowFight2D.Combat
                         Vector2 finalKnock = new Vector2(Mathf.Sign(velocity.x) * Mathf.Abs(knockback.x), knockback.y);
                         fighter.TakeDamage(damage, finalKnock, owner, false);
 
-                        ShadowVFXManager.Instance.SpawnHitSparks(transform.position, trailColor, 12);
+                        if (ShadowVFXManager.Instance != null)
+                        {
+                            ShadowVFXManager.Instance.SpawnHitSparks(transform.position, trailColor, isPiercing ? 18 : 12);
+                            ShadowVFXManager.Instance.SpawnImpactFlash(transform.position, trailColor, isPiercing ? 2.4f : 1.7f);
+                            ShadowVFXManager.Instance.SpawnShockwave(transform.position, trailColor, isPiercing ? 2.2f : 1.4f, 0.2f);
+                        }
                         ProceduralAudio.Play(SoundType.HitSlash, 0.85f);
 
                         if (!isPiercing)
                         {
+                            if (ShadowVFXManager.Instance != null)
+                            {
+                                ShadowVFXManager.Instance.SpawnFireBurst(transform.position, trailColor, 6, 0.75f);
+                            }
                             Destroy(gameObject);
                             return;
                         }

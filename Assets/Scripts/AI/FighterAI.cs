@@ -129,7 +129,7 @@ namespace ShadowFight2D.AI
                 float parryChance = difficulty == ControlType.AI_Hard ? 0.75f : (difficulty == ControlType.AI_Medium ? 0.45f : 0.15f);
                 float dodgeChance = difficulty == ControlType.AI_Hard ? 0.85f : 0.5f;
 
-                if (dist < 3.5f && _self.HasStamina(12f) && Random.value < parryChance)
+                if (dist < 3.5f && _self.ParryCooldownProgress >= 1f && _self.HasStamina(12f) && Random.value < parryChance)
                 {
                     _self.SetBlocking(true);
                     return;
@@ -171,7 +171,7 @@ namespace ShadowFight2D.AI
                     return;
                 }
 
-                if (_self.WeaponData != null && _self.HasStamina(_self.WeaponData.heavyStaminaCost) && Random.value < 0.25f)
+                if (_self.WeaponData != null && _self.HasStamina(_self.WeaponData.heavyStaminaCost) && _self.HeavyCooldownProgress >= 1f && Random.value < 0.25f)
                 {
                     _self.PerformHeavyAttack();
                 }

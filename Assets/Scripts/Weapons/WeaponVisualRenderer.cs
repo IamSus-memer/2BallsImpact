@@ -12,8 +12,10 @@ namespace ShadowFight2D.Weapons
         private GameObject _weaponRoot;
         private SpriteRenderer _primaryRenderer;
         private SpriteRenderer _secondaryRenderer; // for dual gauntlets or bow/sheath
-        private TrailRenderer _trailRenderer;
         private Transform _spinningSubPart;
+
+        private float _idleTimer = 0f;
+        private bool _isAttacking = false;
 
         public void Setup(WeaponType type, Color color)
         {
@@ -24,11 +26,27 @@ namespace ShadowFight2D.Weapons
 
         private void Update()
         {
-            if (_spinningSubPart != null && Time.timeScale > 0f)
+            if (Time.timeScale == 0f) return;
+
+            if (_spinningSubPart != null)
             {
-                _spinningSubPart.Rotate(0, 0, -320f * Time.deltaTime);
+                _spinningSubPart.Rotate(0, 0, -360f * Time.deltaTime);
+            }
+
+            // Subtle idle breathing sway when weapon is at rest
+            if (!_isAttacking && _weaponRoot != null)
+            {
+                _idleTimer += Time.deltaTime * 2.5f;
+                float bobY = Mathf.Sin(_idleTimer) * 0.035f;
+                float tiltZ = Mathf.Cos(_idleTimer * 0.75f) * 1.8f;
+                _weaponRoot.transform.localPosition = new Vector3(0, bobY, 0);
+                _weaponRoot.transform.localRotation = Quaternion.Euler(0, 0, tiltZ);
             }
         }
+
+        private TrailRenderer _bladeTrail;
+        private Transform _trailMount;
+        private Vector3 _baseScale = Vector3.one;
 
         private void BuildVisuals()
         {
@@ -37,6 +55,8 @@ namespace ShadowFight2D.Weapons
             _weaponRoot = new GameObject("WeaponModel");
             _weaponRoot.transform.SetParent(transform, false);
             _spinningSubPart = null;
+            _isAttacking = false;
+            _baseScale = Vector3.one;
 
             switch (weaponType)
             {
@@ -53,6 +73,44 @@ namespace ShadowFight2D.Weapons
                     BuildRanged();
                     break;
             }
+
+            SetupBladeTrail();
+        }
+
+        private void SetupBladeTrail()
+        {
+            GameObject trailObj = new GameObject("BladeTrailMount");
+            trailObj.transform.SetParent(_weaponRoot.transform, false);
+            _trailMount = trailObj.transform;
+
+            float tipX = 1.35f;
+            if (weaponType == WeaponType.Spear) tipX = 1.95f;
+            else if (weaponType == WeaponType.Unarmed) tipX = 0.72f;
+            else if (weaponType == WeaponType.Ranged) tipX = 0.88f;
+            _trailMount.localPosition = new Vector3(tipX, 0, 0);
+
+            _bladeTrail = trailObj.AddComponent<TrailRenderer>();
+            _bladeTrail.time = 0.13f;
+            _bladeTrail.startWidth = (weaponType == WeaponType.Spear || weaponType == WeaponType.Katana) ? 0.38f : 0.26f;
+            _bladeTrail.endWidth = 0.02f;
+            _bladeTrail.material = new Material(Shader.Find("Sprites/Default"));
+
+            Gradient grad = new Gradient();
+            grad.SetKeys(
+                new GradientColorKey[] {
+                    new GradientColorKey(Color.white, 0f),
+                    new GradientColorKey(Color.Lerp(glowColor, Color.white, 0.4f), 0.35f),
+                    new GradientColorKey(glowColor, 1f)
+                },
+                new GradientAlphaKey[] {
+                    new GradientAlphaKey(0.85f, 0f),
+                    new GradientAlphaKey(0.45f, 0.55f),
+                    new GradientAlphaKey(0f, 1f)
+                }
+            );
+            _bladeTrail.colorGradient = grad;
+            _bladeTrail.sortingOrder = 15;
+            _bladeTrail.emitting = false;
         }
 
         private void BuildGauntlets()
@@ -268,51 +326,252 @@ namespace ShadowFight2D.Weapons
         public void AnimateAttack(float progress, int hitIndex, bool isHeavy)
         {
             if (_weaponRoot == null) return;
+            _isAttacking = true;
+            if (_bladeTrail != null) _bladeTrail.emitting = true;
 
-            // Idle or swinging rotation & offsets
+            // 3-Phase Animation System:
+            // Phase 1: Anticipation (0 -> 0.22) - Coils back smoothly
+            // Phase 2: Snap & Smear (0.22 -> 0.65) - Fast cubic cut with length stretch
+            // Phase 3: Settle & Rebound (0.65 -> 1.0) - Damped elastic settle
+            float smearStretch = 1f;
+
             if (weaponType == WeaponType.Katana)
             {
-                float angle = isHeavy ? Mathf.Lerp(120f, -90f, progress) : (hitIndex % 2 == 0 ? Mathf.Lerp(70f, -60f, progress) : Mathf.Lerp(-60f, 80f, progress));
+                float angle;
+                float thrustX;
+                float thrustY;
+
+                if (isHeavy)
+                {
+                    // Iaijutsu Lightning Flash Cut
+                    if (progress < 0.25f)
+                    {
+                        float u = progress / 0.25f;
+                        angle = Mathf.Lerp(0f, -35f, u);
+                        thrustX = Mathf.Lerp(0f, -0.4f, u);
+                        thrustY = -0.1f * u;
+                        smearStretch = 0.95f;
+                    }
+                    else if (progress < 0.68f)
+                    {
+                        float u = (progress - 0.25f) / 0.43f;
+                        float snap = 1f - Mathf.Pow(1f - u, 3f);
+                        angle = Mathf.Lerp(130f, -85f, snap);
+                        thrustX = Mathf.Lerp(-0.4f, 1.85f, snap);
+                        thrustY = Mathf.Sin(u * Mathf.PI) * -0.3f;
+                        smearStretch = 1f + 0.45f * Mathf.Sin(u * Mathf.PI);
+                    }
+                    else
+                    {
+                        float u = (progress - 0.68f) / 0.32f;
+                        float rebound = Mathf.Sin(u * Mathf.PI) * 0.15f;
+                        angle = Mathf.Lerp(-85f, 0f, u) + rebound * 15f;
+                        thrustX = Mathf.Lerp(1.85f, 0f, u) - rebound * 0.2f;
+                        thrustY = 0f;
+                        smearStretch = 1f;
+                    }
+                }
+                else
+                {
+                    // Combo Cuts with dynamic swing momentum
+                    float startAngle = hitIndex == 0 ? 85f : (hitIndex == 1 ? -75f : 30f);
+                    float targetAngle = hitIndex == 0 ? -70f : (hitIndex == 1 ? 90f : -20f);
+
+                    if (progress < 0.2f)
+                    {
+                        float u = progress / 0.2f;
+                        angle = Mathf.Lerp(0f, startAngle * 0.6f, u);
+                        thrustX = -0.2f * u;
+                        thrustY = 0f;
+                    }
+                    else if (progress < 0.65f)
+                    {
+                        float u = (progress - 0.2f) / 0.45f;
+                        float snap = 1f - Mathf.Pow(1f - u, 3f);
+                        angle = Mathf.Lerp(startAngle, targetAngle, snap);
+                        thrustX = Mathf.Lerp(-0.2f, 1.15f, snap);
+                        thrustY = (hitIndex % 2 == 0 ? -0.15f : 0.15f) * Mathf.Sin(u * Mathf.PI);
+                        smearStretch = 1f + 0.35f * Mathf.Sin(u * Mathf.PI);
+                    }
+                    else
+                    {
+                        float u = (progress - 0.65f) / 0.35f;
+                        float settle = Mathf.Sin(u * Mathf.PI) * 0.12f;
+                        angle = Mathf.Lerp(targetAngle, 0f, u) + settle * 10f;
+                        thrustX = Mathf.Lerp(1.15f, 0f, u);
+                        thrustY = 0f;
+                    }
+                }
+
+                _weaponRoot.transform.localPosition = new Vector3(thrustX, thrustY, 0);
                 _weaponRoot.transform.localRotation = Quaternion.Euler(0, 0, angle);
-                _weaponRoot.transform.localPosition = new Vector3(Mathf.Sin(progress * Mathf.PI) * (isHeavy ? 1.4f : 0.8f), 0, 0);
+                _weaponRoot.transform.localScale = new Vector3(smearStretch, 1f / Mathf.Sqrt(smearStretch), 1f);
             }
             else if (weaponType == WeaponType.Spear)
             {
                 if (isHeavy)
                 {
-                    // Helicopter spin
-                    _weaponRoot.transform.localRotation = Quaternion.Euler(0, 0, progress * 1080f);
-                    _weaponRoot.transform.localPosition = new Vector3(0.5f, 0, 0);
+                    // Multi-rotation helicopter whirlwind spin
+                    float spinSpeed = progress < 0.7f ? progress * 1800f : (0.7f * 1800f + (progress - 0.7f) / 0.3f * 360f);
+                    _weaponRoot.transform.localRotation = Quaternion.Euler(0, 0, spinSpeed);
+                    float forwardReach = Mathf.Sin(progress * Mathf.PI) * 1.1f;
+                    _weaponRoot.transform.localPosition = new Vector3(0.5f + forwardReach, 0, 0);
+                    smearStretch = 1f + Mathf.Sin(progress * Mathf.PI) * 0.3f;
+                    _weaponRoot.transform.localScale = new Vector3(smearStretch, smearStretch, 1f);
                 }
                 else
                 {
-                    // Thrust forward & back
-                    float thrust = Mathf.Sin(progress * Mathf.PI) * 1.5f;
+                    // Fast piercing thrust & elastic return
+                    float thrust;
+                    float angle;
+                    if (progress < 0.18f)
+                    {
+                        float u = progress / 0.18f;
+                        thrust = Mathf.Lerp(0f, -0.45f, u);
+                        angle = 12f * u;
+                        smearStretch = 0.95f;
+                    }
+                    else if (progress < 0.58f)
+                    {
+                        float u = (progress - 0.18f) / 0.40f;
+                        float snap = 1f - Mathf.Pow(1f - u, 3f);
+                        thrust = Mathf.Lerp(-0.45f, 2.25f, snap);
+                        angle = Mathf.Lerp(12f, -8f, snap);
+                        smearStretch = 1f + 0.5f * Mathf.Sin(u * Mathf.PI);
+                    }
+                    else
+                    {
+                        float u = (progress - 0.58f) / 0.42f;
+                        float rebound = Mathf.Sin(u * Mathf.PI) * 0.18f;
+                        thrust = Mathf.Lerp(2.25f, 0f, u) - rebound * 0.3f;
+                        angle = Mathf.Lerp(-8f, 0f, u);
+                    }
                     _weaponRoot.transform.localPosition = new Vector3(0.8f + thrust, 0, 0);
-                    _weaponRoot.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Lerp(15f, -10f, progress));
+                    _weaponRoot.transform.localRotation = Quaternion.Euler(0, 0, angle);
+                    _weaponRoot.transform.localScale = new Vector3(smearStretch, 1f, 1f);
                 }
             }
             else if (weaponType == WeaponType.Unarmed)
             {
-                // Alternating punch thrusts
-                float p = Mathf.Sin(progress * Mathf.PI);
-                _weaponRoot.transform.localPosition = new Vector3(p * (isHeavy ? 1.2f : 0.7f), (isHeavy ? p * 0.5f : 0), 0);
-                _weaponRoot.transform.localRotation = Quaternion.Euler(0, 0, isHeavy ? Mathf.Lerp(-40f, 60f, progress) : 0);
+                // Piston punch with shoulder recoil & impact follow-through
+                float fwd;
+                float lift;
+                float angle;
+
+                if (progress < 0.2f)
+                {
+                    float u = progress / 0.2f;
+                    fwd = -0.25f * u;
+                    lift = 0.05f * u;
+                    angle = isHeavy ? -25f * u : 5f * u;
+                }
+                else if (progress < 0.6f)
+                {
+                    float u = (progress - 0.2f) / 0.4f;
+                    float snap = 1f - Mathf.Pow(1f - u, 3f);
+                    fwd = Mathf.Lerp(-0.25f, isHeavy ? 1.75f : 1.25f, snap);
+                    lift = isHeavy ? Mathf.Lerp(0.05f, 0.85f, snap) : (hitIndex % 2 == 0 ? 0.15f : -0.15f) * Mathf.Sin(u * Mathf.PI);
+                    angle = isHeavy ? Mathf.Lerp(-25f, 75f, snap) : (hitIndex % 2 == 0 ? 15f : -15f);
+                    smearStretch = 1f + 0.35f * Mathf.Sin(u * Mathf.PI);
+                }
+                else
+                {
+                    float u = (progress - 0.6f) / 0.4f;
+                    float rebound = Mathf.Sin(u * Mathf.PI) * 0.12f;
+                    fwd = Mathf.Lerp(isHeavy ? 1.75f : 1.25f, 0f, u) - rebound * 0.2f;
+                    lift = Mathf.Lerp(isHeavy ? 0.85f : 0f, 0f, u);
+                    angle = isHeavy ? Mathf.Lerp(75f, 0f, u) : 0f;
+                }
+
+                _weaponRoot.transform.localPosition = new Vector3(fwd, lift, 0);
+                _weaponRoot.transform.localRotation = Quaternion.Euler(0, 0, angle);
+                _weaponRoot.transform.localScale = new Vector3(smearStretch, 1f / Mathf.Sqrt(smearStretch), 1f);
             }
             else if (weaponType == WeaponType.Ranged)
             {
-                // Bow draw and release
-                float recoil = Mathf.Sin(progress * Mathf.PI) * 0.4f;
-                _weaponRoot.transform.localPosition = new Vector3(0.6f - recoil, 0, 0);
+                // Dynamic Bow draw tension, snap, and recoil shake
+                float draw;
+                float tilt;
+                if (progress < 0.42f)
+                {
+                    float u = progress / 0.42f;
+                    draw = Mathf.Lerp(0f, -0.45f, u * u);
+                    tilt = Mathf.Lerp(0f, -15f, u);
+                }
+                else
+                {
+                    float u = (progress - 0.42f) / 0.58f;
+                    float shake = Mathf.Sin(u * Mathf.PI * 6f) * Mathf.Exp(-u * 4f) * 0.12f;
+                    draw = Mathf.Lerp(-0.45f, 0.25f, Mathf.Sqrt(u)) + shake;
+                    tilt = Mathf.Lerp(-15f, 10f, u) + shake * 25f;
+                }
+                _weaponRoot.transform.localPosition = new Vector3(0.6f + draw, 0, 0);
+                _weaponRoot.transform.localRotation = Quaternion.Euler(0, 0, -40f + tilt);
+            }
+        }
+
+        public void AnimateSkillCast(SkillId skill, float progress)
+        {
+            if (_weaponRoot == null) return;
+            _isAttacking = true;
+            if (_bladeTrail != null) _bladeTrail.emitting = true;
+
+            float vibrateX = Random.Range(-0.06f, 0.06f) * progress;
+            float vibrateY = Random.Range(-0.06f, 0.06f) * progress;
+
+            switch (skill)
+            {
+                case SkillId.ShadowStep:
+                    // Katana pulled back in sheathed flash pose
+                    _weaponRoot.transform.localPosition = new Vector3(-0.25f + vibrateX, -0.15f + vibrateY, 0);
+                    _weaponRoot.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Lerp(-35f, -60f, progress));
+                    break;
+
+                case SkillId.DarkSurge:
+                    // Gauntlets / weapon pushed back gathering orb
+                    _weaponRoot.transform.localPosition = new Vector3(-0.45f + vibrateX, vibrateY, 0);
+                    _weaponRoot.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(progress * Mathf.PI * 4f) * 12f);
+                    break;
+
+                case SkillId.CycloneSpin:
+                    // Spinning weapon overhead
+                    _weaponRoot.transform.localPosition = new Vector3(vibrateX, 0.45f + vibrateY, 0);
+                    _weaponRoot.transform.localRotation = Quaternion.Euler(0, 0, progress * 720f);
+                    break;
+
+                case SkillId.MeteorSlam:
+                    // Pointing skyward in ascent
+                    _weaponRoot.transform.localPosition = new Vector3(0.15f + vibrateX, 0.65f + vibrateY, 0);
+                    _weaponRoot.transform.localRotation = Quaternion.Euler(0, 0, 85f);
+                    break;
+
+                case SkillId.ShadowCounter:
+                    // Defensive guard cross
+                    _weaponRoot.transform.localPosition = new Vector3(0.35f + vibrateX, vibrateY, 0);
+                    _weaponRoot.transform.localRotation = Quaternion.Euler(0, 0, 45f + Mathf.Sin(progress * Mathf.PI * 6f) * 8f);
+                    break;
+
+                case SkillId.ExecutionLaser:
+                    // Laser cannon focus pose
+                    _weaponRoot.transform.localPosition = new Vector3(0.75f + vibrateX, vibrateY, 0);
+                    _weaponRoot.transform.localRotation = Quaternion.Euler(0, 0, 0f);
+                    break;
             }
         }
 
         public void ResetPosition()
         {
+            _isAttacking = false;
+            if (_bladeTrail != null)
+            {
+                _bladeTrail.emitting = false;
+                _bladeTrail.Clear();
+            }
             if (_weaponRoot != null)
             {
                 _weaponRoot.transform.localPosition = Vector3.zero;
                 _weaponRoot.transform.localRotation = Quaternion.identity;
+                _weaponRoot.transform.localScale = Vector3.one;
             }
         }
     }

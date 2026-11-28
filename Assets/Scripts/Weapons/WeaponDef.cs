@@ -17,6 +17,7 @@ namespace ShadowFight2D.Weapons
         public int comboHits;
         public int[] comboDamage;
         public int heavyDamage;
+        public float heavyCooldown = 0.3f;
         public int manaGainOnHit;
         public float normalStaminaCost;
         public float heavyStaminaCost;
@@ -37,6 +38,7 @@ namespace ShadowFight2D.Weapons
                         comboHits = 3,
                         comboDamage = new int[] { 28, 36, 56 },
                         heavyDamage = 85,
+                        heavyCooldown = 0.3f,
                         manaGainOnHit = 16,
                         normalStaminaCost = 8f,
                         heavyStaminaCost = 18f
@@ -54,6 +56,7 @@ namespace ShadowFight2D.Weapons
                         comboHits = 3,
                         comboDamage = new int[] { 32, 42, 66 },
                         heavyDamage = 95,
+                        heavyCooldown = 0.3f,
                         manaGainOnHit = 14,
                         normalStaminaCost = 13f,
                         heavyStaminaCost = 26f
@@ -71,6 +74,7 @@ namespace ShadowFight2D.Weapons
                         comboHits = 2,
                         comboDamage = new int[] { 42, 58 },
                         heavyDamage = 98,
+                        heavyCooldown = 0.3f,
                         manaGainOnHit = 12,
                         normalStaminaCost = 20f,
                         heavyStaminaCost = 34f
@@ -88,6 +92,7 @@ namespace ShadowFight2D.Weapons
                         comboHits = 2,
                         comboDamage = new int[] { 15, 20 },
                         heavyDamage = 40,
+                        heavyCooldown = 0.3f,
                         manaGainOnHit = 10,
                         normalStaminaCost = 12f,
                         heavyStaminaCost = 25f
