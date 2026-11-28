@@ -713,6 +713,242 @@ namespace ShadowFight2D.Arena
         }
     }
 
+    public class GentleCloudDrifter : MonoBehaviour
+    {
+        public Transform[] items;
+        public float[] baseX;
+        public float[] baseY;
+        public float[] driftSpeed;
+        public float[] bobAmp;
+        public float[] phases;
+        public float wrapHalfWidth = 24f;
+
+        private void Update()
+        {
+            if (Time.timeScale == 0f || items == null) return;
+            float dt = Time.deltaTime;
+            float t = Time.time;
+            for (int i = 0; i < items.Length; i++)
+            {
+                if (items[i] == null) continue;
+                Vector3 p = items[i].localPosition;
+                if (driftSpeed != null && i < driftSpeed.Length && Mathf.Abs(driftSpeed[i]) > 0.0001f)
+                {
+                    p.x += driftSpeed[i] * dt;
+                    if (driftSpeed[i] > 0f && p.x > wrapHalfWidth) p.x = -wrapHalfWidth;
+                    else if (driftSpeed[i] < 0f && p.x < -wrapHalfWidth) p.x = wrapHalfWidth;
+                }
+                else if (baseX != null && i < baseX.Length)
+                {
+                    p.x = baseX[i] + Mathf.Sin(t * 0.45f + phases[i]) * 0.25f;
+                }
+
+                float by = (baseY != null && i < baseY.Length) ? baseY[i] : p.y;
+                float amp = (bobAmp != null && i < bobAmp.Length) ? bobAmp[i] : 0.14f;
+                p.y = by + Mathf.Sin(t * 0.95f + phases[i]) * amp;
+                items[i].localPosition = p;
+            }
+        }
+    }
+
+    public class VolcanicSmokePlumeAnimator : MonoBehaviour
+    {
+        public Transform[] smokePuffs;
+        public SpriteRenderer[] smokeRenderers;
+        public float[] puffPhases;
+        public float[] puffSpreadDir;
+        public Transform[] emberSparks;
+        public SpriteRenderer[] emberRenderers;
+        public float[] emberPhases;
+        public SpriteRenderer mouthHaloRenderer;
+        public float riseHeight = 5.1f;
+        public float cycleSpeed = 0.68f;
+
+        private void Update()
+        {
+            if (Time.timeScale == 0f) return;
+            float t = Time.time;
+
+            if (mouthHaloRenderer != null)
+            {
+                Color mc = mouthHaloRenderer.color;
+                mc.a = 0.14f + Mathf.Sin(t * 4.6f) * 0.05f;
+                mouthHaloRenderer.color = mc;
+            }
+
+            if (smokePuffs != null)
+            {
+                for (int i = 0; i < smokePuffs.Length; i++)
+                {
+                    if (smokePuffs[i] == null) continue;
+                    float prog = (t * cycleSpeed + puffPhases[i]) % 1f;
+                    float scaleX = Mathf.Lerp(0.66f, 3.45f, Mathf.Pow(prog, 0.78f));
+                    float scaleY = Mathf.Lerp(0.52f, 2.15f, Mathf.Pow(prog, 0.78f));
+                    float halfH = scaleY * 0.45f;
+                    float minY = Mathf.Max(0.24f, halfH + 0.05f);
+                    float y = Mathf.Lerp(minY, riseHeight, prog);
+
+                    float dir = (puffSpreadDir != null && i < puffSpreadDir.Length) ? puffSpreadDir[i] : 0f;
+                    float funnelX = dir * Mathf.Pow(prog, 1.15f) * 1.25f;
+                    float sway = Mathf.Sin(t * 2.1f + i * 1.45f) * (0.06f + prog * 0.34f);
+
+                    smokePuffs[i].localPosition = new Vector3(funnelX + sway, y, 0f);
+                    smokePuffs[i].localScale = new Vector3(scaleX, scaleY, 1f);
+                    smokePuffs[i].localRotation = Quaternion.Euler(0f, 0f, prog * 52f * ((i % 2 == 0) ? 1f : -1f));
+
+                    if (smokeRenderers != null && i < smokeRenderers.Length && smokeRenderers[i] != null)
+                    {
+                        bool isLightLayer = (i % 2 == 1);
+                        Color baseTint = isLightLayer
+                            ? new Color(0.86f, 0.70f, 0.56f, 1f)
+                            : new Color(0.56f, 0.40f, 0.34f, 1f);
+                        Color midSmoke = isLightLayer
+                            ? new Color(0.82f, 0.78f, 0.76f, 1f)
+                            : new Color(0.48f, 0.44f, 0.44f, 1f);
+                        Color upperSmoke = isLightLayer
+                            ? new Color(0.76f, 0.74f, 0.75f, 1f)
+                            : new Color(0.38f, 0.35f, 0.37f, 1f);
+
+                        Color col = (prog < 0.22f)
+                            ? Color.Lerp(baseTint, midSmoke, prog / 0.22f)
+                            : Color.Lerp(midSmoke, upperSmoke, (prog - 0.22f) / 0.78f);
+
+                        float fadeIn = Mathf.Clamp01(prog * 6.5f);
+                        float fadeOut = Mathf.Clamp01((1f - prog) * 2.4f);
+                        float peakA = isLightLayer ? 0.74f : 0.88f;
+                        col.a = Mathf.Clamp01(fadeIn * fadeOut * peakA);
+                        smokeRenderers[i].color = col;
+                    }
+                }
+            }
+
+            if (emberSparks != null)
+            {
+                for (int e = 0; e < emberSparks.Length; e++)
+                {
+                    if (emberSparks[e] == null) continue;
+                    float prog = (t * (cycleSpeed * 1.48f) + emberPhases[e]) % 1f;
+                    float y = Mathf.Lerp(0.30f, riseHeight * 1.08f, prog);
+                    float spread = ((e % 2 == 0) ? 1f : -1f) * (0.25f + (e % 3) * 0.28f) * prog;
+                    float x = spread + Mathf.Sin(t * 4.2f + e * 2.1f) * (0.16f + prog * 0.42f);
+                    emberSparks[e].localPosition = new Vector3(x, y, 0f);
+                    float s = Mathf.Lerp(0.20f, 0.06f, prog);
+                    emberSparks[e].localScale = new Vector3(s, s * 1.65f, 1f);
+
+                    if (emberRenderers != null && e < emberRenderers.Length && emberRenderers[e] != null)
+                    {
+                        Color ec = Color.Lerp(new Color(1f, 0.94f, 0.48f, 1f), new Color(1f, 0.45f, 0.12f, 1f), prog);
+                        ec.a = Mathf.Sin(prog * Mathf.PI) * 0.90f;
+                        emberRenderers[e].color = ec;
+                    }
+                }
+            }
+        }
+    }
+
+    public class CenterJumpPadPulse : MonoBehaviour
+    {
+        public Transform[] risingWaves;
+        public SpriteRenderer[] waveRenderers;
+        public float[] waveBaseX;
+        public float[] wavePhases;
+        public SpriteRenderer fieldRenderer;
+        public SpriteRenderer stripRenderer;
+        public float maxLiftY = 2.15f;
+
+        private void Update()
+        {
+            if (Time.timeScale == 0f) return;
+            float t = Time.time;
+
+            if (fieldRenderer != null)
+            {
+                Color fc = fieldRenderer.color;
+                fc.a = 0.24f + Mathf.Sin(t * 4.2f) * 0.08f;
+                fieldRenderer.color = fc;
+            }
+            if (stripRenderer != null)
+            {
+                float p = 0.5f + 0.5f * Mathf.Sin(t * 5.5f);
+                stripRenderer.color = Color.Lerp(new Color(0.10f, 0.96f, 1f, 0.98f), new Color(0.82f, 1f, 0.48f, 1f), p);
+            }
+            if (risingWaves != null)
+            {
+                for (int i = 0; i < risingWaves.Length; i++)
+                {
+                    if (risingWaves[i] == null) continue;
+                    float prog = (t * 0.92f + wavePhases[i]) % 1f;
+                    float y = Mathf.Lerp(0.18f, maxLiftY, prog);
+                    risingWaves[i].localPosition = new Vector3(waveBaseX[i], y, 0f);
+                    float wScale = Mathf.Lerp(1.0f, 0.72f, prog);
+                    risingWaves[i].localScale = new Vector3(1.45f * wScale, 0.22f, 1f);
+
+                    if (waveRenderers != null && i < waveRenderers.Length && waveRenderers[i] != null)
+                    {
+                        Color wc = waveRenderers[i].color;
+                        wc.a = Mathf.Sin(prog * Mathf.PI) * 0.72f;
+                        waveRenderers[i].color = wc;
+                    }
+                }
+            }
+        }
+    }
+
+    public class BloodMoonCageAnimator : MonoBehaviour
+    {
+        public SpriteRenderer[] curtainRenderers;
+        public SpriteRenderer[] coreLineRenderers;
+        public SpriteRenderer innerFieldRenderer;
+        public SpriteRenderer floorAuraRenderer;
+        public bool isOccupied = false;
+
+        private float _activeBlend = 0f;
+
+        private void Update()
+        {
+            if (Time.timeScale == 0f) return;
+            float dt = Time.deltaTime;
+            float t = Time.time;
+
+            _activeBlend = Mathf.MoveTowards(_activeBlend, isOccupied ? 1f : 0f, dt * 3.8f);
+            float pulse = 0.5f + 0.5f * Mathf.Sin(t * (isOccupied ? 4.2f : 2.2f));
+            float boost = 1f + _activeBlend * 0.28f;
+
+            if (curtainRenderers != null)
+            {
+                for (int i = 0; i < curtainRenderers.Length; i++)
+                {
+                    if (curtainRenderers[i] == null) continue;
+                    Color c = curtainRenderers[i].color;
+                    c.a = Mathf.Clamp01((0.18f + 0.06f * pulse) * boost);
+                    curtainRenderers[i].color = c;
+                }
+            }
+            if (coreLineRenderers != null)
+            {
+                for (int i = 0; i < coreLineRenderers.Length; i++)
+                {
+                    if (coreLineRenderers[i] == null) continue;
+                    Color c = Color.Lerp(new Color(1f, 0.34f, 0.16f, 1f), new Color(1f, 0.80f, 0.32f, 1f), pulse * 0.45f + _activeBlend * 0.35f);
+                    c.a = Mathf.Clamp01((0.42f + 0.12f * pulse) * boost);
+                    coreLineRenderers[i].color = c;
+                }
+            }
+            if (innerFieldRenderer != null)
+            {
+                Color ic = innerFieldRenderer.color;
+                ic.a = Mathf.Clamp01((0.14f + 0.035f * pulse) * boost);
+                innerFieldRenderer.color = ic;
+            }
+            if (floorAuraRenderer != null)
+            {
+                Color fc = floorAuraRenderer.color;
+                fc.a = Mathf.Clamp01((0.12f + 0.035f * pulse) * boost);
+                floorAuraRenderer.color = fc;
+            }
+        }
+    }
+
     public class ArenaBuilder : MonoBehaviour
     {
         public static ArenaBuilder Instance;
@@ -736,6 +972,7 @@ namespace ShadowFight2D.Arena
         private Transform _shrineOrbTransform;
         private Transform _shrineOuterRingTransform;
         private SpriteRenderer _shrineAuraRenderer;
+        private BloodMoonCageAnimator _bloodMoonCage;
         private float _shrinePulseTimer = 0f;
         private float _p1HpAccumulator = 0f;
         private float _p2HpAccumulator = 0f;
@@ -763,6 +1000,7 @@ namespace ShadowFight2D.Arena
             _shrineOrbTransform = null;
             _shrineOuterRingTransform = null;
             _shrineAuraRenderer = null;
+            _bloodMoonCage = null;
             _windStreamVisuals[0] = null;
             _windStreamVisuals[1] = null;
             _p1HpAccumulator = 0f;
@@ -884,6 +1122,7 @@ namespace ShadowFight2D.Arena
 
             BuildTacticalVent(0, _windVentPositions[0]);
             BuildTacticalVent(1, _windVentPositions[1]);
+            BuildCenterSuperJumpPad();
             BuildCentralCyberCore(_shrinePosition);
 
             BuildCyberCityBackground();
@@ -924,6 +1163,14 @@ namespace ShadowFight2D.Arena
 
             if (Core.GameManager.Instance != null)
             {
+                if (_bloodMoonCage != null)
+                {
+                    var p1f = Core.GameManager.Instance.player1;
+                    var p2f = Core.GameManager.Instance.player2;
+                    bool p1In = p1f != null && !p1f.IsDead && Mathf.Abs(p1f.transform.position.x) <= 5.0f;
+                    bool p2In = p2f != null && !p2f.IsDead && Mathf.Abs(p2f.transform.position.x) <= 5.0f;
+                    _bloodMoonCage.isOccupied = p1In || p2In;
+                }
                 ProcessTacticalZonesForFighter(Core.GameManager.Instance.player1);
                 ProcessTacticalZonesForFighter(Core.GameManager.Instance.player2);
             }
@@ -1108,6 +1355,7 @@ namespace ShadowFight2D.Arena
             }
 
             f.damageMultiplier = 1.0f;
+            bool inCenterJumpPad = Mathf.Abs(f.transform.position.x) <= 4.9f && f.transform.position.y <= -2.1f;
             bool inWindVent = false;
             for (int i = 0; i < _windVentPositions.Length; i++)
             {
@@ -1120,7 +1368,18 @@ namespace ShadowFight2D.Arena
                 }
             }
 
-            if (inWindVent)
+            if (inCenterJumpPad)
+            {
+                f.speedMultiplier = 1.16f;
+                f.jumpMultiplier = 1.48f;
+                if (f.transform.position.y <= groundY + 1.55f)
+                {
+                    f.ApplyBouncePad(12.2f);
+                }
+                buffLabel = "⚡ ĐỆM NHẢY: +48% JMP  +16% SPD";
+                buffColor = new Color(0.25f, 1f, 0.90f);
+            }
+            else if (inWindVent)
             {
                 f.speedMultiplier = 1.28f;
                 f.jumpMultiplier = 1.38f;
@@ -1192,6 +1451,96 @@ namespace ShadowFight2D.Arena
             ssr.sortingOrder = 3;
 
             _windStreamVisuals[index] = stream.transform;
+        }
+
+        private void BuildCenterSuperJumpPad()
+        {
+            GameObject pad = new GameObject("CenterCyberJumpPad");
+            pad.transform.SetParent(_arenaRoot, false);
+            pad.transform.position = new Vector3(0f, groundY + 0.72f, 0f);
+
+            Sprite rr = ProceduralSprites.GetRoundedRect(128, 32, 6);
+            Sprite sq = ProceduralSprites.GetSolidSquare(32);
+            Sprite haloSpr = ProceduralSprites.GetGlowHalo(128);
+            Sprite upFade = ProceduralSprites.GetUpwardFadeGradient(32, 128);
+
+            GameObject groundHalo = new GameObject("CenterPadGroundHalo");
+            groundHalo.transform.SetParent(pad.transform, false);
+            groundHalo.transform.localPosition = new Vector3(0f, 0.25f, 0f);
+            var ghsr = groundHalo.AddComponent<SpriteRenderer>();
+            ghsr.sprite = haloSpr;
+            ghsr.color = new Color(0.08f, 0.94f, 1f, 0.44f);
+            ghsr.sortingOrder = 2;
+            SetSpriteWorldSize(groundHalo, haloSpr, 11.4f, 1.8f);
+
+            GameObject basePlate = new GameObject("CenterPadBasePlate");
+            basePlate.transform.SetParent(pad.transform, false);
+            basePlate.transform.localPosition = new Vector3(0f, 0.04f, 0f);
+            var bpsr = basePlate.AddComponent<SpriteRenderer>();
+            bpsr.sprite = rr;
+            bpsr.color = new Color(0.11f, 0.17f, 0.28f, 0.98f);
+            bpsr.sortingOrder = 4;
+            SetSpriteWorldSize(basePlate, rr, 9.8f, 0.36f);
+
+            GameObject neonStrip = new GameObject("CenterPadNeonStrip");
+            neonStrip.transform.SetParent(pad.transform, false);
+            neonStrip.transform.localPosition = new Vector3(0f, 0.16f, 0f);
+            var nssr = neonStrip.AddComponent<SpriteRenderer>();
+            nssr.sprite = sq;
+            nssr.color = new Color(0.14f, 0.98f, 1f, 0.98f);
+            nssr.sortingOrder = 5;
+            SetSpriteWorldSize(neonStrip, sq, 9.4f, 0.10f);
+
+            float[] endTrimX = { -4.75f, 4.75f };
+            for (int e = 0; e < 2; e++)
+            {
+                GameObject cap = new GameObject($"CenterPadAnchor_{e}");
+                cap.transform.SetParent(pad.transform, false);
+                cap.transform.localPosition = new Vector3(endTrimX[e], 0.12f, 0f);
+                var csr = cap.AddComponent<SpriteRenderer>();
+                csr.sprite = sq;
+                csr.color = new Color(1f, 0.88f, 0.28f, 0.96f);
+                csr.sortingOrder = 6;
+                SetSpriteWorldSize(cap, sq, 0.22f, 0.34f);
+            }
+
+            GameObject energyField = new GameObject("CenterPadEnergyField");
+            energyField.transform.SetParent(pad.transform, false);
+            energyField.transform.localPosition = new Vector3(0f, 1.38f, 0f);
+            var efsr = energyField.AddComponent<SpriteRenderer>();
+            efsr.sprite = upFade;
+            efsr.color = new Color(0.14f, 0.96f, 1f, 0.28f);
+            efsr.sortingOrder = 3;
+            SetSpriteWorldSize(energyField, upFade, 9.2f, 2.35f);
+
+            float[] waveX = { -3.6f, -1.8f, 0f, 1.8f, 3.6f };
+            Transform[] waves = new Transform[waveX.Length];
+            SpriteRenderer[] waveRends = new SpriteRenderer[waveX.Length];
+            float[] wavePhases = new float[waveX.Length];
+            for (int i = 0; i < waveX.Length; i++)
+            {
+                GameObject wObj = new GameObject($"CenterPadPulseWave_{i}");
+                wObj.transform.SetParent(pad.transform, false);
+                wObj.transform.localPosition = new Vector3(waveX[i], 0.4f, 0f);
+                var wsr = wObj.AddComponent<SpriteRenderer>();
+                wsr.sprite = rr;
+                wsr.color = (i == 2)
+                    ? new Color(1f, 0.94f, 0.42f, 0.72f)
+                    : new Color(0.22f, 0.98f, 1f, 0.68f);
+                wsr.sortingOrder = 4;
+                waves[i] = wObj.transform;
+                waveRends[i] = wsr;
+                wavePhases[i] = i * 0.22f;
+            }
+
+            var pulseAnim = pad.AddComponent<CenterJumpPadPulse>();
+            pulseAnim.risingWaves = waves;
+            pulseAnim.waveRenderers = waveRends;
+            pulseAnim.waveBaseX = waveX;
+            pulseAnim.wavePhases = wavePhases;
+            pulseAnim.fieldRenderer = efsr;
+            pulseAnim.stripRenderer = nssr;
+            pulseAnim.maxLiftY = 2.15f;
         }
 
         private void BuildCentralCyberCore(Vector2 pos)
@@ -1806,7 +2155,7 @@ namespace ShadowFight2D.Arena
 
         private void BuildAncientTempleArena()
         {
-            _shrinePosition = new Vector2(0f, 3.95f);
+            _shrinePosition = new Vector2(0f, 4.65f);
 
             BuildTempleGround();
             BuildSubtleEdgeMarker("TempleEdgeLeft", -arenaWidth * 0.5f + 0.08f, new Color(1f, 0.42f, 0.22f));
@@ -1814,9 +2163,9 @@ namespace ShadowFight2D.Arena
 
             BuildTempleWoodPlatform("TemplePlat_LowLeft", -9.5f, -1.35f, 5.4f, 0.44f);
             BuildTempleWoodPlatform("TemplePlat_LowRight", 9.5f, -1.35f, 5.4f, 0.44f);
-            BuildTempleWoodPlatform("TemplePlat_MidLeft", -4.8f, 0.75f, 4.8f, 0.44f);
-            BuildTempleWoodPlatform("TemplePlat_MidRight", 4.8f, 0.75f, 4.8f, 0.44f);
-            BuildTempleWoodPlatform("TemplePlat_BloodAltarApex", 0f, 2.75f, 5.8f, 0.46f);
+            BuildTempleWoodPlatform("TemplePlat_MidLeft", -4.8f, 1.25f, 4.8f, 0.44f);
+            BuildTempleWoodPlatform("TemplePlat_MidRight", 4.8f, 1.25f, 4.8f, 0.44f);
+            BuildTempleWoodPlatform("TemplePlat_BloodAltarApex", 0f, 3.55f, 5.8f, 0.46f);
 
             BuildBloodMoonShrineOrb(_shrinePosition);
             BuildAncientTempleBackground();
@@ -1887,9 +2236,9 @@ namespace ShadowFight2D.Arena
             var azsr = altarZoneFloor.AddComponent<SpriteRenderer>();
             Sprite rr = ProceduralSprites.GetRoundedRect(128, 32, 6);
             azsr.sprite = rr;
-            azsr.color = new Color(0.76f, 0.14f, 0.14f, 0.96f);
+            azsr.color = new Color(0.88f, 0.16f, 0.14f, 0.98f);
             azsr.sortingOrder = 5;
-            SetSpriteWorldSize(altarZoneFloor, rr, 10.2f, 0.12f);
+            SetSpriteWorldSize(altarZoneFloor, rr, 10.1f, 0.16f);
 
             for (int m = -2; m <= 2; m++)
             {
@@ -1899,9 +2248,11 @@ namespace ShadowFight2D.Arena
                 mistPuff.transform.localScale = new Vector3(3.4f, 1.15f, 1f);
                 var mpsr = mistPuff.AddComponent<SpriteRenderer>();
                 mpsr.sprite = ProceduralSprites.GetSoftSmokePuff(128);
-                mpsr.color = new Color(0.85f, 0.16f, 0.14f, 0.20f);
+                mpsr.color = new Color(0.95f, 0.20f, 0.16f, 0.28f);
                 mpsr.sortingOrder = 2;
             }
+
+            BuildBloodMoonCageZone();
 
             BuildStoneLanternPillar("AltarPillar_Left", -5.0f, groundY + 0.7f);
             BuildStoneLanternPillar("AltarPillar_Right", 5.0f, groundY + 0.7f);
@@ -1919,6 +2270,44 @@ namespace ShadowFight2D.Arena
                 pssr.sortingOrder = 3;
                 SetSpriteWorldSize(plankSeam, sq, 0.04f, 0.50f);
             }
+        }
+
+        private void BuildBloodMoonCageZone()
+        {
+            GameObject cageRoot = new GameObject("BloodMoonSpiritCage");
+            cageRoot.transform.SetParent(_arenaRoot, false);
+            cageRoot.transform.position = Vector3.zero;
+
+            Sprite upFade = ProceduralSprites.GetUpwardFadeGradient(32, 128);
+
+            float floorTopY = groundY + 0.72f;
+            float cageH = 18.5f;
+            float cageMidY = floorTopY + cageH * 0.5f;
+
+            GameObject innerField = new GameObject("BloodCageInnerField");
+            innerField.transform.SetParent(cageRoot.transform, false);
+            innerField.transform.position = new Vector3(0f, cageMidY, 0f);
+            var ifsr = innerField.AddComponent<SpriteRenderer>();
+            ifsr.sprite = upFade;
+            ifsr.color = new Color(0.95f, 0.34f, 0.28f, 0.15f);
+            ifsr.sortingOrder = 1;
+            SetSpriteWorldSize(innerField, upFade, 10.0f, cageH);
+
+            GameObject floorAura = new GameObject("BloodCageFloorGlow");
+            floorAura.transform.SetParent(cageRoot.transform, false);
+            floorAura.transform.position = new Vector3(0f, floorTopY + 1.5f, 0f);
+            var fasr = floorAura.AddComponent<SpriteRenderer>();
+            fasr.sprite = upFade;
+            fasr.color = new Color(0.96f, 0.36f, 0.28f, 0.13f);
+            fasr.sortingOrder = 2;
+            SetSpriteWorldSize(floorAura, upFade, 10.0f, 3.0f);
+
+            var cageAnim = cageRoot.AddComponent<BloodMoonCageAnimator>();
+            cageAnim.curtainRenderers = null;
+            cageAnim.coreLineRenderers = null;
+            cageAnim.innerFieldRenderer = ifsr;
+            cageAnim.floorAuraRenderer = fasr;
+            _bloodMoonCage = cageAnim;
         }
 
         private void BuildStoneLanternPillar(string name, float x, float baseY)
@@ -2167,33 +2556,33 @@ namespace ShadowFight2D.Arena
 
             GameObject moonGlow = new GameObject("BloodMoonAtmosphericHalo");
             moonGlow.transform.SetParent(_arenaRoot, false);
-            moonGlow.transform.position = new Vector3(0, 4.9f, 14f);
-            moonGlow.transform.localScale = Vector3.one * 13.5f;
+            moonGlow.transform.position = new Vector3(0, 6.2f, 14f);
+            moonGlow.transform.localScale = Vector3.one * 15.2f;
             var mgsr = moonGlow.AddComponent<SpriteRenderer>();
             mgsr.sprite = ProceduralSprites.GetGlowHalo(128);
-            mgsr.color = new Color(0.88f, 0.18f, 0.12f, 0.40f);
+            mgsr.color = new Color(0.88f, 0.18f, 0.12f, 0.42f);
             mgsr.sortingOrder = -14;
 
             GameObject bloodMoon = new GameObject("Realistic3DBloodMoon");
             bloodMoon.transform.SetParent(_arenaRoot, false);
-            bloodMoon.transform.position = new Vector3(0, 4.9f, 13.8f);
-            bloodMoon.transform.localScale = Vector3.one * 3.1f;
+            bloodMoon.transform.position = new Vector3(0, 6.2f, 13.8f);
+            bloodMoon.transform.localScale = Vector3.one * 3.55f;
             var bmsr = bloodMoon.AddComponent<SpriteRenderer>();
             bmsr.sprite = ProceduralSprites.GetRealisticBloodMoon(256);
             bmsr.color = Color.white;
             bmsr.sortingOrder = -13;
 
-            float[] cloudX = { -3.4f, 3.0f };
-            float[] cloudY = { 5.9f, 3.7f };
+            float[] cloudX = { -4.4f, 4.2f };
+            float[] cloudY = { 7.1f, 4.8f };
             for (int c = 0; c < 2; c++)
             {
                 GameObject moonCloud = new GameObject($"MoonNightCloud_{c}");
                 moonCloud.transform.SetParent(_arenaRoot, false);
                 moonCloud.transform.position = new Vector3(cloudX[c], cloudY[c], 13.5f);
-                moonCloud.transform.localScale = new Vector3(5.8f, 1.35f, 1f);
+                moonCloud.transform.localScale = new Vector3(6.2f, 1.35f, 1f);
                 var mcsr = moonCloud.AddComponent<SpriteRenderer>();
                 mcsr.sprite = ProceduralSprites.GetSoftSmokePuff(128);
-                mcsr.color = new Color(0.24f, 0.05f, 0.07f, 0.58f);
+                mcsr.color = new Color(0.24f, 0.05f, 0.07f, 0.54f);
                 mcsr.sortingOrder = -12;
             }
 
@@ -2273,15 +2662,15 @@ namespace ShadowFight2D.Arena
             lanternDrifter.bottomY = -2.8f;
             lanternDrifter.topY = 11.5f;
 
-            BuildGrandAncientPagoda("CentralGrandTempleHall", 0f, groundY + 0.68f, 9.6f, 8.6f, 3, true);
-            BuildGrandAncientPagoda("LeftTemplePavilion", -12.6f, groundY + 0.68f, 5.4f, 9.4f, 4, false);
-            BuildGrandAncientPagoda("RightTemplePavilion", 12.6f, groundY + 0.68f, 5.4f, 9.4f, 4, false);
+            BuildGrandAncientPagoda("CentralGrandTempleHall", 0f, groundY + 0.68f, 11.4f, 11.4f, 4, true);
+            BuildGrandAncientPagoda("LeftTemplePavilion", -9.6f, groundY + 0.68f, 5.0f, 8.4f, 3, false);
+            BuildGrandAncientPagoda("RightTemplePavilion", 9.6f, groundY + 0.68f, 5.0f, 8.4f, 3, false);
 
             Sprite sq = ProceduralSprites.GetSolidSquare(32);
             Sprite roofSprite = ProceduralSprites.GetCurvedTempleRoof(256, 96);
             for (float fx = -22f; fx <= 22f; fx += 2.6f)
             {
-                if (Mathf.Abs(fx) < 5.6f) continue;
+                if (Mathf.Abs(fx) < 5.1f) continue;
                 GameObject wallSeg = new GameObject($"CourtyardWall_{fx}");
                 wallSeg.transform.SetParent(_arenaRoot, false);
                 wallSeg.transform.position = new Vector3(fx, groundY + 1.32f, 12.6f);
@@ -2605,6 +2994,79 @@ namespace ShadowFight2D.Arena
                     SetSpriteWorldSize(mossStrip, rr, 1.45f, 0.11f);
                 }
             }
+
+            Sprite upFade = ProceduralSprites.GetUpwardFadeGradient(32, 128);
+            float[] causticX = { -14.8f, -10.2f, -5.6f, -1.2f, 3.4f, 8.2f, 13.4f };
+            for (int c = 0; c < causticX.Length; c++)
+            {
+                GameObject ray = new GameObject($"UnderwaterCausticRay_{c}");
+                ray.transform.SetParent(_arenaRoot, false);
+                ray.transform.position = new Vector3(causticX[c], groundY - 2.2f, 0f);
+                ray.transform.localRotation = Quaternion.Euler(0f, 0f, -162f + (c % 2) * 8f);
+                var crsr = ray.AddComponent<SpriteRenderer>();
+                crsr.sprite = upFade;
+                crsr.color = new Color(0.42f, 0.96f, 0.92f, 0.16f + (c % 3) * 0.04f);
+                crsr.sortingOrder = 2;
+                SetSpriteWorldSize(ray, upFade, 1.85f + (c % 2) * 0.7f, 5.2f);
+            }
+
+            float[] rippleY = { groundY - 0.55f, groundY - 1.35f, groundY - 2.35f, groundY - 3.30f };
+            for (int w = 0; w < rippleY.Length; w++)
+            {
+                for (int k = -3; k <= 3; k++)
+                {
+                    GameObject rip = new GameObject($"UnderwaterWaveRipple_{w}_{k}");
+                    rip.transform.SetParent(_arenaRoot, false);
+                    float rx = k * 5.6f + (w % 2) * 2.4f;
+                    rip.transform.position = new Vector3(rx, rippleY[w], 0f);
+                    var rsr = rip.AddComponent<SpriteRenderer>();
+                    rsr.sprite = rr;
+                    rsr.color = new Color(0.36f, 0.86f, 0.88f, 0.14f - w * 0.025f);
+                    rsr.sortingOrder = 2;
+                    SetSpriteWorldSize(rip, rr, 3.2f + (Mathf.Abs(k) % 2) * 1.4f, 0.07f);
+                }
+            }
+
+            for (int p = -7; p <= 7; p++)
+            {
+                GameObject pebble = new GameObject($"SubmergedRiverPebble_{p}");
+                pebble.transform.SetParent(_arenaRoot, false);
+                float px = p * 2.75f + ((p % 2 == 0) ? 0.5f : -0.4f);
+                float py = groundY - 1.85f - (Mathf.Abs(p * 3) % 4) * 0.45f;
+                pebble.transform.position = new Vector3(px, py, 0f);
+                var psr = pebble.AddComponent<SpriteRenderer>();
+                Sprite rockSpr = ProceduralSprites.GetOrganicRockBoulder(128, 48, Mathf.Abs(p) + 2);
+                psr.sprite = rockSpr;
+                psr.color = new Color(0.05f, 0.22f, 0.26f, 0.62f);
+                psr.sortingOrder = 2;
+                SetSpriteWorldSize(pebble, rockSpr, 1.35f + (Mathf.Abs(p) % 3) * 0.55f, 0.48f + (Mathf.Abs(p) % 2) * 0.22f);
+            }
+
+            float[] lilyX = { -14.2f, -11.4f, -8.8f, 8.8f, 11.4f, 14.2f };
+            Sprite petalSpr = ProceduralSprites.GetPetal(32);
+            for (int l = 0; l < lilyX.Length; l++)
+            {
+                GameObject lilyPad = new GameObject($"FloatingWaterLilyPad_{l}");
+                lilyPad.transform.SetParent(_arenaRoot, false);
+                lilyPad.transform.position = new Vector3(lilyX[l], groundY - 0.12f - (l % 2) * 0.22f, 0f);
+                var lpsr = lilyPad.AddComponent<SpriteRenderer>();
+                lpsr.sprite = rr;
+                lpsr.color = new Color(0.18f, 0.58f, 0.36f, 0.78f);
+                lpsr.sortingOrder = 3;
+                SetSpriteWorldSize(lilyPad, rr, 1.35f + (l % 2) * 0.35f, 0.16f);
+
+                if (l % 2 == 0)
+                {
+                    GameObject bloom = new GameObject($"LilyLotusBloom_{l}");
+                    bloom.transform.SetParent(lilyPad.transform, false);
+                    bloom.transform.localPosition = new Vector3(0.08f, 0.12f, 0f);
+                    var bsr = bloom.AddComponent<SpriteRenderer>();
+                    bsr.sprite = petalSpr;
+                    bsr.color = new Color(0.96f, 0.78f, 0.88f, 0.88f);
+                    bsr.sortingOrder = 4;
+                    SetSpriteWorldSize(bloom, petalSpr, 0.28f, 0.22f);
+                }
+            }
         }
 
         private void BuildWaterfallStonePlatform(string name, float x, float y, float width, float height, int seed)
@@ -2682,21 +3144,49 @@ namespace ShadowFight2D.Arena
         private void BuildMysticWaterfallBackground()
         {
             BuildFullBleedSky(
-                "SunlitValleySky",
-                new Color(0.28f, 0.64f, 0.66f),
-                new Color(0.11f, 0.36f, 0.44f),
-                new Color(0.04f, 0.16f, 0.25f),
-                "mystic_waterfall");
+                "MoonlitValleyNightSky",
+                new Color(0.18f, 0.44f, 0.52f),
+                new Color(0.06f, 0.22f, 0.34f),
+                new Color(0.02f, 0.08f, 0.16f),
+                "mystic_waterfall_night");
 
-            GameObject upperSunGlow = new GameObject("ValleyUpperDawnGlow");
-            upperSunGlow.transform.SetParent(_arenaRoot, false);
-            upperSunGlow.transform.position = new Vector3(-2.5f, 8.2f, 14.9f);
-            var usgsr = upperSunGlow.AddComponent<SpriteRenderer>();
             Sprite halo = ProceduralSprites.GetGlowHalo(128);
-            usgsr.sprite = halo;
-            usgsr.color = new Color(0.76f, 0.98f, 0.90f, 0.28f);
-            usgsr.sortingOrder = -15;
-            SetSpriteWorldSize(upperSunGlow, halo, 26f, 14f);
+
+            GameObject nightMoonGlow = new GameObject("WaterfallMoonAtmosphericHalo");
+            nightMoonGlow.transform.SetParent(_arenaRoot, false);
+            nightMoonGlow.transform.position = new Vector3(-11.4f, 8.4f, 14.5f);
+            var nmgsr = nightMoonGlow.AddComponent<SpriteRenderer>();
+            nmgsr.sprite = halo;
+            nmgsr.color = new Color(0.62f, 0.94f, 1.00f, 0.32f);
+            nmgsr.sortingOrder = -15;
+            SetSpriteWorldSize(nightMoonGlow, halo, 12.5f, 12.5f);
+
+            GameObject nightMoon = new GameObject("WaterfallSilverNightMoon");
+            nightMoon.transform.SetParent(_arenaRoot, false);
+            nightMoon.transform.position = new Vector3(-11.4f, 8.4f, 14.1f);
+            var nmsr = nightMoon.AddComponent<SpriteRenderer>();
+            Sprite moonSpr = ProceduralSprites.GetSilverNightMoon(256);
+            nmsr.sprite = moonSpr;
+            nmsr.color = Color.white;
+            nmsr.sortingOrder = -14;
+            SetSpriteWorldSize(nightMoon, moonSpr, 4.1f, 4.1f);
+
+            Sprite starDot = ProceduralSprites.GetDiamondStar(64);
+            for (int st = 0; st < 26; st++)
+            {
+                float sx = -20.5f + ((st * 13.7f) % 41.0f);
+                float sy = 6.4f + ((st * 5.3f) % 7.2f);
+                if (Mathf.Abs(sx) < 6.8f) continue;
+                GameObject star = new GameObject($"WaterfallNightStar_{st}");
+                star.transform.SetParent(_arenaRoot, false);
+                star.transform.position = new Vector3(sx, sy, 14.4f);
+                var stsr = star.AddComponent<SpriteRenderer>();
+                stsr.sprite = starDot;
+                stsr.color = new Color(0.84f, 0.96f, 1f, 0.35f + (st % 4) * 0.14f);
+                stsr.sortingOrder = -15;
+                float sSize = 0.12f + (st % 3) * 0.06f;
+                SetSpriteWorldSize(star, starDot, sSize, sSize);
+            }
 
             GameObject farMountainBack = new GameObject("FarMistyMountainRange_Back");
             farMountainBack.transform.SetParent(_arenaRoot, false);
@@ -2895,22 +3385,111 @@ namespace ShadowFight2D.Arena
             roller.topY = 12.6f;
             roller.bottomY = -3.4f;
             roller.fallSpeed = 5.4f;
+
+            GameObject upperValleySkyRoot = new GameObject("WaterfallUpperSkyClouds");
+            upperValleySkyRoot.transform.SetParent(_arenaRoot, false);
+            upperValleySkyRoot.transform.position = new Vector3(0f, 0f, 12.7f);
+
+            float[] vCloudX = { -15.2f, -11.4f, -8.8f, 8.8f, 11.4f, 15.2f, -13.6f, 13.6f, 8.4f, 12.6f, 16.2f, -9.4f };
+            float[] vCloudY = { 5.7f, 6.2f, 4.4f, 4.5f, 6.2f, 5.6f, 3.2f, 3.2f, 8.6f, 9.8f, 8.0f, 7.3f };
+            float[] vCloudW = { 13.8f, 12.2f, 9.8f, 10.2f, 12.4f, 13.8f, 12.8f, 12.8f, 11.4f, 13.6f, 12.2f, 9.6f };
+            float[] vCloudH = { 3.7f, 3.2f, 2.7f, 2.7f, 3.3f, 3.7f, 2.4f, 2.4f, 2.9f, 3.5f, 3.1f, 2.3f };
+            Sprite cloudPuff = ProceduralSprites.GetSoftSmokePuff(128);
+            Transform[] cloudItems = new Transform[vCloudX.Length];
+            float[] cBaseX = new float[vCloudX.Length];
+            float[] cBaseY = new float[vCloudX.Length];
+            float[] cSpeed = new float[vCloudX.Length];
+            float[] cBob = new float[vCloudX.Length];
+            float[] cPhase = new float[vCloudX.Length];
+
+            for (int c = 0; c < vCloudX.Length; c++)
+            {
+                GameObject cloudGroup = new GameObject($"ValleyMistCloudBank_{c}");
+                cloudGroup.transform.SetParent(upperValleySkyRoot.transform, false);
+                cloudGroup.transform.localPosition = new Vector3(vCloudX[c], vCloudY[c], 0f);
+
+                GameObject shadowBase = new GameObject("CloudUnderShadow");
+                shadowBase.transform.SetParent(cloudGroup.transform, false);
+                shadowBase.transform.localPosition = new Vector3(0f, -0.35f, 0f);
+                var sbsr = shadowBase.AddComponent<SpriteRenderer>();
+                sbsr.sprite = cloudPuff;
+                sbsr.color = (c < 6)
+                    ? new Color(0.42f, 0.72f, 0.78f, 0.44f)
+                    : new Color(0.46f, 0.80f, 0.82f, 0.30f);
+                sbsr.sortingOrder = -12;
+                SetSpriteWorldSize(shadowBase, cloudPuff, vCloudW[c], vCloudH[c]);
+
+                GameObject mainCrest = new GameObject("CloudSunlitCrest");
+                mainCrest.transform.SetParent(cloudGroup.transform, false);
+                mainCrest.transform.localPosition = new Vector3(-vCloudW[c] * 0.08f, 0.28f, 0f);
+                var mcsr = mainCrest.AddComponent<SpriteRenderer>();
+                mcsr.sprite = cloudPuff;
+                mcsr.color = (c < 6)
+                    ? new Color(0.88f, 0.99f, 0.98f, 0.56f)
+                    : new Color(0.76f, 0.96f, 0.95f, 0.36f);
+                mcsr.sortingOrder = -11;
+                SetSpriteWorldSize(mainCrest, cloudPuff, vCloudW[c] * 0.78f, vCloudH[c] * 0.76f);
+
+                GameObject sidePlume = new GameObject("CloudSideBillow");
+                sidePlume.transform.SetParent(cloudGroup.transform, false);
+                sidePlume.transform.localPosition = new Vector3(vCloudW[c] * 0.22f, 0.06f, 0f);
+                var spsr = sidePlume.AddComponent<SpriteRenderer>();
+                spsr.sprite = cloudPuff;
+                spsr.color = (c < 6)
+                    ? new Color(0.80f, 0.97f, 0.96f, 0.46f)
+                    : new Color(0.66f, 0.92f, 0.92f, 0.28f);
+                spsr.sortingOrder = -11;
+                SetSpriteWorldSize(sidePlume, cloudPuff, vCloudW[c] * 0.58f, vCloudH[c] * 0.68f);
+
+                cloudItems[c] = cloudGroup.transform;
+                cBaseX[c] = vCloudX[c];
+                cBaseY[c] = vCloudY[c];
+                cSpeed[c] = (c < 6) ? (0.18f + (c % 3) * 0.08f) : 0.12f;
+                cBob[c] = 0.16f;
+                cPhase[c] = c * 1.05f;
+            }
+
+            var cloudDrift = upperValleySkyRoot.AddComponent<GentleCloudDrifter>();
+            cloudDrift.items = cloudItems;
+            cloudDrift.baseX = cBaseX;
+            cloudDrift.baseY = cBaseY;
+            cloudDrift.driftSpeed = cSpeed;
+            cloudDrift.bobAmp = cBob;
+            cloudDrift.phases = cPhase;
+            cloudDrift.wrapHalfWidth = 23f;
+
+            float[] birdX = { -13.2f, -11.9f, -10.8f, 10.6f, 11.8f, 13.1f };
+            float[] birdY = { 5.9f, 5.45f, 6.15f, 5.8f, 6.2f, 5.4f };
+            Sprite wingSpr = ProceduralSprites.GetSlashCrescent(128);
+            for (int bd = 0; bd < birdX.Length; bd++)
+            {
+                GameObject bird = new GameObject($"ValleyDistantBird_{bd}");
+                bird.transform.SetParent(_arenaRoot, false);
+                bird.transform.position = new Vector3(birdX[bd], birdY[bd], 12.6f);
+                bird.transform.localRotation = Quaternion.Euler(0f, 0f, -135f);
+                var bsr = bird.AddComponent<SpriteRenderer>();
+                bsr.sprite = wingSpr;
+                bsr.color = new Color(0.08f, 0.24f, 0.28f, 0.68f);
+                bsr.sortingOrder = -11;
+                SetSpriteWorldSize(bird, wingSpr, 0.62f + (bd % 2) * 0.18f, 0.26f);
+            }
         }
 
         private void BuildVolcanicCanyonArena()
         {
-            _shrinePosition = new Vector2(0f, 4.65f);
+            _shrinePosition = new Vector2(0f, 4.35f);
 
             BuildVolcanicGround();
             BuildSubtleEdgeMarker("VolcanoEdgeLeft", -arenaWidth * 0.5f + 0.08f, new Color(1f, 0.42f, 0.10f));
             BuildSubtleEdgeMarker("VolcanoEdgeRight", arenaWidth * 0.5f - 0.08f, new Color(1f, 0.42f, 0.10f));
 
-            BuildVolcanicBasaltPlatform("LavaPlat_LowLeft", -5.2f, -1.5f, 5.2f, 0.46f, 1);
-            BuildVolcanicBasaltPlatform("LavaPlat_LowRight", 5.2f, -1.5f, 5.2f, 0.46f, 2);
-            BuildVolcanicBasaltPlatform("LavaPlat_MidLeft", -10.8f, 0.65f, 4.9f, 0.46f, 3);
-            BuildVolcanicBasaltPlatform("LavaPlat_MidRight", 10.8f, 0.65f, 4.9f, 0.46f, 4);
-            BuildVolcanicBasaltPlatform("LavaPlat_HighCenter", 0f, 1.85f, 6.4f, 0.48f, 5);
-            BuildVolcanicBasaltPlatform("LavaPlat_CraterApex", 0f, 3.65f, 4.4f, 0.44f, 6);
+            BuildVolcanicBasaltPlatform("LavaPlat_LowLeft", -6.2f, -1.55f, 5.0f, 0.46f, 1);
+            BuildVolcanicBasaltPlatform("LavaPlat_LowRight", 6.2f, -1.55f, 5.0f, 0.46f, 2);
+            BuildVolcanicBasaltPlatform("LavaPlat_MidLeft", -11.2f, 0.85f, 4.8f, 0.46f, 3);
+            BuildVolcanicBasaltPlatform("LavaPlat_MidRight", 11.2f, 0.85f, 4.8f, 0.46f, 4);
+            BuildVolcanicBasaltPlatform("LavaPlat_UpperLeft", -4.6f, 1.45f, 4.2f, 0.46f, 5);
+            BuildVolcanicBasaltPlatform("LavaPlat_UpperRight", 4.6f, 1.45f, 4.2f, 0.46f, 6);
+            BuildVolcanicBasaltPlatform("LavaPlat_CraterApex", 0f, 3.35f, 4.8f, 0.46f, 7);
 
             BuildThermalGeyserVent(0, new Vector2(-11.8f, -3.75f));
             BuildThermalGeyserVent(1, new Vector2(11.8f, -3.75f));
@@ -3007,7 +3586,9 @@ namespace ShadowFight2D.Arena
             geyser.transform.position = new Vector3(pos.x, groundY + 0.70f, 0);
 
             Sprite rr = ProceduralSprites.GetRoundedRect(128, 32, 6);
-            Sprite upFade = ProceduralSprites.GetUpwardFadeGradient(32, 128);
+            Sprite smokeSpr = ProceduralSprites.GetSoftSmokePuff(128);
+            Sprite sparkSpr = ProceduralSprites.GetDiamondStar(64);
+            Sprite haloSpr = ProceduralSprites.GetGlowHalo(128);
 
             GameObject ventRim = new GameObject("ObsidianGeyserVentRim");
             ventRim.transform.SetParent(geyser.transform, false);
@@ -3016,27 +3597,78 @@ namespace ShadowFight2D.Arena
             vrsr.sprite = rr;
             vrsr.color = new Color(0.19f, 0.08f, 0.06f, 0.98f);
             vrsr.sortingOrder = 4;
-            SetSpriteWorldSize(ventRim, rr, 2.65f, 0.28f);
+            SetSpriteWorldSize(ventRim, rr, 2.75f, 0.28f);
 
             GameObject lavaMouth = new GameObject("GeyserMoltenMouth");
             lavaMouth.transform.SetParent(geyser.transform, false);
             lavaMouth.transform.localPosition = new Vector3(0f, 0.22f, 0f);
             var lmsr = lavaMouth.AddComponent<SpriteRenderer>();
             lmsr.sprite = rr;
-            lmsr.color = new Color(1f, 0.68f, 0.16f, 0.96f);
+            lmsr.color = new Color(1f, 0.70f, 0.22f, 0.92f);
             lmsr.sortingOrder = 5;
-            SetSpriteWorldSize(lavaMouth, rr, 1.95f, 0.11f);
+            SetSpriteWorldSize(lavaMouth, rr, 1.95f, 0.12f);
 
-            GameObject plume = new GameObject("ThermalUpdraftStream");
-            plume.transform.SetParent(geyser.transform, false);
-            plume.transform.localPosition = new Vector3(0f, 1.92f, 0f);
-            plume.transform.localScale = new Vector3(1.8f, 3.0f, 1f);
-            var psr = plume.AddComponent<SpriteRenderer>();
-            psr.sprite = upFade;
-            psr.color = new Color(1f, 0.44f, 0.08f, 0.34f);
-            psr.sortingOrder = 3;
+            GameObject mouthGlow = new GameObject("GeyserMouthHeatGlow");
+            mouthGlow.transform.SetParent(geyser.transform, false);
+            mouthGlow.transform.localPosition = new Vector3(0f, 0.55f, 0f);
+            var mgsr = mouthGlow.AddComponent<SpriteRenderer>();
+            mgsr.sprite = haloSpr;
+            mgsr.color = new Color(1f, 0.52f, 0.14f, 0.16f);
+            mgsr.sortingOrder = 2;
+            SetSpriteWorldSize(mouthGlow, haloSpr, 2.4f, 0.95f);
 
-            _windStreamVisuals[index] = plume.transform;
+            int puffCount = 14;
+            Transform[] puffs = new Transform[puffCount];
+            SpriteRenderer[] puffRends = new SpriteRenderer[puffCount];
+            float[] puffPhases = new float[puffCount];
+            float[] puffDirs = new float[puffCount];
+            for (int p = 0; p < puffCount; p++)
+            {
+                GameObject puff = new GameObject($"ThermalSmokePuff_{p}");
+                puff.transform.SetParent(geyser.transform, false);
+                puff.transform.localPosition = new Vector3(0f, 0.55f, 0f);
+                var psr = puff.AddComponent<SpriteRenderer>();
+                psr.sprite = smokeSpr;
+                psr.color = new Color(0.75f, 0.70f, 0.68f, 0.80f);
+                psr.sortingOrder = (p % 2 == 0) ? 3 : 4;
+                puffs[p] = puff.transform;
+                puffRends[p] = psr;
+                puffPhases[p] = p / (float)puffCount + index * 0.35f;
+                int lane = p % 5;
+                puffDirs[p] = (lane == 0) ? -1f : ((lane == 1) ? 1f : ((lane == 2) ? -0.45f : ((lane == 3) ? 0.45f : 0f)));
+            }
+
+            int sparkCount = 6;
+            Transform[] sparks = new Transform[sparkCount];
+            SpriteRenderer[] sparkRends = new SpriteRenderer[sparkCount];
+            float[] sparkPhases = new float[sparkCount];
+            for (int s = 0; s < sparkCount; s++)
+            {
+                GameObject spark = new GameObject($"ThermalSmokeEmber_{s}");
+                spark.transform.SetParent(geyser.transform, false);
+                spark.transform.localPosition = new Vector3(0f, 0.45f, 0f);
+                var ssr = spark.AddComponent<SpriteRenderer>();
+                ssr.sprite = sparkSpr;
+                ssr.color = new Color(1f, 0.92f, 0.48f, 0.90f);
+                ssr.sortingOrder = 5;
+                sparks[s] = spark.transform;
+                sparkRends[s] = ssr;
+                sparkPhases[s] = s / (float)sparkCount + index * 0.22f;
+            }
+
+            var plumeAnim = geyser.AddComponent<VolcanicSmokePlumeAnimator>();
+            plumeAnim.smokePuffs = puffs;
+            plumeAnim.smokeRenderers = puffRends;
+            plumeAnim.puffPhases = puffPhases;
+            plumeAnim.puffSpreadDir = puffDirs;
+            plumeAnim.emberSparks = sparks;
+            plumeAnim.emberRenderers = sparkRends;
+            plumeAnim.emberPhases = sparkPhases;
+            plumeAnim.mouthHaloRenderer = mgsr;
+            plumeAnim.riseHeight = 5.1f;
+            plumeAnim.cycleSpeed = 0.68f;
+
+            _windStreamVisuals[index] = null;
         }
 
         private void BuildVolcanicBasaltPlatform(string name, float x, float y, float width, float height, int seed)
@@ -3168,47 +3800,138 @@ namespace ShadowFight2D.Arena
             mgsr.sortingOrder = -15;
             SetSpriteWorldSize(magmaGlow, upFade, 92f, 13.0f);
 
-            Sprite volcano2D = ProceduralSprites.GetMajesticVolcano2D(384, 256);
+            Sprite panoramaVolcano = ProceduralSprites.GetVolcanicPanorama2D(768, 320);
 
-            float[] sideVolcanoX = { -17.5f, 17.5f };
-            for (int sv = 0; sv < 2; sv++)
+            GameObject upperVolcanoDecor = new GameObject("VolcanicUpperSkyDecor");
+            upperVolcanoDecor.transform.SetParent(_arenaRoot, false);
+            upperVolcanoDecor.transform.position = new Vector3(0f, 0f, 12.9f);
+
+            Sprite ashPuff = ProceduralSprites.GetSoftSmokePuff(128);
+            float[] ashX = { -14.2f, -9.6f, -5.6f, 5.2f, 8.6f, 13.8f, -11.8f, 6.8f, 11.8f };
+            float[] ashY = { 5.4f, 6.1f, 5.6f, 5.8f, 6.2f, 5.3f, 4.1f, 4.3f, 4.2f };
+            float[] ashW = { 8.2f, 7.2f, 6.4f, 7.6f, 8.4f, 8.0f, 6.2f, 6.8f, 6.2f };
+            float[] ashH = { 2.4f, 2.05f, 1.85f, 2.15f, 2.35f, 2.25f, 1.65f, 1.85f, 1.65f };
+            float[] cragX = { -12.6f, -9.2f, -6.2f, 5.2f, 12.4f };
+            float[] cragY = { 4.5f, 5.45f, 4.75f, 3.85f, 4.55f };
+            float[] cragW = { 2.4f, 1.65f, 1.45f, 1.45f, 2.35f };
+            float[] cragH = { 1.05f, 0.78f, 0.68f, 0.68f, 1.02f };
+
+            int totalSkyDecor = ashX.Length + cragX.Length;
+            Transform[] ashItems = new Transform[totalSkyDecor];
+            float[] aBaseX = new float[totalSkyDecor];
+            float[] aBaseY = new float[totalSkyDecor];
+            float[] aSpeed = new float[totalSkyDecor];
+            float[] aBob = new float[totalSkyDecor];
+            float[] aPhase = new float[totalSkyDecor];
+
+            for (int ac = 0; ac < ashX.Length; ac++)
             {
-                GameObject sideVolcano = new GameObject($"FlankingVolcanoCone_{sv}");
-                sideVolcano.transform.SetParent(_arenaRoot, false);
-                sideVolcano.transform.position = new Vector3(sideVolcanoX[sv], groundY + 5.2f, 14.0f);
-                var svsr = sideVolcano.AddComponent<SpriteRenderer>();
-                svsr.sprite = volcano2D;
-                svsr.color = new Color(0.62f, 0.42f, 0.40f, 0.90f);
-                svsr.sortingOrder = -14;
-                SetSpriteWorldSize(sideVolcano, volcano2D, 21f, 11.2f);
+                GameObject ashCloud = new GameObject($"VolcanicAshCloud_{ac}");
+                ashCloud.transform.SetParent(upperVolcanoDecor.transform, false);
+                ashCloud.transform.localPosition = new Vector3(ashX[ac], ashY[ac], 0f);
+                var acsr = ashCloud.AddComponent<SpriteRenderer>();
+                acsr.sprite = ashPuff;
+                acsr.color = (ac < 6)
+                    ? new Color(0.24f, 0.10f, 0.09f, 0.58f)
+                    : new Color(0.74f, 0.28f, 0.10f, 0.26f);
+                acsr.sortingOrder = -11;
+                SetSpriteWorldSize(ashCloud, ashPuff, ashW[ac], ashH[ac]);
+
+                ashItems[ac] = ashCloud.transform;
+                aBaseX[ac] = ashX[ac];
+                aBaseY[ac] = ashY[ac];
+                aSpeed[ac] = (ac % 2 == 0) ? 0.20f : -0.14f;
+                aBob[ac] = 0.16f;
+                aPhase[ac] = ac * 0.95f;
             }
 
-            GameObject mainVolcano = new GameObject("GrandCentralToweringVolcano2D");
+            Sprite emberHaloSpr = ProceduralSprites.GetGlowHalo(128);
+            for (int cr = 0; cr < cragX.Length; cr++)
+            {
+                GameObject crag = new GameObject($"FloatingObsidianCrag_{cr}");
+                crag.transform.SetParent(upperVolcanoDecor.transform, false);
+                crag.transform.localPosition = new Vector3(cragX[cr], cragY[cr], 0f);
+                crag.transform.localRotation = Quaternion.Euler(0f, 0f, (cr % 2 == 0) ? -9f : 11f);
+                var crsr = crag.AddComponent<SpriteRenderer>();
+                Sprite rockSpr = ProceduralSprites.GetOrganicRockBoulder(192, 64, cr + 9);
+                crsr.sprite = rockSpr;
+                crsr.color = new Color(0.22f, 0.09f, 0.08f, 0.94f);
+                crsr.sortingOrder = -10;
+                SetSpriteWorldSize(crag, rockSpr, cragW[cr], cragH[cr]);
+
+                GameObject cragGlow = new GameObject($"CragEmberHalo_{cr}");
+                cragGlow.transform.SetParent(crag.transform, false);
+                cragGlow.transform.localPosition = new Vector3(0f, -0.18f, 0f);
+                var cgsr = cragGlow.AddComponent<SpriteRenderer>();
+                cgsr.sprite = emberHaloSpr;
+                cgsr.color = new Color(1f, 0.42f, 0.08f, 0.36f);
+                cgsr.sortingOrder = -11;
+                SetSpriteWorldSize(cragGlow, emberHaloSpr, 1.65f, 1.15f);
+
+                int idx = ashX.Length + cr;
+                ashItems[idx] = crag.transform;
+                aBaseX[idx] = cragX[cr];
+                aBaseY[idx] = cragY[cr];
+                aSpeed[idx] = 0f;
+                aBob[idx] = 0.24f;
+                aPhase[idx] = cr * 1.45f;
+            }
+
+            GameObject volcanicBlazingSun = new GameObject("VolcanicBlazingSolarCore");
+            volcanicBlazingSun.transform.SetParent(_arenaRoot, false);
+            volcanicBlazingSun.transform.position = new Vector3(8.2f, 5.75f, 13.1f);
+            var vbsr = volcanicBlazingSun.AddComponent<SpriteRenderer>();
+            Sprite blazingSunSpr = ProceduralSprites.GetBlazingVolcanicSun(256);
+            vbsr.sprite = blazingSunSpr;
+            vbsr.color = Color.white;
+            vbsr.sortingOrder = -12;
+            SetSpriteWorldSize(volcanicBlazingSun, blazingSunSpr, 5.2f, 5.2f);
+            var sunSpin = volcanicBlazingSun.AddComponent<CosmicNebulaSpinner>();
+            sunSpin.rotSpeed = 5.5f;
+
+            GameObject solarFlareHalo = new GameObject("VolcanicBlazingSolarHalo");
+            solarFlareHalo.transform.SetParent(volcanicBlazingSun.transform, false);
+            var ehsr = solarFlareHalo.AddComponent<SpriteRenderer>();
+            ehsr.sprite = emberHaloSpr;
+            ehsr.color = new Color(1.00f, 0.48f, 0.08f, 0.46f);
+            ehsr.sortingOrder = -13;
+            SetSpriteWorldSize(solarFlareHalo, emberHaloSpr, 10.5f, 10.5f);
+
+            var ashDrift = upperVolcanoDecor.AddComponent<GentleCloudDrifter>();
+            ashDrift.items = ashItems;
+            ashDrift.baseX = aBaseX;
+            ashDrift.baseY = aBaseY;
+            ashDrift.driftSpeed = aSpeed;
+            ashDrift.bobAmp = aBob;
+            ashDrift.phases = aPhase;
+            ashDrift.wrapHalfWidth = 22f;
+
+            GameObject mainVolcano = new GameObject("SeamlessVolcanicPanorama2D");
             mainVolcano.transform.SetParent(_arenaRoot, false);
-            mainVolcano.transform.position = new Vector3(0f, groundY + 7.2f, 13.5f);
+            mainVolcano.transform.position = new Vector3(0f, groundY + 6.4f, 13.4f);
             var mvsr = mainVolcano.AddComponent<SpriteRenderer>();
-            mvsr.sprite = volcano2D;
+            mvsr.sprite = panoramaVolcano;
             mvsr.color = Color.white;
             mvsr.sortingOrder = -13;
-            SetSpriteWorldSize(mainVolcano, volcano2D, 32f, 15.8f);
+            SetSpriteWorldSize(mainVolcano, panoramaVolcano, 48.0f, 14.8f);
 
-            float summitY = groundY + 7.2f + 15.8f * 0.40f;
+            float summitY = groundY + 6.4f + 14.8f * 0.35f;
 
             GameObject craterGlow = new GameObject("CalderaEruptionFireGlow");
             craterGlow.transform.SetParent(_arenaRoot, false);
-            craterGlow.transform.position = new Vector3(0f, summitY + 0.35f, 13.2f);
+            craterGlow.transform.position = new Vector3(0f, summitY + 0.15f, 13.2f);
             var clsr = craterGlow.AddComponent<SpriteRenderer>();
             Sprite halo = ProceduralSprites.GetGlowHalo(128);
             clsr.sprite = halo;
-            clsr.color = new Color(1f, 0.50f, 0.08f, 0.82f);
+            clsr.color = new Color(1f, 0.45f, 0.10f, 0.42f);
             clsr.sortingOrder = -12;
-            SetSpriteWorldSize(craterGlow, halo, 11.5f, 6.2f);
+            SetSpriteWorldSize(craterGlow, halo, 6.2f, 3.1f);
 
             GameObject eruptionRoot = new GameObject("VolcanoSmokeAndDebrisSystem");
             eruptionRoot.transform.SetParent(_arenaRoot, false);
             eruptionRoot.transform.position = new Vector3(0f, 0f, 12.8f);
 
-            float[] jetX = { -1.35f, -0.68f, 0f, 0.68f, 1.35f };
+            float[] jetX = { -0.82f, -0.40f, 0f, 0.40f, 0.82f };
             Transform[] fountainTrans = new Transform[jetX.Length];
             SpriteRenderer[] fountainRends = new SpriteRenderer[jetX.Length];
             float[] fountainPhases = new float[jetX.Length];

@@ -122,20 +122,20 @@ namespace ShadowFight2D.Core
 
         public static readonly string[] SkinNames = new string[]
         {
-            "[CLASSIC] Cổ Điển",
-            "[ONI] Quỷ Oni",
-            "[TAIJI] Thái Cực",
-            "[CYBER] Cyber Giáp",
-            "[ASTRAL] Tinh Tú"
+            "Cổ Điển",
+            "Quỷ Oni",
+            "Thái Cực",
+            "Cyber Giáp",
+            "Tinh Tú"
         };
 
         public static readonly string[] ArenaShortNames = new string[]
         {
-            "[MAP 1] Cyber City",
-            "[MAP 2] Cổ Đền",
-            "[MAP 3] Thác Nước",
-            "[MAP 4] Núi Lửa",
-            "[MAP 5] Vũ Trụ"
+            "1. Cyber City",
+            "2. Đền Cổ",
+            "3. Thác Nước",
+            "4. Núi Lửa",
+            "5. Vũ Trụ"
         };
 
         public static readonly string[] ArenaTitles = new string[]
@@ -149,8 +149,8 @@ namespace ShadowFight2D.Core
 
         public static readonly string[] ArenaDescriptions = new string[]
         {
-            "Bục hợp kim Neon 4 tầng: 2 Ống phóng phản trọng lực tăng +28% Tốc độ & +38% Lực nhảy; Lõi Dữ Liệu đỉnh đài hồi +7.5 Mana/giây.",
-            "Cầu gỗ đấu củng dưới trăng máu: Vùng Huyết Nguyệt trung tâm tăng +25% Sát thương, +12% Tốc độ nhưng rút -2 HP/giây; Đài Thờ hồi +6.5 Mana/giây.",
+            "Bục hợp kim Neon 4 tầng: Đệm nhảy phản trọng lực rộng giữa sân (+48% Lực nhảy, +16% Tốc độ & bật nảy khi rơi); 2 Ống phóng hai rìa (+28% Tốc độ, +38% Lực nhảy); Lõi Dữ Liệu đỉnh đài hồi +7.5 Mana/giây.",
+            "Cầu gỗ đấu củng dưới trăng máu: Lồng Kết Giới Huyết Nguyệt trung tâm tăng +25% Sát thương, +12% Tốc độ, +8% Lực nhảy nhưng rút -2 HP/giây; Đài Thờ đỉnh sân hồi +6.5 Mana/giây.",
             "Tảng đá rêu phong bên thác nước: Đứng dưới dòng thác hồi +4 HP/giây, +5.5 Mana/giây & giảm 30% hồi chiêu Dash; 2 rìa thác tăng +22% Tốc độ.",
             "Bệ đá bazan nứt mạch nham thạch: Khu trung tâm tăng +12% Sát thương; 2 mạch phun nhiệt hai rìa đẩy bổng lên cao kèm +30% Tốc độ & +35% Lực nhảy.",
             "Thiên thạch pha lê trôi nổi bập bênh: Trọng lực nhẹ 0.65x kèm +15% Tốc độ & +18% Lực nhảy giúp không chiến; Lõi Tinh Tú hồi +8.5 Mana/giây."

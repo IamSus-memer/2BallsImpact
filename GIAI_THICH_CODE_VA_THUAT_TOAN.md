@@ -414,6 +414,64 @@ Khi giảng viên hỏi *"Nhóm mới học Nhập môn CNTT (mảng, hàm, vòn
 
 ---
 
+### Thuật toán 25: Tinh Chỉnh Bố Cục 3 Bản Đồ (Đền Cổ, Thác Nước, Núi Lửa), Sửa Lỗi `NaN` VFX, Chống Chồng Chéo HUD & Vẽ 5 Biểu Tượng Ngoại Trang (`ArenaBuilder.cs`, `ShadowVFXManager.cs`, `CustomGameIcons.cs`, `FightHUD.cs`)
+* **Kiến thức cơ bản sử dụng:** Hàm kẹp biên `Mathf.Clamp01` & `Mathf.Max`, hàm chia lấy dư `% 1f` tạo vòng lặp thời gian mượt, hàm lượng giác `Mathf.Sin`, vòng lặp `for` lồng nhau tô màu từng điểm ảnh `SetPixel(x, y, color)` trên lưới `20×20`, và tính toán hình chữ nhật `Rect(x, y, width, height)` không giao nhau.
+* **Tinh chỉnh bố cục không gian Map 2, Map 3, Map 4 (`ArenaBuilder.cs`):**
+  * **Map 2 (Đền Cổ):** Tăng kích thước chính điện `CentralGrandTempleHall` lên `11.4m × 11.4m` (`4` tầng mái) đặt giữa trung tâm và kéo 2 tháp phụ (`5.0m × 8.4m`) vào sát hơn tại `x = ±9.6m`, tạo cụm kiến trúc tam sơn cân đối; đồng thời nâng Mặt Trăng Máu lên `y = 6.2m` để ôm trọn đỉnh chính điện.
+  * **Map 3 (Thác Nước):** Gắn bộ dịch chuyển nhẹ `GentleCloudDrifter` cho 8 cụm mây sương trôi ở hai góc trên cùng đàn chim xa; bổ sung tia sáng khúc xạ dưới nước (`UnderwaterCausticRay`), gợn sóng nhiều tầng, sỏi cuội rêu dưới đáy và lá sen/hoa sen sát mép nước để phần dưới sàn sống động hơn.
+  * **Map 4 (Núi Lửa):** Bổ sung mây tro và 4 khối đá bazan lơ lửng phát sáng ở hai góc trên; tách 2 bệ nhảy trung tâm từng xếp chồng sát nhau thành 2 bệ đối xứng hai bên dòng dung nham (`x = ±4.6m, y = 1.45m`) dẫn lên bệ đỉnh duy nhất (`y = 3.35m`). Khôi phục 2 mạch phun ở góc thành cột khói cuộn kết hợp tàn lửa (`VolcanicSmokePlumeAnimator`), trong đó mọi đám khói luôn đảm bảo tâm `y >= Mathf.Max(0.24f, scale * 0.45f + 0.04f)` so với miệng lỗ (`groundY + 0.70m`) để tuyệt đối không đâm xuyên xuống chân bản đồ.
+* **Sửa lỗi `ShockwaveRing localScale = NaN` (`ShadowVFXManager.cs`):**
+  * Khi vòng lặp `while (elapsed < duration)` cộng `Time.deltaTime` ở khung hình cuối, tỷ số `t = elapsed / duration` có thể lớn hơn `1.0` một chút khiến `1f - t` bị âm; truyền số âm vào hàm lũy thừa số thực `Mathf.Pow(1f - t, 2.2f)` sẽ trả về `NaN` (Not a Number). Khắc phục triệt để bằng cách kẹp `t = Mathf.Clamp01(elapsed / Mathf.Max(0.01f, duration))`.
+* **Chống chồng chéo HUD trong trận, vẽ 5 biểu tượng Ngoại trang & làm gọn Menu Thiết lập (`FightHUD.cs`, `CustomGameIcons.cs`, `CombatEnums.cs`):**
+  * Trong `DrawInGameHUD()`, dời hộp `HIỆP THẮNG` (`DrawRoundWinOrbs`) của P1 ra mép trái (`p1X`) và P2 ra mép phải (`p2X + barWidth - badgeW`), tách hẳn khỏi vùng giữa chứa đồng hồ, nút `TẠM DỪNG`, `SỔ TAY [F1]` và thanh công cụ Luyện tập gọn hơn (`342 × 24px`).
+  * Viết hàm `CustomGameIcons.GetSkinBtnIcon(SkinType)` vẽ 5 ảnh `20×20` phân biệt rõ cho từng ngoại trang (`Classic` khăn ninja, `Oni` mặt nạ quỷ có sừng, `Taiji` vòng tròn Âm Dương, `Cyber` mũ giáp kính neon, `Celestial` vương miện hào quang).
+  * Chuẩn hóa 100% chuỗi tiếng Việt có dấu trên toàn bộ Menu Thiết lập và Sổ tay `[F1]`; bỏ các thẻ ngoặc vuông lặp thừa (`[SKIN]`, `[VU KHI]`, `[V]`, `[CLASSIC]`), dùng hàm `DrawSectionHeader` (vạch màu nhấn bên trái + đường kẻ mảnh) và `DrawSubInfoCard` (thẻ thông số nền tối viền mỏng) để giữ đủ mọi chỉ số mà giao diện thoáng mắt hơn.
+
+---
+
+### Thuật toán 26: Đổ Bóng Mượt Sườn Núi Lửa, Mở Rộng Mây Thung Lũng, 5 Icon Bản Đồ, Co Giãn Khung Chữ & Chặn Chuột Xuyên Modal (`ProceduralSprites.cs`, `ArenaBuilder.cs`, `CustomGameIcons.cs`, `FightHUD.cs`)
+* **Kiến thức cơ bản sử dụng:** Hàm chuyển mượt `Mathf.SmoothStep` thay cho lệnh rẽ nhánh cứng `if/bool`, tính chiều cao văn bản động `GUIStyle.CalcHeight`, thao tác sự kiện chuột `Event.current.mousePosition` & `Event.current.Use()`, và vẽ ảnh pixel `20×20` bằng vòng lặp `for`.
+* **Sửa đồ họa Núi Lửa & nâng cấp Mây Map 3 (`ProceduralSprites.cs` & `ArenaBuilder.cs`):**
+  * Trong `GetMajesticVolcano2D`: bỏ điều kiện cứng `bool litFace` (nguyên nhân tạo mảng đốm tối hình bầu dục), chuyển sang tính độ sáng liên tục `litFactor` bằng `Mathf.SmoothStep` kết hợp vân đá chảy dọc sườn núi; làm mượt vùng giao miệng núi lửa (`rimBlend`) để xóa khấc gãy ở đỉnh phải; gỡ bỏ giới hạn `ty > 0.22f` giúp dòng dung nham giữa `streamC` chảy trọn vẹn xuống tận chân núi (`ty = 0`).
+  * Làm nổi bật 2 cột khói buff Map 4 (`BuildThermalGeyserVent` & `VolcanicSmokePlumeAnimator`) bằng 10 tầng khói dày màu cam-vàng pha xám sáng (`alpha 0.84`), 8 tàn lửa sáng và quầng nhiệt miệng hố, vẫn kẹp đáy trên mặt sàn.
+  * Nâng cấp mây góc trên Map 3 thành 8 cụm mây thung lũng đa tầng kích thước lớn (`9.8m–13.8m`, ghép 3 lớp sáng – bóng) lấp đầy 2 góc trên tự nhiên.
+* **Chống cắt chữ HUD, vẽ 5 biểu tượng Bản đồ & chặn bấm xuyên Sổ tay (`FightHUD.cs` & `CustomGameIcons.cs`):**
+  * **Chống cắt tên Player & Combo > 9 đòn:** Đẩy `topY = 26f` để nhãn tên `P1`/`P2` có đủ chiều cao `21px` cho dấu tiếng Việt; tắt `wordWrap = false`, mở rộng khung combo lên `280 × 36px` đặt dưới thanh Buff Map kèm bóng đổ nhẹ nên `13 HITS COMBO!` trở lên hiển thị trọn vẹn một dòng.
+  * **5 Icon Bản đồ (`GetArenaBtnIcon`) & Co giãn khung mô tả (`DrawSubInfoCard`):** Tự vẽ 5 biểu tượng khối `20×20` đại diện cho Đô Thị Cyber, Đền Cổ, Thác Nước, Núi Lửa và Vũ Trụ; dùng `dStyle.CalcHeight(...)` để khung mô tả tự mở rộng theo số dòng thực tế, không còn bị cắt dòng cuối.
+  * **Ưu tiên chuột cho Sổ tay `[F1]` (`OnGUI`):** Khi `showGuidebook == true`, chương trình lưu tọa độ chuột hiện tại rồi tạm gán `GUI.enabled = false` và đặt `Event.current.mousePosition = (-99999, -99999)` trong lúc vẽ menu nền phía sau, sau đó khôi phục lại tọa độ chuột thật và vẽ lớp màn mờ + `DrawGuidebookModal()` ở trên cùng kèm `Event.current.Use()`. Nhờ vậy mọi thao tác nhấn nút hay cuộn chuột chỉ tác động duy nhất lên Sổ tay phía trước.
+
+---
+
+### Thuật toán 27: Cân Đối Tầng Núi Lửa Map 4, Đệm Nhảy Phản Trọng Lực Trung Tâm Map 1 & Lồng Kết Giới Huyết Nguyệt Map 2 (`ArenaBuilder.cs`, `FighterController.cs`, `CombatEnums.cs`)
+* **Kiến thức cơ bản sử dụng:** Phân lớp chiều sâu bằng số thứ tự `sortingOrder`, mảng tọa độ bất đối xứng, kiểm tra vùng hình chữ nhật `Mathf.Abs(x) <= halfWidth` kết hợp kiểm tra vận tốc rơi `linearVelocity.y < -5.5f`, và điều chỉnh độ sáng mượt bằng `Mathf.MoveTowards`.
+* **Cân đối 3 ngọn núi lửa Map 4 (`BuildVolcanicCanyonBackground`):**
+  * Thu nhỏ ngọn núi lửa chính (`GrandCentralToweringVolcano2D`) từ `32m × 15.8m` xuống **`18.5m × 13.4m`** (`sortingOrder = -13`) và căn lại quầng sáng, tia dung nham đúng đỉnh `summitY` mới.
+  * Đưa 2 ngọn núi phụ lên lớp **`sortingOrder = -12`** đè nhẹ phía trước sườn dưới núi chính, trong đó núi bên trái giữ kích thước lớn hơn (`14.5m × 9.2m` tại `x = -10.8m`) còn núi bên phải thu nhỏ hơn (`10.6m × 6.6m` tại `x = +11.6m`) để tạo chiều sâu và sự tự nhiên.
+* **Đệm nhảy chiến thuật rộng ~3.5× giữa Map 1 (`BuildCenterSuperJumpPad` & `ApplyBouncePad`):**
+  * Lắp thêm `CenterCyberJumpPad` rộng `9.8m` (`3.5×` cột nhảy thường `2.8m`) ngay giữa mặt sàn `(0, groundY + 0.72f)` kèm hiệu ứng 5 dải sóng năng lượng trôi lên (`CenterJumpPadPulse`).
+  * Khi đứng trên đệm (`|x| <= 4.9f, y <= -2.1f`), nhân vật được tăng `+48%` lực nhảy & `+16%` tốc độ; khi rơi nhanh chạm đệm (`linearVelocity.y < -5.5f`), hàm `ApplyBouncePad(12.2f)` đẩy nảy nhân vật bật lên và hồi 1 lần nhảy giữa không trung.
+* **Lồng Kết Giới Huyết Nguyệt Map 2 (`BuildBloodMoonCageZone` & `BloodMoonCageAnimator`):**
+  * Dựng 2 vách ngăn mờ không chặn va chạm tại đúng 2 ranh giới `x = -5.0f` và `x = +5.0f` cao `10.6m`, gắn 6 ấn phù Thái Cực xoay chậm theo 3 tầng độ cao, thanh vòm kết nối phía trên và phủ màn hào quang đỏ son–vàng bán trong suốt bên trong vùng `[-5m, +5m]`.
+  * Script `BloodMoonCageAnimator` tự động tăng độ sáng rực của cả lồng kết giới mỗi khi có đấu thủ bước vào nhận buff (`+25% DMG, -2 HP/s`), giúp quan sát vùng chiến đấu cực kỳ trực quan.
+
+---
+
+### Thuật toán 28: Dải Sáng Vùng Buff Mờ Dần Lên Trời Map 2, Toàn Cảnh Dãy Núi Lửa Liền Khối 48m & Cột Khói Phễu Loe Rộng Map 4 (`ProceduralSprites.cs`, `ArenaBuilder.cs`)
+* **Kiến thức cơ bản sử dụng:** Đường cong phân thức dạng $h(d) = \frac{H}{1 + k \cdot d^p}$ tạo dáng sườn núi cong võng tự nhiên không cắt cạnh, phép lấy cực đại `Mathf.Max` nối mượt nhiều đỉnh núi vào 1 bức ảnh duy nhất, và phép nội suy `Mathf.Lerp` kết hợp lệch ngang theo lũy thừa `Mathf.Pow(prog, 1.15f)` tạo cột khói hình phễu loe rộng.
+* **Tinh gọn vùng Huyết Nguyệt & sửa đầu mái cong Đền Cổ Map 2 (`BuildBloodMoonCageZone` & `GetCurvedTempleRoof`):**
+  * Gỡ bỏ toàn bộ thanh chắn trên, biểu tượng, thanh viền 2 bên và viền vàng mặt sàn; giữ lại vùng sáng `GetUpwardFadeGradient` (`10m × 18.5m`) pha sắc đỏ hồng nhạt hơn (`(0.95, 0.34, 0.28)`) và giảm độ đục lớp chân sàn (`alpha ≈ 0.12–0.15`) để vừa dễ nhận biết vùng buff vừa không che đục nền kiến trúc Đền Cổ.
+  * Sửa hàm vẽ mái chùa `GetCurvedTempleRoof` bằng công thức độ dày thuôn dần về `0` tại hai đầu mái (`thickness = 0.74f * Pow(1 - dxNorm, 0.88f)`) kết hợp độ cong vểnh `eaveFlip`, giúp hai đầu mái đao vuốt nhọn cong vút tự nhiên, chấm dứt tình trạng bị cắt cụt thẳng đứng ở hai bên; đồng thời nâng nhẹ 2 bệ giữa (`y = 1.25m`), bệ đỉnh (`y = 3.55m`) và ấn Thái Cực (`y = 4.65m`) để thoát khỏi các tầng mái cong, cân đối hài hòa với chính điện.
+* **Thác Nước Đêm Trăng Map 3 (`GetSilverNightMoon` & mây tầng cao):**
+  * Vẽ riêng Mặt Trăng Bạc đêm (`GetSilverNightMoon`) đặt tại góc trên bên trái (`x = -11.4m, y = 8.4m`) kèm bầu trời đêm xanh thẫm, 26 ngôi sao nhỏ và bổ sung thêm 4 cụm mây tầng cao bên góc trên phải (`y = 7.3m–9.8m`) để khi nhân vật nhảy cao vẫn thấy bầu trời đầy đặn, giàu chiều sâu.
+* **Toàn cảnh dãy núi lửa 2D liền khối & Mặt Trời Rực Cháy Map 4 (`GetVolcanicPanorama2D`, `GetBlazingVolcanicSun`):**
+  * Vẽ toàn bộ núi lửa chính ở giữa và 2 dãy núi phụ bất đối xứng hai bên trên cùng 1 ảnh trải dài `48m`, loại bỏ 100% đường cắt cạnh.
+  * Tự vẽ riêng **Mặt Trời Rực Cháy (`GetBlazingVolcanicSun`)** bằng tâm trắng–vàng chói chuyển sang vòng plasma cam rực và vành nhật hoa bốc lửa xoay chậm (`CosmicNebulaSpinner`) đặt nổi bật tại góc trên bên phải (`x = 8.2m, y = 5.75m`).
+* **Cột khói buff dạng phễu loe rộng (`BuildThermalGeyserVent` & `VolcanicSmokePlumeAnimator`):**
+  * Bỏ cột sáng dọc `GeyserUpdraftCoreGlow` và giảm nhẹ ánh cam miệng hố xuống `alpha ≈ 0.16`.
+  * Dùng 14 đám khói chia 2 lớp sáng–tối (tương phản cao trên nền hẻm núi tối, `alpha` tới `0.88`): gom gọn tại miệng đá (`scaleX = 0.66`), càng bay lên cao càng mở rộng bề ngang (`scaleX → 3.45`) và tản ra hai bên thành hình phễu chữ V ngược, vẫn giữ kẹp đáy `minY >= scaleY * 0.45f + 0.05f` để không xuyên xuống sàn.
+
+---
+
 ## PHẦN 3: BỘ CÂU HỎI PHẢN BIỆN THƯỜNG GẶP TỪ GIẢNG VIÊN & GỢI Ý TRẢ LỜI
 
 1. **Câu hỏi 1: *"Tại sao dự án game của nhóm không cần dùng file ảnh PNG hay file nhạc MP3 bên ngoài mà vào game vẫn có đầy đủ 5 bộ Skin, 4 vũ khí, cổng Torii và âm thanh?"***
@@ -456,3 +514,14 @@ Khi giảng viên hỏi *"Nhóm mới học Nhập môn CNTT (mảng, hàm, vòn
 
 12. **Câu hỏi 12: *"Khi vẽ nhiều hình ảnh có kích thước pixel khác nhau bằng code (`32px`, `128px`, `256px`), làm sao nhóm căn chuẩn tỷ lệ để thân Đền Cổ không bị lệch với mái ngói và nền trời tràn viền 4 phía không bị hở khung đen?"***
     * **Trả lời:** Vì Unity quy ước `100 pixel = 1 mét`, nhóm viết hàm dùng chung `SetSpriteWorldSize(obj, sprite, worldW, worldH)` chia kích thước mét mong muốn cho kích thước gốc `(sprite.rect.width / 100f)` để gán chính xác `localScale`. Nhờ vậy phần thân đền, cột gỗ, ban công, mái ngói và mặt sàn luôn khớp khít theo mét thực tế. Để tạo hiệu ứng tràn viền 4 phía, nhóm tạo tấm bầu trời 3 màu đặc hoàn toàn (`alpha = 1`) rộng `92m × 52m`, dùng gradient mờ dần lên trên (`GetUpwardFadeGradient`) để xóa vạch cắt ngang, kéo lớp chân sàn sâu `16m` xuống đáy và bỏ các khối tường chắn đặc hai bên.
+
+13. **Câu hỏi 13: *"Tại sao cột khói núi lửa không đâm xuyên xuống chân map và tại sao hàm `Mathf.Pow(1f - t, 2.2f)` từng gây ra lỗi `NaN`?"***
+    * **Trả lời:**
+      * **Với cột khói núi lửa (`VolcanicSmokePlumeAnimator`):** Mỗi đám khói được đặt bên trong đối tượng gốc tại mặt đất (`groundY + 0.70m`) và luôn bắt đầu ở độ cao nhỏ nhất `minY = Mathf.Max(0.24f, scale * 0.45f + 0.04f)` (tâm khói luôn cao hơn bán kính của chính nó cộng thêm lề an toàn), nên mép dưới của đám khói không bao giờ vượt xuống dưới mặt sàn khi phóng to và bay lên.
+      * **Với lỗi `NaN` ở vòng sóng xung kích (`AnimateRingLayer`):** Trong toán học số thực, lũy thừa bậc thập phân của một số âm (như `(-0.01)^2.2`) không xác định nên máy tính trả về `NaN`. Khi thời gian trôi vượt nhẹ `duration` ở khung hình cuối, `1f - elapsed / duration` trở thành số âm. Chỉ cần bọc bằng `Mathf.Clamp01(elapsed / Mathf.Max(0.01f, duration))` để đảm bảo `t` luôn nằm trong đoạn `[0, 1]` là lỗi biến mất hoàn toàn.
+
+14. **Câu hỏi 14: *"Trong Unity IMGUI (`OnGUI`), tại sao bật cửa sổ Sổ tay ở phía trên nhưng bấm chuột lại bị dính vào menu phía sau, và nhóm đã xử lý thế nào?"***
+    * **Trả lời:** Trong `OnGUI()`, thứ tự vẽ từ trên xuống dưới quyết định ai nhận sự kiện chuột trước: menu nền vẽ trước nên sẽ "ăn" luôn sự kiện `MouseDown` và `ScrollWheel` trước khi hàm vẽ Sổ tay kịp chạy. Để giữ menu nền vẫn hiển thị đẹp phía sau mà không bấm xuyên qua được (đồng thời không gây lỗi lệch khung `GUILayout`), khi `showGuidebook == true` nhóm lưu lại biến `Event.current.mousePosition`, tạm dời tọa độ chuột ra `(-99999, -99999)` và tắt `GUI.enabled = false` lúc vẽ menu nền, sau đó khôi phục lại tọa độ chuột thật rồi mới vẽ Sổ tay phía trên cùng. Nhờ vậy 100% thao tác click và cuộn chuột đều chỉ ưu tiên cho Sổ tay.
+
+15. **Câu hỏi 15: *"Làm sao Đệm nhảy trung tâm Map 1 giúp người chơi nhảy cao và nảy lên khi rơi mà không làm nhân vật bị nảy liên tục khi đang đứng giao chiến bình thường?"***
+    * **Trả lời:** Nhóm tách rõ hai điều kiện bằng câu lệnh `if`: khi đứng bình thường trong vùng đệm (`|x| <= 4.9m`), nhân vật chỉ được cộng hệ số lực nhảy `jumpMultiplier = 1.48f` (nên vẫn di chuyển và đánh mặt đất bình thường, chỉ khi bấm Nhảy mới phóng cao vượt trội). Còn cơ chế bật nảy tự động `ApplyBouncePad(12.2f)` chỉ kích hoạt khi vận tốc dọc đang rơi xuống đủ mạnh (`_rb.linearVelocity.y < -5.5f`), nhờ vậy đi bộ qua đệm không bị nảy ngoài ý muốn nhưng rơi từ trên bệ cao xuống sẽ bật nảy lại rất mượt.

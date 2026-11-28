@@ -272,11 +272,12 @@ namespace ShadowFight2D.VFX
         private IEnumerator AnimateRingLayer(GameObject ring, SpriteRenderer sr, float maxRadius, float duration)
         {
             float elapsed = 0f;
+            float safeDuration = Mathf.Max(0.01f, duration);
             Color init = sr.color;
-            while (elapsed < duration)
+            while (elapsed < safeDuration)
             {
                 elapsed += Time.deltaTime;
-                float t = elapsed / duration;
+                float t = Mathf.Clamp01(elapsed / safeDuration);
                 float scale = Mathf.Lerp(0.1f, maxRadius * 2f, 1f - Mathf.Pow(1f - t, 2.2f));
                 ring.transform.localScale = new Vector3(scale, scale * 0.65f, 1f);
                 sr.color = new Color(init.r, init.g, init.b, init.a * Mathf.Pow(1f - t, 1.4f));

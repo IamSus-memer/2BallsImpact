@@ -2315,5 +2315,24 @@ namespace ShadowFight2D.Fighters
                 }
             }
         }
+
+        public void ApplyBouncePad(float bounceVelocity)
+        {
+            if (_rb != null && state != FighterState.HitStun && state != FighterState.Dead && !_isDashing)
+            {
+                if (_rb.linearVelocity.y < -5.5f)
+                {
+                    _rb.linearVelocity = new Vector2(_rb.linearVelocity.x, bounceVelocity);
+                    _jumpsRemaining = Mathf.Max(_jumpsRemaining, 1);
+                    isGrounded = false;
+                    _squashStretch = new Vector2(0.80f, 1.28f);
+                    ProceduralAudio.Play(SoundType.SwingLight, 0.55f, 1.55f);
+                    if (ShadowVFXManager.Instance != null)
+                    {
+                        ShadowVFXManager.Instance.SpawnShockwave(transform.position + Vector3.down * 0.45f, new Color(0.18f, 0.96f, 1f), 2.3f, 0.22f);
+                    }
+                }
+            }
+        }
     }
 }

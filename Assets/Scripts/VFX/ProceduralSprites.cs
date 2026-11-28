@@ -884,20 +884,33 @@ namespace ShadowFight2D.VFX
                 {
                     float tx = (float)x / (width - 1);
                     float dx = Mathf.Abs(tx - 0.5f) * 2f;
-
-                    float eaveFlip = Mathf.Pow(Mathf.Max(0f, dx - 0.55f) / 0.45f, 2.2f) * 0.42f;
-                    float botY = 0.14f + eaveFlip;
-                    float slopeDrop = Mathf.Pow(dx, 1.35f) * 0.58f;
-                    float topY = 0.86f - slopeDrop + eaveFlip * 1.18f;
-
-                    if (dx > 0.96f || ty < botY || ty > topY)
+                    if (dx >= 0.98f)
                     {
                         colors[y * width + x] = Color.clear;
                         continue;
                     }
 
-                    float span = Mathf.Max(0.02f, topY - botY);
-                    float localV = (ty - botY) / span;
+                    float dxNorm = Mathf.Clamp01(dx / 0.98f);
+                    float eaveFlip = Mathf.Pow(Mathf.Max(0f, dxNorm - 0.52f) / 0.48f, 2.15f) * 0.52f;
+                    float botY = 0.12f + eaveFlip;
+                    float thickness = 0.74f * Mathf.Pow(Mathf.Clamp01(1f - dxNorm), 0.88f);
+                    float topY = botY + thickness;
+
+                    if (ty < botY - 0.02f || ty > topY + 0.02f || thickness < 0.008f)
+                    {
+                        colors[y * width + x] = Color.clear;
+                        continue;
+                    }
+
+                    float edgeA = Mathf.Clamp01(Mathf.Min(ty - botY, topY - ty) * 42f + 0.5f);
+                    if (edgeA <= 0.01f)
+                    {
+                        colors[y * width + x] = Color.clear;
+                        continue;
+                    }
+
+                    float span = Mathf.Max(0.01f, topY - botY);
+                    float localV = Mathf.Clamp01((ty - botY) / span);
                     float tileRib = Mathf.Sin(dx * 42f * Mathf.PI) * 0.08f;
 
                     Color tileDark = new Color(0.14f, 0.05f, 0.06f);
@@ -905,11 +918,13 @@ namespace ShadowFight2D.VFX
                     Color goldTrim = new Color(0.95f, 0.72f, 0.22f);
 
                     Color c = Color.Lerp(tileDark, tileMid, Mathf.Clamp01(localV + tileRib));
-                    if (localV < 0.16f || localV > 0.86f)
+                    if (localV < 0.16f || localV > 0.84f)
                     {
                         c = Color.Lerp(c, goldTrim, 0.78f);
                     }
-                    colors[y * width + x] = new Color(c.r, c.g, c.b, 1f);
+                    float tipGold = Mathf.SmoothStep(0.82f, 0.98f, dxNorm);
+                    c = Color.Lerp(c, goldTrim, tipGold * 0.65f);
+                    colors[y * width + x] = new Color(c.r, c.g, c.b, edgeA);
                 }
             }
 
@@ -1944,6 +1959,344 @@ namespace ShadowFight2D.VFX
             tex.Apply();
 
             Sprite sprite = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
+            _cache[key] = sprite;
+            return sprite;
+        }
+
+        public static Sprite GetVolcanicPanorama2D(int width = 768, int height = 320)
+        {
+            string key = $"volcanic_panorama_2d_{width}_{height}";
+            if (_cache.TryGetValue(key, out var cached) && cached != null)
+                return cached;
+
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color mainShadow = new Color(0.11f, 0.042f, 0.052f);
+            Color mainMid = new Color(0.24f, 0.085f, 0.082f);
+            Color mainLit = new Color(0.42f, 0.14f, 0.095f);
+
+            Color fgDark = new Color(0.075f, 0.028f, 0.038f);
+            Color fgMid = new Color(0.16f, 0.058f, 0.060f);
+            Color fgRim = new Color(0.46f, 0.16f, 0.09f);
+
+            Color lavaRed = new Color(0.96f, 0.24f, 0.04f);
+            Color lavaGold = new Color(1.00f, 0.86f, 0.28f);
+
+            Color[] colors = new Color[width * height];
+            for (int y = 0; y < height; y++)
+            {
+                float ty = (float)y / (height - 1);
+                for (int x = 0; x < width; x++)
+                {
+                    float tx = (float)x / (width - 1);
+                    float wx = (tx - 0.5f) * 48f;
+
+                    float jag1 = (Mathf.PerlinNoise(tx * 22f + 1.3f, 0.9f) - 0.5f) * 0.028f;
+                    float jag2 = (Mathf.PerlinNoise(tx * 52f + 4.7f, 2.2f) - 0.5f) * 0.012f;
+
+                    float dMain = Mathf.Abs(wx) / 7.8f;
+                    float mainH = 0.87f / (1f + Mathf.Pow(dMain, 1.72f) * 0.92f);
+                    float craterBlend = 1f - Mathf.SmoothStep(1.6f, 2.8f, Mathf.Abs(wx));
+                    if (Mathf.Abs(wx) < 2.8f)
+                    {
+                        float cn = Mathf.Clamp01(Mathf.Abs(wx) / 2.25f);
+                        float dip = (1f - cn * cn) * 0.055f;
+                        mainH -= dip * craterBlend;
+                    }
+                    float mainProfile = mainH + (jag1 * (1f - craterBlend * 0.8f) + jag2 * 0.6f);
+
+                    float dLeft1 = Mathf.Abs(wx + 12.8f) / 5.4f;
+                    float leftPeak1 = 0.63f / (1f + Mathf.Pow(dLeft1, 1.85f) * 1.15f);
+                    float dLeft2 = Mathf.Abs(wx + 19.8f) / 6.2f;
+                    float leftPeak2 = 0.48f / (1f + Mathf.Pow(dLeft2, 1.80f) * 1.05f);
+
+                    float dRight1 = Mathf.Abs(wx - 13.6f) / 4.4f;
+                    float rightPeak1 = 0.50f / (1f + Mathf.Pow(dRight1, 1.90f) * 1.20f);
+                    float dRight2 = Mathf.Abs(wx - 20.4f) / 5.6f;
+                    float rightPeak2 = 0.39f / (1f + Mathf.Pow(dRight2, 1.80f) * 1.10f);
+
+                    float sideBase = Mathf.Max(Mathf.Max(leftPeak1, leftPeak2), Mathf.Max(rightPeak1, rightPeak2));
+                    float sideJag = (Mathf.PerlinNoise(tx * 28f + 7.1f, 3.4f) - 0.5f) * 0.032f + jag2 * 0.8f;
+                    float sideProfile = sideBase + sideJag;
+
+                    if (ty > mainProfile && ty > sideProfile)
+                    {
+                        colors[y * width + x] = Color.clear;
+                        continue;
+                    }
+
+                    bool inSideFg = (ty <= sideProfile) && (sideProfile > mainProfile || sideProfile > 0.22f) && (Mathf.Abs(wx) > 6.4f || sideProfile > mainProfile);
+
+                    if (inSideFg)
+                    {
+                        float edgeA = Mathf.Clamp01((sideProfile - ty) * 48f);
+                        float topDist = sideProfile - ty;
+                        float localCenter = wx < 0f ? -12.8f : 13.6f;
+                        float sideLight = Mathf.SmoothStep(5.5f, -5.5f, (wx - localCenter) * (wx < 0f ? -1f : 1f));
+                        float rockTex = Mathf.PerlinNoise(tx * 34f + 2.5f, ty * 14f + 1.1f);
+                        float ridgeShade = Mathf.Clamp01(sideLight * 0.65f + (rockTex - 0.5f) * 0.25f + ty * 0.22f);
+
+                        Color col = Color.Lerp(fgDark, fgMid, ridgeShade);
+                        if (topDist < 0.035f)
+                        {
+                            float rim = Mathf.Pow(1f - topDist / 0.035f, 1.5f);
+                            float faceCenter = Mathf.Clamp01(1f - Mathf.Abs(wx) / 22f);
+                            col = Color.Lerp(col, fgRim, rim * (0.45f + 0.45f * faceCenter));
+                        }
+
+                        if (wx < -8.0f && wx > -17.5f && ty < leftPeak1 - 0.03f)
+                        {
+                            float lFall = Mathf.Clamp01((leftPeak1 - ty) / Mathf.Max(0.1f, leftPeak1));
+                            float lVein = -12.8f + Mathf.Pow(lFall, 1.15f) * 1.4f + Mathf.Sin(ty * 24f) * 0.22f;
+                            float dl = Mathf.Abs(wx - lVein);
+                            float vw = 0.09f + lFall * 0.05f;
+                            if (dl < vw * 2.2f)
+                            {
+                                float nd = dl / vw;
+                                if (nd < 1f) col = Color.Lerp(col, Color.Lerp(lavaRed, lavaGold, 1f - nd), 0.72f);
+                                else col = Color.Lerp(col, lavaRed, Mathf.Pow(1f - (nd - 1f) / 1.2f, 1.6f) * 0.25f);
+                            }
+                        }
+
+                        float baseShade = Mathf.SmoothStep(0.02f, 0.16f, ty);
+                        col *= Mathf.Lerp(0.65f, 1f, baseShade);
+                        colors[y * width + x] = new Color(col.r, col.g, col.b, edgeA);
+                    }
+                    else
+                    {
+                        float edgeA = Mathf.Clamp01((mainProfile - ty) * 48f);
+                        float topDist = mainProfile - ty;
+
+                        float ridgeWave = Mathf.Sin(ty * 4.2f) * 0.75f;
+                        float sideLight = Mathf.SmoothStep(5.8f, -5.8f, wx + ridgeWave);
+                        float radialX = wx / Mathf.Max(3.2f, 14.5f - ty * 11.5f);
+                        float striation = Mathf.PerlinNoise(radialX * 4.8f + 2.4f, ty * 2.8f + 1.3f);
+                        float grain = Mathf.PerlinNoise(tx * 42f + 1.1f, ty * 18f + 3.2f);
+                        float lit = Mathf.Clamp01(sideLight * 0.68f + (striation - 0.5f) * 0.30f + (grain - 0.5f) * 0.12f + ty * 0.18f);
+
+                        Color col = (lit < 0.5f)
+                            ? Color.Lerp(mainShadow, mainMid, lit * 2f)
+                            : Color.Lerp(mainMid, mainLit, (lit - 0.5f) * 2f);
+
+                        if (Mathf.Abs(wx) < 3.4f && topDist < 0.095f)
+                        {
+                            float rim = Mathf.Pow(1f - topDist / 0.095f, 1.45f);
+                            float rad = 1f - Mathf.Clamp01(Mathf.Abs(wx) / 3.4f);
+                            float gMix = Mathf.Clamp01(rim * (0.58f + 0.45f * rad));
+                            col = Color.Lerp(col, Color.Lerp(lavaRed, lavaGold, gMix * 0.85f), gMix * 0.88f);
+                        }
+
+                        float fallP = Mathf.Clamp01((0.83f - ty) / 0.83f);
+                        float sL = -0.95f - Mathf.Pow(fallP, 1.22f) * 4.15f + Mathf.Sin(ty * 17f + 0.6f) * 0.32f;
+                        float sR = 0.95f + Mathf.Pow(fallP, 1.22f) * 4.25f + Mathf.Sin(ty * 19f + 2.3f) * 0.30f;
+                        float sC = 0.08f + Mathf.Sin(ty * 13f + 0.3f) * 0.42f + Mathf.Sin(ty * 25f) * 0.14f;
+
+                        float dMin = Mathf.Min(Mathf.Abs(wx - sL), Mathf.Min(Mathf.Abs(wx - sR), Mathf.Abs(wx - sC)));
+                        float veinW = 0.13f + fallP * 0.08f;
+                        if (dMin < veinW * 2.5f && ty < 0.83f)
+                        {
+                            float nd = dMin / veinW;
+                            if (nd < 1f)
+                            {
+                                Color lCol = Color.Lerp(lavaRed, lavaGold, (1f - nd) * 0.92f);
+                                col = Color.Lerp(col, lCol, 0.90f);
+                            }
+                            else
+                            {
+                                float halo = Mathf.Pow(1f - (nd - 1f) / 1.5f, 1.65f);
+                                col = Color.Lerp(col, lavaRed, halo * 0.38f);
+                            }
+                        }
+
+                        float baseShade = Mathf.SmoothStep(0.02f, 0.16f, ty);
+                        col *= Mathf.Lerp(0.68f, 1f, baseShade);
+                        colors[y * width + x] = new Color(col.r, col.g, col.b, edgeA);
+                    }
+                }
+            }
+
+            tex.SetPixels(colors);
+            tex.Apply();
+
+            Sprite sprite = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
+            _cache[key] = sprite;
+            return sprite;
+        }
+
+        public static Sprite GetSoftZoneField(int width = 64, int height = 128)
+        {
+            string key = $"soft_zone_field_{width}_{height}";
+            if (_cache.TryGetValue(key, out var cached) && cached != null)
+                return cached;
+
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] colors = new Color[width * height];
+            for (int y = 0; y < height; y++)
+            {
+                float ty = (float)y / (height - 1);
+                float vFade = Mathf.Pow(1f - ty, 1.45f);
+                for (int x = 0; x < width; x++)
+                {
+                    float tx = (float)x / (width - 1);
+                    float edgeDist = Mathf.Min(tx, 1f - tx);
+                    float hFade = Mathf.SmoothStep(0f, 0.08f, edgeDist);
+                    colors[y * width + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(vFade * hFade));
+                }
+            }
+
+            tex.SetPixels(colors);
+            tex.Apply();
+
+            Sprite sprite = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
+            _cache[key] = sprite;
+            return sprite;
+        }
+
+        public static Sprite GetSilverNightMoon(int size = 256)
+        {
+            string key = $"silver_night_moon_{size}";
+            if (_cache.TryGetValue(key, out var cached) && cached != null)
+                return cached;
+
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Vector2 center = new Vector2(size * 0.5f, size * 0.5f);
+            float radius = size * 0.42f;
+            Color brightPearl = new Color(0.95f, 0.99f, 1.00f);
+            Color softCyan = new Color(0.76f, 0.91f, 0.96f);
+            Color lunarSea = new Color(0.46f, 0.64f, 0.74f);
+
+            Color[] colors = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    Vector2 p = new Vector2(x + 0.5f, y + 0.5f) - center;
+                    float dist = p.magnitude;
+                    float rNorm = dist / radius;
+                    if (rNorm > 1.18f)
+                    {
+                        colors[y * size + x] = Color.clear;
+                        continue;
+                    }
+
+                    if (rNorm > 1.0f)
+                    {
+                        float haloA = Mathf.Pow(1f - (rNorm - 1f) / 0.18f, 2.0f) * 0.52f;
+                        colors[y * size + x] = new Color(0.72f, 0.95f, 1.00f, haloA);
+                        continue;
+                    }
+
+                    float z = Mathf.Sqrt(Mathf.Clamp01(1f - rNorm * rNorm));
+                    float n1 = Mathf.PerlinNoise(x * 0.032f + 2.1f, y * 0.032f + 4.7f);
+                    float n2 = Mathf.PerlinNoise(x * 0.085f + 6.4f, y * 0.085f + 1.9f);
+                    float maria = Mathf.SmoothStep(0.38f, 0.68f, n1 * 0.72f + n2 * 0.28f);
+
+                    Color col = Color.Lerp(lunarSea, softCyan, maria);
+                    float lightSide = Mathf.Clamp01(0.55f + (-p.x / radius) * 0.28f + (p.y / radius) * 0.22f);
+                    col = Color.Lerp(col, brightPearl, Mathf.Clamp01(z * 0.55f * lightSide + 0.22f));
+
+                    float edgeSoft = Mathf.Clamp01((1f - rNorm) * 28f);
+                    colors[y * size + x] = new Color(col.r, col.g, col.b, edgeSoft);
+                }
+            }
+
+            tex.SetPixels(colors);
+            tex.Apply();
+
+            Sprite sprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+            _cache[key] = sprite;
+            return sprite;
+        }
+
+        public static Sprite GetBlazingVolcanicSun(int size = 256)
+        {
+            string key = $"blazing_volcanic_sun_{size}";
+            if (_cache.TryGetValue(key, out var cached) && cached != null)
+                return cached;
+
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Vector2 center = new Vector2(size * 0.5f, size * 0.5f);
+            float coreR = size * 0.30f;
+
+            Color whiteHot = new Color(1.00f, 0.99f, 0.86f);
+            Color solarGold = new Color(1.00f, 0.78f, 0.18f);
+            Color blazingOrange = new Color(1.00f, 0.36f, 0.05f);
+            Color deepCrimson = new Color(0.82f, 0.10f, 0.02f);
+
+            Color[] colors = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    Vector2 p = new Vector2(x + 0.5f, y + 0.5f) - center;
+                    float dist = p.magnitude;
+                    float rn = dist / coreR;
+                    if (rn > 1.65f)
+                    {
+                        colors[y * size + x] = Color.clear;
+                        continue;
+                    }
+
+                    float ang = Mathf.Atan2(p.y, p.x);
+                    float flareNoise1 = Mathf.PerlinNoise(Mathf.Cos(ang) * 3.2f + 5.1f, Mathf.Sin(ang) * 3.2f + 2.4f);
+                    float flareNoise2 = Mathf.PerlinNoise(Mathf.Cos(ang) * 7.5f + 1.8f, Mathf.Sin(ang) * 7.5f + 6.3f);
+                    float rayWave = 0.5f + 0.5f * Mathf.Sin(ang * 11f + flareNoise1 * 4.5f);
+                    float flameReach = 1.02f + (flareNoise1 * 0.32f + flareNoise2 * 0.18f + rayWave * 0.12f);
+
+                    if (rn <= 1.0f)
+                    {
+                        float gran1 = Mathf.PerlinNoise(x * 0.055f + 1.4f, y * 0.055f + 3.2f);
+                        float gran2 = Mathf.PerlinNoise(x * 0.13f + 4.8f, y * 0.13f + 2.1f);
+                        float plasma = gran1 * 0.65f + gran2 * 0.35f;
+
+                        float tEdge = Mathf.Pow(rn, 1.45f);
+                        Color col;
+                        if (tEdge < 0.45f)
+                        {
+                            col = Color.Lerp(whiteHot, solarGold, tEdge / 0.45f);
+                        }
+                        else
+                        {
+                            col = Color.Lerp(solarGold, blazingOrange, (tEdge - 0.45f) / 0.55f);
+                        }
+
+                        col = Color.Lerp(col, blazingOrange, (1f - plasma) * 0.38f * Mathf.SmoothStep(0.2f, 0.95f, rn));
+                        col = Color.Lerp(col, whiteHot, Mathf.Clamp01((plasma - 0.62f) * 1.4f) * (1f - tEdge * 0.4f));
+                        colors[y * size + x] = new Color(col.r, col.g, col.b, 1f);
+                    }
+                    else
+                    {
+                        float tCorona = Mathf.Clamp01((rn - 1.0f) / Mathf.Max(0.12f, flameReach - 1.0f));
+                        if (tCorona >= 1f)
+                        {
+                            colors[y * size + x] = Color.clear;
+                            continue;
+                        }
+
+                        float swirl = Mathf.PerlinNoise(x * 0.07f + rn * 2.4f, y * 0.07f - rn * 1.8f);
+                        Color cCol = Color.Lerp(solarGold, blazingOrange, Mathf.Clamp01(tCorona * 1.4f));
+                        cCol = Color.Lerp(cCol, deepCrimson, Mathf.SmoothStep(0.35f, 1.0f, tCorona));
+                        float alpha = Mathf.Pow(1f - tCorona, 1.65f) * (0.65f + 0.35f * swirl);
+                        colors[y * size + x] = new Color(cCol.r, cCol.g, cCol.b, Mathf.Clamp01(alpha));
+                    }
+                }
+            }
+
+            tex.SetPixels(colors);
+            tex.Apply();
+
+            Sprite sprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
             _cache[key] = sprite;
             return sprite;
         }

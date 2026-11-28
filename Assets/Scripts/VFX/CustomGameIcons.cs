@@ -42,6 +42,16 @@ namespace ShadowFight2D.VFX
         private static Texture2D _humanIcon;
         private static Texture2D _botIcon;
         private static Texture2D _skinIcon;
+        private static Texture2D _skinClassicBtn;
+        private static Texture2D _skinOniBtn;
+        private static Texture2D _skinTaijiBtn;
+        private static Texture2D _skinCyberBtn;
+        private static Texture2D _skinCelestialBtn;
+        private static Texture2D _arenaCyberBtn;
+        private static Texture2D _arenaTempleBtn;
+        private static Texture2D _arenaWaterfallBtn;
+        private static Texture2D _arenaVolcanoBtn;
+        private static Texture2D _arenaCosmicBtn;
 
         // Button versions of weapons & skills (20x20)
         private static Texture2D _unarmedBtnIcon;
@@ -91,6 +101,32 @@ namespace ShadowFight2D.VFX
         public static Texture2D HumanIcon => _humanIcon ??= CreateHumanIcon();
         public static Texture2D BotIcon => _botIcon ??= CreateBotIcon();
         public static Texture2D SkinIcon => _skinIcon ??= CreateSkinIcon();
+
+        public static Texture2D GetSkinBtnIcon(SkinType type)
+        {
+            switch (type)
+            {
+                case SkinType.Classic:   return _skinClassicBtn ??= CreateSkinClassicBtnIcon();
+                case SkinType.Oni:       return _skinOniBtn ??= CreateSkinOniBtnIcon();
+                case SkinType.Taiji:     return _skinTaijiBtn ??= CreateSkinTaijiBtnIcon();
+                case SkinType.Cyber:     return _skinCyberBtn ??= CreateSkinCyberBtnIcon();
+                case SkinType.Celestial: return _skinCelestialBtn ??= CreateSkinCelestialBtnIcon();
+                default:                 return SkinIcon;
+            }
+        }
+
+        public static Texture2D GetArenaBtnIcon(ArenaType type)
+        {
+            switch (type)
+            {
+                case ArenaType.CyberCity:       return _arenaCyberBtn ??= CreateArenaCyberBtnIcon();
+                case ArenaType.AncientTemple:   return _arenaTempleBtn ??= CreateArenaTempleBtnIcon();
+                case ArenaType.MysticWaterfall: return _arenaWaterfallBtn ??= CreateArenaWaterfallBtnIcon();
+                case ArenaType.VolcanicCanyon:  return _arenaVolcanoBtn ??= CreateArenaVolcanoBtnIcon();
+                case ArenaType.CosmicGalaxy:    return _arenaCosmicBtn ??= CreateArenaCosmicBtnIcon();
+                default:                        return MapIcon;
+            }
+        }
 
         public static Texture2D GetWeaponBtnIcon(WeaponType type)
         {
@@ -1211,30 +1247,409 @@ namespace ShadowFight2D.VFX
 
         private static Texture2D CreateSkinIcon()
         {
+            return CreateSkinClassicBtnIcon();
+        }
+
+        private static Texture2D CreateSkinClassicBtnIcon()
+        {
             int size = 20;
             Texture2D tex = NewTex(size, size);
-            Color gold = new Color(1f, 0.85f, 0.25f, 1f);
-            Color eye = new Color(0.2f, 0.95f, 1f, 1f);
+            Color hood = new Color(0.18f, 0.24f, 0.34f, 1f);
+            Color rim = new Color(0.45f, 0.78f, 1f, 1f);
+            Color band = new Color(0.95f, 0.96f, 1f, 1f);
+            Color eye = new Color(0.25f, 0.96f, 1f, 1f);
             for (int y = 0; y < size; y++)
             {
                 for (int x = 0; x < size; x++)
                 {
-                    float dx = (x - 10f) / 6.5f;
-                    float dy = (y - 10f) / 7.5f;
+                    float dx = x - 8.5f;
+                    float dy = y - 10f;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    if (d <= 6.2f)
+                    {
+                        tex.SetPixel(x, y, d >= 5.2f ? rim : hood);
+                    }
+                    if (y >= 11 && y <= 13 && d <= 6.3f)
+                    {
+                        tex.SetPixel(x, y, band);
+                    }
+                    if ((x >= 14 && x <= 18 && y == 13) || (x >= 15 && x <= 18 && y == 10))
+                    {
+                        tex.SetPixel(x, y, band);
+                    }
+                    if (y == 9 && (x == 6 || x == 7 || x == 10 || x == 11))
+                    {
+                        tex.SetPixel(x, y, eye);
+                    }
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateSkinOniBtnIcon()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color mask = new Color(0.86f, 0.16f, 0.20f, 1f);
+            Color darkMask = new Color(0.48f, 0.07f, 0.10f, 1f);
+            Color horn = new Color(1f, 0.88f, 0.55f, 1f);
+            Color eye = new Color(1f, 0.94f, 0.25f, 1f);
+            Color fang = Color.white;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x - 9.5f) / 6.2f;
+                    float dy = (y - 8.2f) / 6.2f;
                     float d = Mathf.Sqrt(dx * dx + dy * dy);
                     if (d <= 1.0f)
                     {
-                        if (y >= 9 && y <= 11 && Mathf.Abs(x - 10f) <= 4.5f)
+                        tex.SetPixel(x, y, d > 0.82f ? darkMask : mask);
+                    }
+                    if (y >= 13 && y <= 18)
+                    {
+                        int offset = y - 13;
+                        if (Mathf.Abs(x - (5 - offset * 0.35f)) <= 1.15f || Mathf.Abs(x - (14 + offset * 0.35f)) <= 1.15f)
                         {
-                            tex.SetPixel(x, y, eye);
+                            tex.SetPixel(x, y, horn);
                         }
-                        else
+                    }
+                    if ((y == 9 && (x == 6 || x == 7 || x == 12 || x == 13)) || (y == 10 && (x == 5 || x == 6 || x == 13 || x == 14)))
+                    {
+                        tex.SetPixel(x, y, eye);
+                    }
+                    if (y >= 4 && y <= 6 && (x == 7 || x == 12))
+                    {
+                        tex.SetPixel(x, y, fang);
+                    }
+                    if (y == 5 && x >= 8 && x <= 11)
+                    {
+                        tex.SetPixel(x, y, darkMask);
+                    }
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateSkinTaijiBtnIcon()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color yang = new Color(0.96f, 0.97f, 1f, 1f);
+            Color yin = new Color(0.11f, 0.13f, 0.18f, 1f);
+            Color rim = new Color(0.95f, 0.80f, 0.32f, 1f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x - 9.5f;
+                    float dy = y - 9.5f;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    if (d > 8.2f) continue;
+                    if (d >= 7.1f)
+                    {
+                        tex.SetPixel(x, y, rim);
+                        continue;
+                    }
+
+                    bool isWhite = dx < 0f;
+                    float dTop = Mathf.Sqrt(dx * dx + (dy - 3.5f) * (dy - 3.5f));
+                    float dBot = Mathf.Sqrt(dx * dx + (dy + 3.5f) * (dy + 3.5f));
+                    if (dTop <= 3.5f) isWhite = true;
+                    if (dBot <= 3.5f) isWhite = false;
+                    if (dTop <= 1.35f) isWhite = false;
+                    if (dBot <= 1.35f) isWhite = true;
+                    tex.SetPixel(x, y, isWhite ? yang : yin);
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateSkinCyberBtnIcon()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color steel = new Color(0.24f, 0.30f, 0.42f, 1f);
+            Color dark = new Color(0.12f, 0.16f, 0.24f, 1f);
+            Color visor = new Color(0.12f, 0.96f, 1f, 1f);
+            Color led = new Color(1f, 0.24f, 0.62f, 1f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    if (x >= 3 && x <= 16 && y >= 4 && y <= 15)
+                    {
+                        if ((x == 3 || x == 16) && (y == 4 || y == 15)) continue;
+                        tex.SetPixel(x, y, (x == 3 || x == 16 || y == 4 || y == 15) ? dark : steel);
+                    }
+                    if (x >= 4 && x <= 15 && y >= 9 && y <= 11)
+                    {
+                        tex.SetPixel(x, y, visor);
+                    }
+                    if (y >= 16 && y <= 18 && (x == 9 || x == 10))
+                    {
+                        tex.SetPixel(x, y, led);
+                    }
+                    if (y == 6 && x >= 7 && x <= 12)
+                    {
+                        tex.SetPixel(x, y, dark);
+                    }
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateSkinCelestialBtnIcon()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color gold = new Color(1f, 0.84f, 0.24f, 1f);
+            Color bright = new Color(1f, 0.97f, 0.72f, 1f);
+            Color gem = new Color(0.32f, 0.94f, 1f, 1f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float hx = (x - 9.5f) / 6.5f;
+                    float hy = (y - 16.0f) / 1.9f;
+                    float hd = Mathf.Sqrt(hx * hx + hy * hy);
+                    if (hd >= 0.65f && hd <= 1.05f)
+                    {
+                        tex.SetPixel(x, y, bright);
+                    }
+
+                    if (y >= 4 && y <= 8 && x >= 3 && x <= 16)
+                    {
+                        tex.SetPixel(x, y, gold);
+                    }
+                    if (y >= 9 && y <= 13)
+                    {
+                        int h = y - 8;
+                        if (Mathf.Abs(x - 9.5f) <= Mathf.Max(0.6f, 2.6f - h * 0.45f))
+                        {
+                            tex.SetPixel(x, y, y >= 12 ? bright : gold);
+                        }
+                        if (y <= 11 && (Mathf.Abs(x - 4.5f) <= Mathf.Max(0.6f, 2.0f - h * 0.45f) || Mathf.Abs(x - 14.5f) <= Mathf.Max(0.6f, 2.0f - h * 0.45f)))
                         {
                             tex.SetPixel(x, y, gold);
                         }
                     }
+                    if (y >= 6 && y <= 8 && (x == 9 || x == 10))
+                    {
+                        tex.SetPixel(x, y, gem);
+                    }
                 }
             }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateArenaCyberBtnIcon()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color towerDark = new Color(0.14f, 0.22f, 0.36f, 1f);
+            Color towerMid = new Color(0.20f, 0.32f, 0.48f, 1f);
+            Color neonCyan = new Color(0.10f, 0.96f, 1f, 1f);
+            Color neonPink = new Color(1f, 0.26f, 0.64f, 1f);
+            Color winGold = new Color(1f, 0.88f, 0.32f, 1f);
+            for (int y = 2; y <= 17; y++)
+            {
+                for (int x = 2; x <= 17; x++)
+                {
+                    if (x >= 2 && x <= 6 && y <= 12)
+                    {
+                        tex.SetPixel(x, y, y == 12 ? neonCyan : towerDark);
+                    }
+                    if (x >= 7 && x <= 12 && y <= 16)
+                    {
+                        tex.SetPixel(x, y, y == 16 ? neonCyan : towerMid);
+                    }
+                    if (x >= 13 && x <= 17 && y <= 13)
+                    {
+                        tex.SetPixel(x, y, y == 13 ? neonPink : towerDark);
+                    }
+                }
+            }
+            for (int y = 4; y <= 14; y += 3)
+            {
+                tex.SetPixel(8, y, neonCyan);
+                tex.SetPixel(11, y, winGold);
+            }
+            for (int y = 4; y <= 10; y += 3)
+            {
+                tex.SetPixel(4, y, neonPink);
+                tex.SetPixel(15, y, neonCyan);
+            }
+            for (int x = 2; x <= 17; x++) tex.SetPixel(x, 2, neonCyan);
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateArenaTempleBtnIcon()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color moon = new Color(0.95f, 0.26f, 0.20f, 1f);
+            Color roof = new Color(0.86f, 0.20f, 0.16f, 1f);
+            Color wall = new Color(0.32f, 0.08f, 0.10f, 1f);
+            Color gold = new Color(1f, 0.84f, 0.30f, 1f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x - 10f;
+                    float dy = y - 12.5f;
+                    if (Mathf.Sqrt(dx * dx + dy * dy) <= 5.4f)
+                    {
+                        tex.SetPixel(x, y, moon);
+                    }
+                }
+            }
+            for (int y = 2; y <= 7; y++)
+            {
+                for (int x = 5; x <= 14; x++)
+                {
+                    tex.SetPixel(x, y, (x >= 8 && x <= 11 && y >= 3 && y <= 6) ? gold : wall);
+                }
+            }
+            for (int x = 2; x <= 17; x++)
+            {
+                int lift = (x <= 4 || x >= 15) ? 1 : 0;
+                tex.SetPixel(x, 8 + lift, roof);
+                if (x >= 4 && x <= 15) tex.SetPixel(x, 9, roof);
+            }
+            for (int y = 10; y <= 12; y++)
+            {
+                for (int x = 7; x <= 12; x++)
+                {
+                    tex.SetPixel(x, y, (x >= 9 && x <= 10 && y == 11) ? gold : wall);
+                }
+            }
+            for (int x = 4; x <= 15; x++)
+            {
+                int lift = (x <= 5 || x >= 14) ? 1 : 0;
+                tex.SetPixel(x, 13 + lift, roof);
+                if (x >= 6 && x <= 13) tex.SetPixel(x, 14, roof);
+            }
+            tex.SetPixel(9, 15, gold);
+            tex.SetPixel(10, 15, gold);
+            tex.SetPixel(9, 16, gold);
+            tex.SetPixel(10, 16, gold);
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateArenaWaterfallBtnIcon()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color deepWater = new Color(0.10f, 0.56f, 0.66f, 1f);
+            Color brightWater = new Color(0.45f, 0.94f, 0.96f, 1f);
+            Color foam = new Color(0.92f, 0.99f, 1f, 1f);
+            Color bamboo = new Color(0.24f, 0.78f, 0.42f, 1f);
+            for (int y = 2; y <= 5; y++)
+            {
+                for (int x = 2; x <= 17; x++)
+                {
+                    tex.SetPixel(x, y, y == 5 ? foam : deepWater);
+                }
+            }
+            for (int y = 5; y <= 17; y++)
+            {
+                for (int x = 6; x <= 13; x++)
+                {
+                    bool streak = (x == 7 || x == 10 || x == 12) && ((y + x) % 3 != 0);
+                    tex.SetPixel(x, y, streak ? foam : brightWater);
+                }
+            }
+            for (int y = 5; y <= 16; y++)
+            {
+                tex.SetPixel(3, y, bamboo);
+                tex.SetPixel(16, y, bamboo);
+                if (y == 10 || y == 14)
+                {
+                    tex.SetPixel(4, y + 1, bamboo);
+                    tex.SetPixel(15, y + 1, bamboo);
+                }
+            }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateArenaVolcanoBtnIcon()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color rockDark = new Color(0.26f, 0.11f, 0.10f, 1f);
+            Color rockLit = new Color(0.44f, 0.16f, 0.12f, 1f);
+            Color lavaRed = new Color(1f, 0.32f, 0.06f, 1f);
+            Color lavaGold = new Color(1f, 0.90f, 0.28f, 1f);
+            for (int y = 2; y <= 14; y++)
+            {
+                float t = (y - 2f) / 12f;
+                int halfW = Mathf.RoundToInt(Mathf.Lerp(8f, 2.5f, t));
+                for (int x = 10 - halfW; x <= 9 + halfW; x++)
+                {
+                    if (x < 1 || x > 18) continue;
+                    tex.SetPixel(x, y, x < 10 ? rockLit : rockDark);
+                }
+            }
+            for (int x = 7; x <= 12; x++)
+            {
+                tex.SetPixel(x, 14, lavaRed);
+                if (x >= 8 && x <= 11) tex.SetPixel(x, 15, lavaGold);
+            }
+            for (int y = 3; y <= 13; y++)
+            {
+                int lx = 9 + ((y % 4 < 2) ? 0 : 1);
+                tex.SetPixel(lx, y, y > 10 ? lavaGold : lavaRed);
+                if (y < 9) tex.SetPixel(lx - 2, y, lavaRed);
+            }
+            tex.SetPixel(7, 17, lavaGold);
+            tex.SetPixel(10, 18, lavaRed);
+            tex.SetPixel(13, 17, lavaGold);
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D CreateArenaCosmicBtnIcon()
+        {
+            int size = 20;
+            Texture2D tex = NewTex(size, size);
+            Color planetA = new Color(0.24f, 0.56f, 0.98f, 1f);
+            Color planetB = new Color(0.62f, 0.30f, 0.94f, 1f);
+            Color ringCol = new Color(1f, 0.88f, 0.45f, 1f);
+            Color starCol = new Color(0.85f, 0.96f, 1f, 1f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x - 9.5f;
+                    float dy = y - 9.5f;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    if (d <= 5.2f)
+                    {
+                        tex.SetPixel(x, y, ((x + y) % 4 < 2) ? planetA : planetB);
+                    }
+
+                    float rx = dx * 0.88f + dy * 0.47f;
+                    float ry = -dx * 0.47f + dy * 0.88f;
+                    float ringD = Mathf.Sqrt((rx * rx) / (8.4f * 8.4f) + (ry * ry) / (2.2f * 2.2f));
+                    if (ringD >= 0.78f && ringD <= 1.08f && (ry < 0f || d > 5.2f))
+                    {
+                        tex.SetPixel(x, y, ringCol);
+                    }
+                }
+            }
+            tex.SetPixel(3, 16, starCol);
+            tex.SetPixel(16, 15, starCol);
+            tex.SetPixel(15, 3, starCol);
+            tex.SetPixel(4, 4, starCol);
             tex.Apply();
             return tex;
         }
