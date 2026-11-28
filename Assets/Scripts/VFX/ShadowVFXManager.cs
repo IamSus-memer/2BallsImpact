@@ -327,6 +327,26 @@ namespace ShadowFight2D.VFX
             StartCoroutine(AnimateDamageText(txtObj, tm));
         }
 
+        public void SpawnStatusText(Vector3 position, string message, Color color)
+        {
+            GameObject txtObj = new GameObject("StatusText");
+            txtObj.transform.position = position + new Vector3(0f, 0.95f, 0f);
+
+            TextMesh tm = txtObj.AddComponent<TextMesh>();
+            tm.alignment = TextAlignment.Center;
+            tm.anchor = TextAnchor.MiddleCenter;
+            tm.characterSize = 0.095f;
+            tm.fontSize = 34;
+            tm.fontStyle = FontStyle.Bold;
+            tm.text = message;
+            tm.color = color;
+
+            MeshRenderer mr = txtObj.GetComponent<MeshRenderer>();
+            mr.sortingOrder = 31;
+
+            StartCoroutine(AnimateDamageText(txtObj, tm));
+        }
+
         private IEnumerator AnimateDamageText(GameObject obj, TextMesh tm)
         {
             float duration = 0.65f;

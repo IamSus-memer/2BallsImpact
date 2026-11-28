@@ -78,6 +78,13 @@ namespace ShadowFight2D.Core
         Celestial = 4
     }
 
+    public enum TrainingBotMode
+    {
+        Dummy = 0,
+        AutoBlock = 1,
+        ActiveAI = 2
+    }
+
     public enum ArenaType
     {
         CyberCity = 0,
@@ -142,11 +149,11 @@ namespace ShadowFight2D.Core
 
         public static readonly string[] ArenaDescriptions = new string[]
         {
-            "Bục hợp kim Neon 4 tầng: 2 Ống phóng phản trọng lực hai cánh & Lõi Dữ Liệu đỉnh đài hồi +7.5 Mana/giây.",
-            "Xà gỗ đình tạ cổ kính dưới trăng máu: Đài Tế Nguyệt trung tâm tăng +15% sát thương đánh nhưng rút 2 HP/giây.",
-            "Thềm đá rêu phong bậc thang bên dòng thác: Hơi nước trị liệu hồi +3 HP/giây & giảm 30% thời gian hồi Lướt (Dash).",
-            "Cột đá bazan nứt mạch nham thạch: Khe nứt dung nham hai rìa phun khí nóng đẩy bổng chống bị dồn góc chết.",
-            "Mảnh thiên thạch pha lê trôi nổi bập bênh: Trọng lực không gian nhẹ (0.65x) giúp nhảy cao & không chiến mãn nhãn."
+            "Bục hợp kim Neon 4 tầng: 2 Ống phóng phản trọng lực tăng +28% Tốc độ & +38% Lực nhảy; Lõi Dữ Liệu đỉnh đài hồi +7.5 Mana/giây.",
+            "Cầu gỗ đấu củng dưới trăng máu: Vùng Huyết Nguyệt trung tâm tăng +25% Sát thương, +12% Tốc độ nhưng rút -2 HP/giây; Đài Thờ hồi +6.5 Mana/giây.",
+            "Tảng đá rêu phong bên thác nước: Đứng dưới dòng thác hồi +4 HP/giây, +5.5 Mana/giây & giảm 30% hồi chiêu Dash; 2 rìa thác tăng +22% Tốc độ.",
+            "Bệ đá bazan nứt mạch nham thạch: Khu trung tâm tăng +12% Sát thương; 2 mạch phun nhiệt hai rìa đẩy bổng lên cao kèm +30% Tốc độ & +35% Lực nhảy.",
+            "Thiên thạch pha lê trôi nổi bập bênh: Trọng lực nhẹ 0.65x kèm +15% Tốc độ & +18% Lực nhảy giúp không chiến; Lõi Tinh Tú hồi +8.5 Mana/giây."
         };
 
         public static Color GetColor(int index)

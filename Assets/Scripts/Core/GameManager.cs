@@ -130,6 +130,7 @@ namespace ShadowFight2D.Core
         }
 
         private MatchState _stateBeforePause = MatchState.Fighting;
+        private int _lastUrgentSecond = 11;
 
         public bool IsPaused => hud != null && hud.matchState == MatchState.Paused;
 
@@ -200,7 +201,15 @@ namespace ShadowFight2D.Core
         {
             if (hud == null) return;
 
-            // Pause toggle hotkey (ESC or P)
+            if (hud.matchState == MatchState.Selection)
+            {
+                ProceduralAudio.PlayBgm(BgmTheme.Menu);
+            }
+            else if (ArenaBuilder.Instance != null)
+            {
+                ProceduralAudio.PlayBgm(ProceduralAudio.GetThemeForArena(ArenaBuilder.Instance.currentArenaType));
+            }
+
             if (InputHelper.IsKeyDown(KeyCode.Escape) || InputHelper.IsKeyDown(KeyCode.P))
             {
                 TogglePause();
@@ -210,10 +219,25 @@ namespace ShadowFight2D.Core
             if (hud.matchState != MatchState.Fighting || _roundEnding)
                 return;
 
-            // Match Timer
+            if (hud.isTrainingMode)
+                return;
+
             hud.matchTimer -= Time.deltaTime;
 
-            // Check KO or Time Out
+            if (hud.matchTimer > 10f)
+            {
+                _lastUrgentSecond = 11;
+            }
+            else if (hud.matchTimer > 0f)
+            {
+                int sec = Mathf.CeilToInt(hud.matchTimer);
+                if (sec < _lastUrgentSecond)
+                {
+                    _lastUrgentSecond = sec;
+                    ProceduralAudio.Play(SoundType.CountdownBeep, 0.55f, 1.35f);
+                }
+            }
+
             if (player1.IsDead || player2.IsDead || hud.matchTimer <= 0f)
             {
                 StartCoroutine(EndRoundRoutine());
@@ -224,45 +248,40 @@ namespace ShadowFight2D.Core
         {
             _roundEnding = true;
 
-            // Juicy Slow-Mo on KO
             Time.timeScale = 0.25f;
             ProceduralAudio.Play(SoundType.KO_Gong, 1f);
 
             string winnerText = "";
             if (player1.IsDead && player2.IsDead)
             {
-                winnerText = "DOUBLE K.O. - DRAW!";
+                winnerText = "DOUBLE K.O. - HÒA HIỆP!";
             }
             else if (player2.IsDead || (hud.matchTimer <= 0 && player1.currentHealth > player2.currentHealth))
             {
-                winnerText = "K.O. - PLAYER 1 WINS!";
+                winnerText = "K.O. - PLAYER 1 THẮNG HIỆP!";
                 hud.p1RoundWins++;
             }
             else
             {
-                winnerText = "K.O. - PLAYER 2 WINS!";
+                winnerText = "K.O. - PLAYER 2 THẮNG HIỆP!";
                 hud.p2RoundWins++;
             }
 
-            hud.ShowBanner(winnerText, 3f);
+            hud.ShowBanner(winnerText, 2.5f);
             yield return new WaitForSecondsRealtime(1.8f);
             Time.timeScale = 1f;
 
-            // Check match winner (Best of 3 -> 2 wins)
             if (hud.p1RoundWins >= 2 || hud.p2RoundWins >= 2)
             {
-                string matchWin = hud.p1RoundWins >= 2 ? "★ VICTORY! PLAYER 1 IS THE SHADOW MASTER! ★" : "★ VICTORY! PLAYER 2 WINS THE TOURNAMENT! ★";
-                hud.ShowBanner(matchWin, 4.5f);
-                yield return new WaitForSeconds(3.5f);
-
-                hud.matchState = MatchState.Selection;
-                hud.p1RoundWins = 0;
-                hud.p2RoundWins = 0;
-                hud.currentRound = 1;
+                yield return new WaitForSeconds(0.9f);
+                hud.matchState = MatchState.MatchOver;
+                if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.CurrentRole == NetworkPlayRole.Host)
+                {
+                    ShadowNetworkManager.Instance.SendMatchStateToAll();
+                }
             }
             else
             {
-                // Next round
                 hud.currentRound++;
                 hud.StartDuel();
             }

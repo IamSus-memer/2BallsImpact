@@ -27,6 +27,12 @@ namespace ShadowFight2D.Fighters
         public float maxMana = 100f;
         public float currentMana = 50f;
         public float manaRegenRate = 4.5f;
+        public float maxStamina = 100f;
+        public float currentStamina = 100f;
+        public float staminaRegenRate = 24f;
+        public float staminaRegenDelay = 0.55f;
+        private float _lastStaminaSpendTime = -10f;
+        private float _lastLowStaminaNoticeTime = -10f;
 
         [Header("Movement")]
         public float moveSpeed = 8.5f;
@@ -43,9 +49,18 @@ namespace ShadowFight2D.Fighters
         public float dashSpeed = 22f;
         public float dashDuration = 0.22f;
         public float dashCooldown = 1.35f;
+        public float dashCooldownMultiplier = 1f;
         private float _lastDashTime = -10f;
         private bool _isDashing = false;
         private Vector2 _dashDirection;
+
+        [Header("Match Stats & Arena Status")]
+        public int matchTotalDamageDealt = 0;
+        public int matchMaxCombo = 0;
+        public int matchParryCount = 0;
+        public string activeArenaBuffText = "";
+        public Color activeArenaBuffColor = Color.white;
+        private float _lastCombatActivityTime = -10f;
 
         [Header("Loadout")]
         public WeaponType weaponType = WeaponType.Katana;
@@ -104,11 +119,123 @@ namespace ShadowFight2D.Fighters
         public bool CanAct => !IsDead && UI.FightHUD.Instance != null && UI.FightHUD.Instance.matchState == MatchState.Fighting;
         public bool IsDashing => _isDashing;
         public bool IsBlocking => _isBlocking;
-        public float DashCooldownProgress => Mathf.Clamp01((Time.time - _lastDashTime) / dashCooldown);
+        public float EffectiveDashCooldown => dashCooldown * Mathf.Max(0.25f, dashCooldownMultiplier);
+        public float DashCooldownProgress => Mathf.Clamp01((Time.time - _lastDashTime) / EffectiveDashCooldown);
         public float Skill1CooldownProgress => Mathf.Clamp01((Time.time - _lastSkill1Time) / Skill1Data.cooldown);
         public float Skill2CooldownProgress => Mathf.Clamp01((Time.time - _lastSkill2Time) / Skill2Data.cooldown);
         public int ComboHits => _currentComboCount;
         private Vector2 _savedVelocityBeforePause;
+
+        public void ResetMatchStats()
+        {
+            matchTotalDamageDealt = 0;
+            matchMaxCombo = 0;
+            matchParryCount = 0;
+        }
+
+        public void RegisterHitCombo()
+        {
+            _currentComboCount++;
+            _comboResetTimer = 0f;
+            if (_currentComboCount > matchMaxCombo)
+            {
+                matchMaxCombo = _currentComboCount;
+            }
+        }
+
+        public bool HasStamina(float cost)
+        {
+            return currentStamina >= cost;
+        }
+
+        public bool TryConsumeStamina(float cost)
+        {
+            if (cost <= 0f) return true;
+            if (currentStamina < cost)
+            {
+                if (Time.time - _lastLowStaminaNoticeTime > 0.65f)
+                {
+                    _lastLowStaminaNoticeTime = Time.time;
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.45f, 0.55f);
+                    if (ShadowVFXManager.Instance != null)
+                    {
+                        ShadowVFXManager.Instance.SpawnStatusText(transform.position, "HẾT THỂ LỰC!", new Color(1f, 0.68f, 0.18f));
+                    }
+                }
+                return false;
+            }
+            currentStamina = Mathf.Max(0f, currentStamina - cost);
+            _lastStaminaSpendTime = Time.time;
+            return true;
+        }
+
+        public void RestoreStamina(float amount)
+        {
+            currentStamina = Mathf.Min(maxStamina, currentStamina + amount);
+        }
+
+        private float GetArenaHorizontalLimit()
+        {
+            float halfW = Arena.ArenaBuilder.Instance != null ? Arena.ArenaBuilder.Instance.arenaWidth * 0.5f : 17f;
+            return Mathf.Max(4f, halfW - 1.25f);
+        }
+
+        private float GetSafeTeleportX(FighterController target, float offsetBehind)
+        {
+            float limit = GetArenaHorizontalLimit() - 0.15f;
+            float behindX = target.transform.position.x - (target.facingDirection * offsetBehind);
+            if (behindX < -limit || behindX > limit)
+            {
+                float frontX = target.transform.position.x + (target.facingDirection * offsetBehind);
+                return Mathf.Clamp(frontX, -limit, limit);
+            }
+            return Mathf.Clamp(behindX, -limit, limit);
+        }
+
+        private void ClampWithinArenaBounds()
+        {
+            float limitX = GetArenaHorizontalLimit();
+            float minY = (Arena.ArenaBuilder.Instance != null ? Arena.ArenaBuilder.Instance.groundY : -4.5f) + 1.05f;
+            float maxY = 12.6f;
+
+            Vector3 pos = transform.position;
+            bool clampedX = false;
+            bool clampedY = false;
+
+            if (pos.x < -limitX)
+            {
+                pos.x = -limitX;
+                clampedX = true;
+            }
+            else if (pos.x > limitX)
+            {
+                pos.x = limitX;
+                clampedX = true;
+            }
+
+            if (pos.y < minY)
+            {
+                pos.y = minY;
+                clampedY = true;
+            }
+            else if (pos.y > maxY)
+            {
+                pos.y = maxY;
+                clampedY = true;
+            }
+
+            if (clampedX || clampedY)
+            {
+                transform.position = pos;
+                if (_rb != null)
+                {
+                    Vector2 vel = _rb.linearVelocity;
+                    if (clampedX) vel.x = 0f;
+                    if (clampedY && ((pos.y <= minY && vel.y < 0f) || (pos.y >= maxY && vel.y > 0f))) vel.y = 0f;
+                    _rb.linearVelocity = vel;
+                }
+            }
+        }
 
         public void OnPauseStateChanged(bool isPaused)
         {
@@ -602,13 +729,28 @@ namespace ShadowFight2D.Fighters
                 return;
             }
 
-            // In pre-match waiting screen or countdown, fighters freeze and remain idle
-            if (UI.FightHUD.Instance != null && (UI.FightHUD.Instance.matchState == MatchState.Selection || UI.FightHUD.Instance.matchState == MatchState.RoundIntro))
+            if (UI.FightHUD.Instance != null && (UI.FightHUD.Instance.matchState == MatchState.Selection || UI.FightHUD.Instance.matchState == MatchState.RoundIntro || UI.FightHUD.Instance.matchState == MatchState.MatchOver))
             {
                 if (_rb != null) _rb.linearVelocity = Vector2.zero;
                 state = FighterState.Idle;
                 UpdateVisualTransform();
                 return;
+            }
+
+            if (UI.FightHUD.Instance != null && UI.FightHUD.Instance.isTrainingMode && Time.time - _lastCombatActivityTime > 2.2f && state != FighterState.HitStun)
+            {
+                if (currentHealth < maxHealth)
+                {
+                    currentHealth = Mathf.Min(maxHealth, currentHealth + Mathf.CeilToInt(350f * Time.deltaTime));
+                }
+                if (currentMana < maxMana)
+                {
+                    currentMana = Mathf.Min(maxMana, currentMana + 45f * Time.deltaTime);
+                }
+                if (currentStamina < maxStamina)
+                {
+                    currentStamina = Mathf.Min(maxStamina, currentStamina + 65f * Time.deltaTime);
+                }
             }
 
             if (_dropThroughTimer > 0f)
@@ -618,8 +760,13 @@ namespace ShadowFight2D.Fighters
 
             UpdateOneWayPlatformCollisions();
 
-            // Mana passive regen
             currentMana = Mathf.Min(maxMana, currentMana + manaRegenRate * Time.deltaTime);
+
+            if (Time.time - _lastStaminaSpendTime >= staminaRegenDelay && state != FighterState.Attack && state != FighterState.HeavyAttack && !_isDashing)
+            {
+                float sRate = _isBlocking ? 8f : staminaRegenRate;
+                currentStamina = Mathf.Min(maxStamina, currentStamina + sRate * Time.deltaTime);
+            }
 
             // Combo reset timer
             if (_currentComboCount > 0)
@@ -666,6 +813,7 @@ namespace ShadowFight2D.Fighters
             }
 
             UpdateVisualTransform();
+            ClampWithinArenaBounds();
         }
 
         private void UpdateOneWayPlatformCollisions()
@@ -863,7 +1011,7 @@ namespace ShadowFight2D.Fighters
             }
         }
 
-        public void SyncNetworkState(Vector2 pos, Vector2 vel, int facing, int hp, float mp, FighterState st, int combo)
+        public void SyncNetworkState(Vector2 pos, Vector2 vel, int facing, int hp, float mp, float sta, FighterState st, int combo)
         {
             transform.position = Vector3.Lerp(transform.position, new Vector3(pos.x, pos.y, transform.position.z), Time.deltaTime * 20f);
             if (_rb != null)
@@ -873,6 +1021,7 @@ namespace ShadowFight2D.Fighters
             SetFacing(facing);
             currentHealth = hp;
             currentMana = mp;
+            currentStamina = sta;
             state = st;
             _currentComboCount = combo;
         }
@@ -1045,7 +1194,10 @@ namespace ShadowFight2D.Fighters
         // --- OMNIDIRECTIONAL DASH ---
         public bool TryDash(Vector2 inputDirection)
         {
-            if (Time.time - _lastDashTime < dashCooldown || _isDashing || IsDead)
+            if (Time.time - _lastDashTime < EffectiveDashCooldown || _isDashing || IsDead)
+                return false;
+
+            if (!TryConsumeStamina(18f))
                 return false;
 
             Vector2 dir = inputDirection;
@@ -1087,6 +1239,7 @@ namespace ShadowFight2D.Fighters
                 ghostTimer += Time.deltaTime;
 
                 _rb.linearVelocity = direction * dashSpeed;
+                ClampWithinArenaBounds();
 
                 // Spawn shadow afterimages
                 if (ghostTimer >= 0.035f)
@@ -1104,10 +1257,10 @@ namespace ShadowFight2D.Fighters
             state = FighterState.Idle;
         }
 
-        // --- ATTACKS ---
         public void PerformNormalAttack()
         {
             if (_isDashing || state == FighterState.SkillCast) return;
+            if (!TryConsumeStamina(WeaponData.normalStaminaCost)) return;
 
             if (Time.time - _lastAttackTime > 0.8f)
             {
@@ -1180,6 +1333,7 @@ namespace ShadowFight2D.Fighters
         public void PerformHeavyAttack()
         {
             if (_isDashing || state == FighterState.SkillCast) return;
+            if (!TryConsumeStamina(WeaponData.heavyStaminaCost)) return;
             Network.ShadowNetworkController.SendCombatAction((int)playerId, 1, transform.position, 0, Vector2.zero, true);
             StartCoroutine(HeavyAttackRoutine());
         }
@@ -1330,10 +1484,6 @@ namespace ShadowFight2D.Fighters
                     currentMana = Mathf.Min(maxMana, currentMana + WeaponData.manaGainOnHit);
                     Network.ShadowNetworkController.SendCombatAction((int)playerId, 6, opponent.transform.position, damage, knockback, isHeavy);
 
-                    _currentComboCount++;
-                    _comboResetTimer = 0f;
-
-                    // VFX & Sound
                     SoundType snd = (weaponType == WeaponType.Unarmed) ? SoundType.HitPunch : (weaponType == WeaponType.Katana ? SoundType.HitSlash : SoundType.HitBlunt);
                     ProceduralAudio.Play(snd, 0.85f);
 
@@ -1401,10 +1551,10 @@ namespace ShadowFight2D.Fighters
                         ProceduralAudio.Play(SoundType.Teleport, 0.9f);
                         ShadowVFXManager.Instance.SpawnShockwave(transform.position, themeColor, 2.2f, 0.2f);
 
-                        // Teleport position
-                        float behindX = opponent.transform.position.x - (opponent.facingDirection * 1.2f);
-                        transform.position = new Vector3(behindX, opponent.transform.position.y, transform.position.z);
-                        SetFacing(opponent.facingDirection);
+                        float behindX = GetSafeTeleportX(opponent, 1.2f);
+                        float safeY = Mathf.Max(opponent.transform.position.y, -3.35f);
+                        transform.position = new Vector3(behindX, safeY, transform.position.z);
+                        SetFacing(opponent.transform.position.x >= behindX ? 1 : -1);
 
                         ShadowVFXManager.Instance.SpawnShockwave(transform.position, themeColor, 2.2f, 0.2f);
                         ShadowVFXManager.Instance.SpawnSlashArc(opponent.transform.position, facingDirection, 32f, themeColor, 2.1f, 0.24f);
@@ -1565,9 +1715,10 @@ namespace ShadowFight2D.Fighters
                     if (_counterTriggered && counterTarget != null && !counterTarget.IsDead)
                     {
                         ProceduralAudio.Play(SoundType.Teleport, 0.9f);
-                        float behindX = counterTarget.transform.position.x - (counterTarget.facingDirection * 1.15f);
-                        transform.position = new Vector3(behindX, counterTarget.transform.position.y, transform.position.z);
-                        SetFacing(counterTarget.facingDirection);
+                        float behindX = GetSafeTeleportX(counterTarget, 1.15f);
+                        float safeY = Mathf.Max(counterTarget.transform.position.y, -3.35f);
+                        transform.position = new Vector3(behindX, safeY, transform.position.z);
+                        SetFacing(counterTarget.transform.position.x >= behindX ? 1 : -1);
 
                         ProceduralAudio.Play(SoundType.Parry, 1f);
                         ProceduralAudio.Play(SoundType.EnergyBlast, 1f);
@@ -1644,6 +1795,8 @@ namespace ShadowFight2D.Fighters
                 }
 
                 currentMana = Mathf.Min(maxMana, currentMana + 22f);
+                RestoreStamina(25f);
+                matchParryCount++;
 
                 if (attacker != null)
                 {
@@ -1654,18 +1807,51 @@ namespace ShadowFight2D.Fighters
 
             int scaledDamage = attacker != null ? Mathf.RoundToInt(rawDamage * attacker.damageMultiplier) : rawDamage;
             int finalDamage = scaledDamage;
+            bool guardBroken = false;
             if (_isBlocking)
             {
-                finalDamage = Mathf.RoundToInt(scaledDamage * 0.25f);
-                currentMana = Mathf.Min(maxMana, currentMana + 10f);
+                currentStamina = Mathf.Max(0f, currentStamina - 10f);
+                _lastStaminaSpendTime = Time.time;
+                if (currentStamina <= 0.1f)
+                {
+                    guardBroken = true;
+                    SetBlocking(false);
+                    finalDamage = Mathf.RoundToInt(scaledDamage * 0.55f);
+                    if (ShadowVFXManager.Instance != null)
+                    {
+                        ShadowVFXManager.Instance.SpawnStatusText(transform.position, "PHÁ THỦ!", new Color(1f, 0.3f, 0.2f));
+                    }
+                }
+                else
+                {
+                    finalDamage = Mathf.RoundToInt(scaledDamage * 0.25f);
+                    currentMana = Mathf.Min(maxMana, currentMana + 10f);
+                }
+            }
+            else if (attacker != null)
+            {
+                attacker.RegisterHitCombo();
             }
 
-            currentHealth = Mathf.Max(0, currentHealth - finalDamage);
+            if (attacker != null)
+            {
+                attacker.matchTotalDamageDealt += finalDamage;
+            }
+
+            _lastCombatActivityTime = Time.time;
+            bool inTraining = UI.FightHUD.Instance != null && UI.FightHUD.Instance.isTrainingMode;
+            currentHealth = inTraining
+                ? Mathf.Max(1, currentHealth - finalDamage)
+                : Mathf.Max(0, currentHealth - finalDamage);
+
             _squashStretch = new Vector2(0.76f, 1.26f);
             ShadowVFXManager.Instance.SpawnDamageNumber(transform.position, finalDamage, finalDamage > 100);
 
-            // Apply Knockback & Hitstun
-            if (!_isBlocking)
+            if (guardBroken)
+            {
+                ApplyHitStun(0.36f, knockback * 0.85f);
+            }
+            else if (!_isBlocking)
             {
                 ApplyHitStun(0.24f, knockback);
             }
@@ -1674,7 +1860,7 @@ namespace ShadowFight2D.Fighters
                 _rb.linearVelocity = knockback * 0.25f;
             }
 
-            if (currentHealth <= 0)
+            if (!inTraining && currentHealth <= 0)
             {
                 Die();
             }
@@ -1725,6 +1911,8 @@ namespace ShadowFight2D.Fighters
             transform.position = spawnPosition;
             currentHealth = maxHealth;
             currentMana = 40f;
+            currentStamina = maxStamina;
+            _lastStaminaSpendTime = -10f;
             state = FighterState.Idle;
             if (_rb != null)
             {
@@ -1738,6 +1926,7 @@ namespace ShadowFight2D.Fighters
             _counterAttacker = null;
             _currentComboCount = 0;
             _lastDashTime = -10f;
+            dashCooldownMultiplier = 1f;
             _lastSkill1Time = -10f;
             _lastSkill2Time = -10f;
             _jumpsRemaining = maxJumps;
@@ -1748,6 +1937,9 @@ namespace ShadowFight2D.Fighters
             speedMultiplier = 1f;
             jumpMultiplier = 1f;
             damageMultiplier = 1f;
+            activeArenaBuffText = "";
+            activeArenaBuffColor = Color.white;
+            _lastCombatActivityTime = -10f;
             _squashStretch = Vector2.one;
             _visualTilt = 0f;
 

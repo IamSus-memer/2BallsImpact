@@ -971,9 +971,9 @@ namespace ShadowFight2D.VFX
             return sprite;
         }
 
-        public static Sprite GetVolcanoPeakWithCaldera(int width = 256, int height = 192)
+        public static Sprite GetVolcanoPeakWithCaldera(int width = 320, int height = 224)
         {
-            string key = $"volcano_caldera_v2_{width}_{height}";
+            string key = $"volcano_caldera_v3_{width}_{height}";
             if (_cache.TryGetValue(key, out var cached) && cached != null)
                 return cached;
 
@@ -992,15 +992,15 @@ namespace ShadowFight2D.VFX
                     float dx = Mathf.Abs(signedX);
 
                     float slopeNoise = (Mathf.PerlinNoise(tx * 8.5f + 1.7f, ty * 5.5f) - 0.5f) * 0.055f;
-                    float ridgeJag = (Mathf.PerlinNoise(tx * 18f, 0.5f) - 0.5f) * 0.025f;
+                    float ridgeJag = (Mathf.PerlinNoise(tx * 22f, 0.5f) - 0.5f) * 0.028f;
                     float slopeDist = Mathf.Max(0f, dx - 0.16f) / 0.84f;
-                    float mountainProfile = 0.90f - Mathf.Pow(slopeDist, 1.28f) * 0.88f + slopeNoise + ridgeJag;
+                    float mountainProfile = 0.90f - Mathf.Pow(slopeDist, 1.25f) * 0.88f + slopeNoise + ridgeJag;
 
                     if (dx < 0.18f)
                     {
                         float normCrater = dx / 0.18f;
-                        float craterDip = (1f - normCrater * normCrater) * 0.10f;
-                        mountainProfile = 0.89f - craterDip + ridgeJag * 0.6f;
+                        float craterDip = (1f - normCrater * normCrater) * 0.105f;
+                        mountainProfile = 0.89f - craterDip + ridgeJag * 0.5f;
                     }
 
                     if (ty > mountainProfile)
@@ -1009,24 +1009,37 @@ namespace ShadowFight2D.VFX
                         continue;
                     }
 
-                    float n1 = Mathf.PerlinNoise(tx * 12f + 2.1f, ty * 10f + 1.3f);
-                    float n2 = Mathf.PerlinNoise(tx * 26f + 5.4f, ty * 22f + 3.7f);
-                    float ridgeShade = Mathf.Clamp01(0.45f + (n1 - 0.5f) * 0.85f + (n2 - 0.5f) * 0.35f);
+                    float n1 = Mathf.PerlinNoise(tx * 13f + 2.1f, ty * 10f + 1.3f);
+                    float n1Right = Mathf.PerlinNoise((tx + 0.012f) * 13f + 2.1f, ty * 10f + 1.3f);
+                    float n2 = Mathf.PerlinNoise(tx * 28f + 5.4f, ty * 24f + 3.7f);
 
-                    Color darkObsidian = new Color(0.06f, 0.03f, 0.03f);
-                    Color warmBasalt = new Color(0.20f, 0.09f, 0.07f);
-                    Color baseRock = Color.Lerp(darkObsidian, warmBasalt, ridgeShade);
+                    float slopeNormalX = (n1 - n1Right) * 7.5f - signedX * 0.55f;
+                    float craterLight = Mathf.Clamp01(0.52f + slopeNormalX * 0.45f + (n2 - 0.5f) * 0.35f) * Mathf.Lerp(0.45f, 1.15f, ty);
 
-                    float centerRidgeFactor = Mathf.Exp(-dx * 4.5f) * 0.25f;
-                    baseRock = Color.Lerp(baseRock, new Color(0.28f, 0.11f, 0.07f), centerRidgeFactor * n1);
+                    Color shadowRock = new Color(0.05f, 0.02f, 0.025f);
+                    Color midBasalt = new Color(0.18f, 0.08f, 0.065f);
+                    Color warmRidge = new Color(0.36f, 0.13f, 0.08f);
+
+                    Color baseRock = craterLight < 0.55f
+                        ? Color.Lerp(shadowRock, midBasalt, craterLight / 0.55f)
+                        : Color.Lerp(midBasalt, warmRidge, (craterLight - 0.55f) / 0.45f);
+
+                    float mainRidge = Mathf.Exp(-Mathf.Pow((signedX + 0.12f - (1f - ty) * 0.18f) * 7.5f, 2f))
+                                    + Mathf.Exp(-Mathf.Pow((signedX - 0.14f + (1f - ty) * 0.16f) * 7.5f, 2f));
+                    baseRock = Color.Lerp(baseRock, new Color(0.42f, 0.15f, 0.08f), Mathf.Clamp01(mainRidge * 0.45f * ty));
 
                     float distFromTop = mountainProfile - ty;
-                    if (dx < 0.21f && distFromTop < 0.12f)
+                    if (dx < 0.21f && distFromTop < 0.13f)
                     {
-                        float rimGlow = Mathf.Pow(1f - (distFromTop / 0.12f), 1.4f);
+                        float rimGlow = Mathf.Pow(1f - (distFromTop / 0.13f), 1.35f);
                         float radial = 1f - Mathf.Clamp01(dx / 0.21f);
-                        float lavaPoolIntensity = Mathf.Clamp01(rimGlow * (0.65f + 0.55f * radial));
-                        Color magmaCol = Color.Lerp(new Color(0.95f, 0.22f, 0.03f), new Color(1f, 0.94f, 0.42f), lavaPoolIntensity);
+                        float crustIsland = Mathf.PerlinNoise(tx * 34f, ty * 34f);
+                        float lavaPoolIntensity = Mathf.Clamp01(rimGlow * (0.68f + 0.55f * radial));
+                        Color magmaCol = Color.Lerp(new Color(0.95f, 0.22f, 0.03f), new Color(1f, 0.95f, 0.48f), lavaPoolIntensity);
+                        if (crustIsland > 0.68f && distFromTop > 0.03f)
+                        {
+                            magmaCol = Color.Lerp(magmaCol, shadowRock, 0.65f);
+                        }
                         baseRock = Color.Lerp(baseRock, magmaCol, lavaPoolIntensity);
                     }
 
@@ -1034,42 +1047,51 @@ namespace ShadowFight2D.VFX
                     float w1 = (Mathf.PerlinNoise(ty * 9.5f + 1.2f, tx * 6.0f) - 0.5f) * 0.09f;
                     float w2 = (Mathf.PerlinNoise(ty * 11.0f + 7.4f, tx * 6.5f) - 0.5f) * 0.09f;
 
-                    float pathLeft = -0.07f - Mathf.Pow(fallProgress, 1.25f) * 0.38f + w1;
-                    float pathRight = 0.07f + Mathf.Pow(fallProgress, 1.25f) * 0.40f + w2;
+                    float pathLeft = -0.07f - Mathf.Pow(fallProgress, 1.25f) * 0.40f + w1;
+                    float pathRight = 0.07f + Mathf.Pow(fallProgress, 1.25f) * 0.42f + w2;
                     float pathCenter = 0.01f + Mathf.Sin(ty * 13f) * 0.045f + w1 * 0.6f;
 
                     float dLeft = Mathf.Abs(signedX - pathLeft);
                     float dRight = Mathf.Abs(signedX - pathRight);
-                    float dCenter = (ty > 0.36f) ? Mathf.Abs(signedX - pathCenter) : 1f;
+                    float dCenter = (ty > 0.28f) ? Mathf.Abs(signedX - pathCenter) : 1f;
 
-                    float dForkLeft = (ty < 0.58f)
-                        ? Mathf.Abs(signedX - (pathLeft + (0.58f - ty) * 0.32f - w2 * 0.5f))
+                    float dForkLeft = (ty < 0.62f)
+                        ? Mathf.Abs(signedX - (pathLeft + (0.62f - ty) * 0.30f - w2 * 0.5f))
                         : 1f;
-                    float dForkRight = (ty < 0.52f)
-                        ? Mathf.Abs(signedX - (pathRight - (0.52f - ty) * 0.28f + w1 * 0.5f))
+                    float dForkRight = (ty < 0.56f)
+                        ? Mathf.Abs(signedX - (pathRight - (0.56f - ty) * 0.28f + w1 * 0.5f))
+                        : 1f;
+                    float dOuterLeft = (ty < 0.70f)
+                        ? Mathf.Abs(signedX - (-0.15f - Mathf.Pow(fallProgress, 1.15f) * 0.56f - w1 * 0.7f))
+                        : 1f;
+                    float dOuterRight = (ty < 0.70f)
+                        ? Mathf.Abs(signedX - (0.15f + Mathf.Pow(fallProgress, 1.15f) * 0.56f + w2 * 0.7f))
                         : 1f;
 
-                    float minStream = Mathf.Min(dLeft, Mathf.Min(dRight, Mathf.Min(dCenter, Mathf.Min(dForkLeft, dForkRight))));
+                    float minStream = Mathf.Min(dLeft, Mathf.Min(dRight, Mathf.Min(dCenter, Mathf.Min(dForkLeft, Mathf.Min(dForkRight, Mathf.Min(dOuterLeft, dOuterRight))))));
                     float pulseNoise = 0.65f + 0.35f * Mathf.PerlinNoise(tx * 16f, ty * 18f);
-                    float streamWidth = (0.008f + (1f - ty) * 0.006f) * (0.85f + 0.3f * n2);
+                    float streamWidth = (0.0085f + (1f - ty) * 0.0065f) * (0.85f + 0.3f * n2);
 
-                    if (minStream < streamWidth * 2.2f && ty < 0.86f)
+                    if (minStream < streamWidth * 2.4f && ty < 0.86f)
                     {
                         float normDist = minStream / streamWidth;
                         if (normDist < 1f)
                         {
                             float coreFactor = (1f - normDist) * pulseNoise;
-                            Color lavaStreamCol = Color.Lerp(new Color(0.95f, 0.24f, 0.03f), new Color(1f, 0.92f, 0.32f), coreFactor * coreFactor);
-                            baseRock = Color.Lerp(baseRock, lavaStreamCol, Mathf.Clamp01(coreFactor * 1.35f));
+                            Color lavaStreamCol = Color.Lerp(new Color(0.95f, 0.24f, 0.03f), new Color(1f, 0.94f, 0.38f), coreFactor * coreFactor);
+                            baseRock = Color.Lerp(baseRock, lavaStreamCol, Mathf.Clamp01(coreFactor * 1.4f));
                         }
                         else
                         {
-                            float bankGlow = (1f - (normDist - 1f) / 1.2f) * 0.45f * pulseNoise;
-                            baseRock = Color.Lerp(baseRock, new Color(0.85f, 0.18f, 0.02f), Mathf.Clamp01(bankGlow));
+                            float bankGlow = (1f - (normDist - 1f) / 1.4f) * 0.52f * pulseNoise;
+                            baseRock = Color.Lerp(baseRock, new Color(0.88f, 0.20f, 0.02f), Mathf.Clamp01(bankGlow));
                         }
                     }
 
-                    float edgeSoft = Mathf.Clamp01((mountainProfile - ty) * 32f);
+                    float baseMist = Mathf.SmoothStep(0f, 0.16f, ty);
+                    baseRock = Color.Lerp(new Color(0.28f, 0.07f, 0.03f), baseRock, baseMist);
+
+                    float edgeSoft = Mathf.Clamp01((mountainProfile - ty) * 36f);
                     colors[y * width + x] = new Color(baseRock.r, baseRock.g, baseRock.b, edgeSoft);
                 }
             }
@@ -1501,6 +1523,467 @@ namespace ShadowFight2D.VFX
                     float alpha = Mathf.Clamp01(edgeFade * ribbons * (0.55f + 0.45f * vFade));
                     float whiteness = Mathf.Clamp01(0.68f + ribbons * 0.32f);
                     colors[y * width + x] = new Color(whiteness, 0.96f + whiteness * 0.04f, 1f, alpha);
+                }
+            }
+
+            tex.SetPixels(colors);
+            tex.Apply();
+
+            Sprite sprite = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
+            _cache[key] = sprite;
+            return sprite;
+        }
+
+        public static Sprite GetLayeredMountainRange(int width = 320, int height = 128, int seed = 1)
+        {
+            string key = $"mountain_range_{width}_{height}_{seed}";
+            if (_cache.TryGetValue(key, out var cached) && cached != null)
+                return cached;
+
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            float sOff = seed * 17.3f;
+            Color[] colors = new Color[width * height];
+
+            for (int x = 0; x < width; x++)
+            {
+                float tx = (float)x / (width - 1);
+                float majorPeaks = Mathf.Abs(Mathf.Sin(tx * Mathf.PI * 3.5f + seed * 1.1f)) * 0.48f;
+                float n1 = Mathf.PerlinNoise(tx * 5.5f + sOff, 1.2f) * 0.36f;
+                float n2 = Mathf.PerlinNoise(tx * 16f + sOff, 3.7f) * 0.12f;
+                float edgeTaper = Mathf.Sin(tx * Mathf.PI);
+                float ridgeH = Mathf.Clamp(0.18f + (majorPeaks + n1 + n2) * (0.45f + 0.55f * edgeTaper), 0.12f, 0.95f);
+
+                float nRight = Mathf.PerlinNoise((tx + 0.015f) * 5.5f + sOff, 1.2f);
+                float sunFacet = Mathf.Clamp01(0.52f + (n1 / 0.36f - nRight) * 3.8f);
+
+                for (int y = 0; y < height; y++)
+                {
+                    float ty = (float)y / (height - 1);
+                    if (ty > ridgeH)
+                    {
+                        colors[y * width + x] = Color.clear;
+                        continue;
+                    }
+
+                    float vRatio = ty / Mathf.Max(0.05f, ridgeH);
+                    float rockTex = Mathf.PerlinNoise(tx * 18f + sOff, ty * 12f + sOff);
+                    float shade = Mathf.Lerp(0.35f, 1.0f, vRatio) * Mathf.Lerp(0.72f, 1.15f, sunFacet) * (0.85f + 0.22f * rockTex);
+                    shade = Mathf.Clamp01(shade);
+
+                    float alpha = Mathf.Clamp01((ridgeH - ty) * 28f);
+                    colors[y * width + x] = new Color(shade, shade, shade, alpha);
+                }
+            }
+
+            tex.SetPixels(colors);
+            tex.Apply();
+
+            Sprite sprite = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
+            _cache[key] = sprite;
+            return sprite;
+        }
+
+        public static Sprite GetPineForestSilhouette(int width = 256, int height = 96, int seed = 1)
+        {
+            string key = $"pine_forest_{width}_{height}_{seed}";
+            if (_cache.TryGetValue(key, out var cached) && cached != null)
+                return cached;
+
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            float sOff = seed * 23.1f;
+            Color[] colors = new Color[width * height];
+
+            for (int x = 0; x < width; x++)
+            {
+                float tx = (float)x / (width - 1);
+                float treeWave = Mathf.Abs(Mathf.Sin(tx * Mathf.PI * 15f + sOff));
+                float spire = Mathf.Pow(treeWave, 0.65f) * 0.44f;
+                float hill = Mathf.PerlinNoise(tx * 4.5f + sOff, 2.4f) * 0.36f;
+                float fineLeaf = Mathf.PerlinNoise(tx * 36f + sOff, 6.1f) * 0.12f;
+                float taper = Mathf.Pow(Mathf.Sin(tx * Mathf.PI), 0.35f);
+                float topH = Mathf.Clamp((0.20f + spire + hill + fineLeaf) * taper, 0.05f, 0.96f);
+
+                for (int y = 0; y < height; y++)
+                {
+                    float ty = (float)y / (height - 1);
+                    if (ty > topH)
+                    {
+                        colors[y * width + x] = Color.clear;
+                        continue;
+                    }
+
+                    float tipFactor = Mathf.Pow(Mathf.Clamp01(ty / Mathf.Max(0.08f, topH)), 1.8f);
+                    float foliageNoise = Mathf.PerlinNoise(tx * 28f + sOff, ty * 20f + sOff);
+                    float lum = Mathf.Clamp01(0.32f + tipFactor * 0.58f + (foliageNoise - 0.5f) * 0.22f);
+                    float alpha = Mathf.Clamp01((topH - ty) * 24f);
+                    colors[y * width + x] = new Color(lum, lum, lum, alpha);
+                }
+            }
+
+            tex.SetPixels(colors);
+            tex.Apply();
+
+            Sprite sprite = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
+            _cache[key] = sprite;
+            return sprite;
+        }
+
+        public static Sprite GetRipplingWaterLagoon(int width = 256, int height = 64)
+        {
+            string key = $"rippling_lagoon_v2_{width}_{height}";
+            if (_cache.TryGetValue(key, out var cached) && cached != null)
+                return cached;
+
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color deepAbyss = new Color(0.04f, 0.14f, 0.18f, 1.00f);
+            Color midAqua = new Color(0.11f, 0.44f, 0.50f, 0.96f);
+            Color topSheen = new Color(0.58f, 0.92f, 0.94f, 0.96f);
+
+            Color[] colors = new Color[width * height];
+            for (int y = 0; y < height; y++)
+            {
+                float ty = (float)y / (height - 1);
+                for (int x = 0; x < width; x++)
+                {
+                    float tx = (float)x / (width - 1);
+                    float centerDist = Mathf.Abs(tx - 0.5f) * 2f;
+
+                    float n = Mathf.PerlinNoise(tx * 10f + 1.4f, ty * 14f + 2.1f);
+                    float wave = Mathf.Sin(ty * 24f + n * 5.2f) * 0.5f + 0.5f;
+                    Color baseWater = Color.Lerp(deepAbyss, midAqua, Mathf.Pow(ty, 0.85f));
+
+                    float centerGlow = Mathf.Exp(-centerDist * centerDist * 4.0f);
+                    float shimmer = Mathf.Pow(wave, 3.8f) * ty * (0.18f + 0.42f * centerGlow);
+                    float rimLine = Mathf.SmoothStep(0.88f, 1.0f, ty) * (0.38f + 0.35f * centerGlow);
+                    Color col = Color.Lerp(baseWater, topSheen, Mathf.Clamp01(shimmer + rimLine));
+                    colors[y * width + x] = col;
+                }
+            }
+
+            tex.SetPixels(colors);
+            tex.Apply();
+
+            Sprite sprite = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
+            _cache[key] = sprite;
+            return sprite;
+        }
+
+        public static Sprite GetSkyGradientTexture(Color bottomCol, Color midCol, Color topCol, string id, int width = 32, int height = 256)
+        {
+            string key = $"sky_grad_{id}_{width}_{height}";
+            if (_cache.TryGetValue(key, out var cached) && cached != null)
+                return cached;
+
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] colors = new Color[width * height];
+            for (int y = 0; y < height; y++)
+            {
+                float t = (float)y / (height - 1);
+                Color c = (t < 0.45f)
+                    ? Color.Lerp(bottomCol, midCol, t / 0.45f)
+                    : Color.Lerp(midCol, topCol, (t - 0.45f) / 0.55f);
+                c.a = 1f;
+                for (int x = 0; x < width; x++)
+                {
+                    colors[y * width + x] = c;
+                }
+            }
+
+            tex.SetPixels(colors);
+            tex.Apply();
+
+            Sprite sprite = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
+            _cache[key] = sprite;
+            return sprite;
+        }
+
+        public static Sprite GetUpwardFadeGradient(int width = 32, int height = 128)
+        {
+            string key = $"grad_upfade_{width}_{height}";
+            if (_cache.TryGetValue(key, out var cached) && cached != null)
+                return cached;
+
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color[] colors = new Color[width * height];
+            for (int y = 0; y < height; y++)
+            {
+                float t = (float)y / (height - 1);
+                float alpha = Mathf.Pow(1f - t, 1.65f);
+                for (int x = 0; x < width; x++)
+                {
+                    colors[y * width + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+
+            tex.SetPixels(colors);
+            tex.Apply();
+
+            Sprite sprite = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
+            _cache[key] = sprite;
+            return sprite;
+        }
+
+        public static Sprite GetSmoothWaterfallBackdrop(int width = 256, int height = 256)
+        {
+            string key = $"smooth_waterfall_sheet_{width}_{height}";
+            if (_cache.TryGetValue(key, out var cached) && cached != null)
+                return cached;
+
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color deepCyan = new Color(0.18f, 0.62f, 0.72f);
+            Color brightAqua = new Color(0.62f, 0.94f, 0.97f);
+            Color silkFoam = new Color(0.94f, 0.99f, 1.00f);
+
+            Color[] colors = new Color[width * height];
+            for (int y = 0; y < height; y++)
+            {
+                float ty = (float)y / (height - 1);
+                float bottomSpread = 0.88f + (1f - ty) * 0.12f;
+                for (int x = 0; x < width; x++)
+                {
+                    float tx = (float)x / (width - 1);
+                    float dx = Mathf.Abs((tx - 0.5f) * 2f) / bottomSpread;
+                    if (dx >= 1f)
+                    {
+                        colors[y * width + x] = Color.clear;
+                        continue;
+                    }
+
+                    float edgeSoft = Mathf.SmoothStep(1f, 0.72f, dx);
+                    float streak1 = Mathf.PerlinNoise(tx * 24f + 2.3f, ty * 3.8f + 1.1f);
+                    float streak2 = Mathf.PerlinNoise(tx * 48f + 5.7f, ty * 6.5f + 4.2f);
+                    float ribbon = Mathf.Clamp01(streak1 * 0.65f + streak2 * 0.35f);
+
+                    float crestFoam = Mathf.SmoothStep(0.84f, 0.98f, ty) * 0.75f;
+                    float baseSpray = Mathf.SmoothStep(0.22f, 0.0f, ty) * 0.58f;
+                    float vFade = Mathf.SmoothStep(0.0f, 0.08f, ty) * Mathf.SmoothStep(1.0f, 0.94f, ty);
+
+                    Color col = Color.Lerp(deepCyan, brightAqua, ribbon);
+                    float foamMix = Mathf.Clamp01(Mathf.Pow(ribbon, 2.6f) * 0.55f + crestFoam + baseSpray);
+                    col = Color.Lerp(col, silkFoam, foamMix);
+
+                    float alpha = Mathf.Clamp01(edgeSoft * vFade * (0.76f + 0.20f * foamMix));
+                    colors[y * width + x] = new Color(col.r, col.g, col.b, alpha);
+                }
+            }
+
+            tex.SetPixels(colors);
+            tex.Apply();
+
+            Sprite sprite = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
+            _cache[key] = sprite;
+            return sprite;
+        }
+
+        public static Sprite GetWaterfallStreakRibbon(int width = 128, int height = 256, int seed = 1)
+        {
+            string key = $"waterfall_silk_ribbon_{width}_{height}_{seed}";
+            if (_cache.TryGetValue(key, out var cached) && cached != null)
+                return cached;
+
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            float sOff = seed * 13.7f;
+            Color[] colors = new Color[width * height];
+            for (int y = 0; y < height; y++)
+            {
+                float ty = (float)y / (height - 1);
+                float vFade = Mathf.Sin(ty * Mathf.PI);
+                for (int x = 0; x < width; x++)
+                {
+                    float tx = (float)x / (width - 1);
+                    float dx = Mathf.Abs((tx - 0.5f) * 2f);
+                    float edge = Mathf.SmoothStep(1f, 0.25f, dx);
+
+                    float n1 = Mathf.PerlinNoise(tx * 16f + sOff, ty * 2.8f + sOff);
+                    float n2 = Mathf.PerlinNoise(tx * 34f + sOff, ty * 5.2f + sOff);
+                    float silk = Mathf.Pow(Mathf.Clamp01(n1 * 0.6f + n2 * 0.45f), 1.85f);
+
+                    float alpha = Mathf.Clamp01(edge * vFade * silk * 1.15f);
+                    colors[y * width + x] = new Color(0.92f, 0.99f, 1.0f, alpha);
+                }
+            }
+
+            tex.SetPixels(colors);
+            tex.Apply();
+
+            Sprite sprite = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
+            _cache[key] = sprite;
+            return sprite;
+        }
+
+        public static Sprite GetMajesticVolcano2D(int width = 384, int height = 256)
+        {
+            string key = $"majestic_volcano_2d_{width}_{height}";
+            if (_cache.TryGetValue(key, out var cached) && cached != null)
+                return cached;
+
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color shadowBasalt = new Color(0.11f, 0.04f, 0.05f);
+            Color midVolcanic = new Color(0.24f, 0.08f, 0.08f);
+            Color sunlitRidge = new Color(0.46f, 0.14f, 0.09f);
+            Color lavaRed = new Color(0.98f, 0.24f, 0.04f);
+            Color lavaGold = new Color(1.00f, 0.88f, 0.26f);
+
+            Color[] colors = new Color[width * height];
+            for (int y = 0; y < height; y++)
+            {
+                float ty = (float)y / (height - 1);
+                for (int x = 0; x < width; x++)
+                {
+                    float tx = (float)x / (width - 1);
+                    float sx = (tx - 0.5f) * 2f;
+                    float dx = Mathf.Abs(sx);
+
+                    float jag = (Mathf.PerlinNoise(tx * 14f + 3.1f, 1.4f) - 0.5f) * 0.045f;
+                    float fineJag = (Mathf.PerlinNoise(tx * 32f + 1.7f, 2.8f) - 0.5f) * 0.018f;
+                    float slopeT = Mathf.Clamp01((dx - 0.155f) / 0.82f);
+                    float profile = 0.91f - Mathf.Pow(slopeT, 1.12f) * 0.90f + jag + fineJag;
+
+                    if (dx < 0.165f)
+                    {
+                        float cn = dx / 0.165f;
+                        float dip = (1f - cn * cn) * 0.085f;
+                        profile = 0.91f - dip + fineJag * 0.5f;
+                    }
+
+                    if (ty > profile)
+                    {
+                        colors[y * width + x] = Color.clear;
+                        continue;
+                    }
+
+                    float edgeAlpha = Mathf.Clamp01((profile - ty) * 42f);
+
+                    float ridgeSplit = Mathf.Sin(ty * 4.5f) * 0.06f + (Mathf.PerlinNoise(tx * 7f, ty * 6f) - 0.5f) * 0.12f;
+                    float facet = Mathf.PerlinNoise(tx * 11f + 2.2f, ty * 8f + 1.5f);
+                    bool litFace = (sx + ridgeSplit < 0.08f) || (facet > 0.62f && sx < 0.42f);
+
+                    Color rockCol = litFace
+                        ? Color.Lerp(midVolcanic, sunlitRidge, Mathf.Clamp01(0.35f + ty * 0.65f))
+                        : Color.Lerp(shadowBasalt, midVolcanic, Mathf.Clamp01(ty * 0.65f + (facet - 0.5f) * 0.3f));
+
+                    float secondaryFacet = Mathf.Exp(-Mathf.Pow((sx + 0.20f * (1f - ty)) * 10f, 2f))
+                                         + Mathf.Exp(-Mathf.Pow((sx - 0.24f * (1f - ty)) * 10f, 2f));
+                    rockCol = Color.Lerp(rockCol, sunlitRidge, Mathf.Clamp01(secondaryFacet * 0.52f * ty));
+
+                    float topDist = profile - ty;
+                    if (dx < 0.19f && topDist < 0.12f)
+                    {
+                        float rim = Mathf.Pow(1f - topDist / 0.12f, 1.3f);
+                        float radial = 1f - Mathf.Clamp01(dx / 0.19f);
+                        float glowMix = Mathf.Clamp01(rim * (0.72f + 0.45f * radial));
+                        Color craterCol = Color.Lerp(lavaRed, lavaGold, glowMix);
+                        rockCol = Color.Lerp(rockCol, craterCol, glowMix);
+                    }
+
+                    float fallP = Mathf.Clamp01((0.88f - ty) / 0.88f);
+                    float wA = Mathf.Sin(ty * 16f + 0.5f) * 0.032f;
+                    float wB = Mathf.Sin(ty * 19f + 2.4f) * 0.030f;
+
+                    float streamL = -0.075f - Mathf.Pow(fallP, 1.18f) * 0.36f + wA;
+                    float streamR = 0.075f + Mathf.Pow(fallP, 1.18f) * 0.38f + wB;
+                    float streamC = 0.008f + Mathf.Sin(ty * 14f) * 0.038f;
+                    float forkL = streamL + Mathf.Max(0f, 0.58f - ty) * 0.24f;
+                    float forkR = streamR - Mathf.Max(0f, 0.54f - ty) * 0.22f;
+
+                    float dMin = Mathf.Min(
+                        Mathf.Abs(sx - streamL),
+                        Mathf.Min(
+                            Mathf.Abs(sx - streamR),
+                            Mathf.Min(
+                                (ty > 0.22f) ? Mathf.Abs(sx - streamC) : 1f,
+                                Mathf.Min(
+                                    (ty < 0.58f) ? Mathf.Abs(sx - forkL) : 1f,
+                                    (ty < 0.54f) ? Mathf.Abs(sx - forkR) : 1f))));
+
+                    float streamW = 0.011f + fallP * 0.007f;
+                    if (dMin < streamW * 2.5f && ty < 0.87f)
+                    {
+                        float nd = dMin / streamW;
+                        if (nd < 1f)
+                        {
+                            Color lCol = Color.Lerp(lavaRed, lavaGold, 1f - nd);
+                            rockCol = Color.Lerp(rockCol, lCol, 0.96f);
+                        }
+                        else
+                        {
+                            float halo = Mathf.Pow(1f - (nd - 1f) / 1.5f, 1.6f);
+                            rockCol = Color.Lerp(rockCol, lavaRed, halo * 0.45f);
+                        }
+                    }
+
+                    colors[y * width + x] = new Color(rockCol.r, rockCol.g, rockCol.b, edgeAlpha);
+                }
+            }
+
+            tex.SetPixels(colors);
+            tex.Apply();
+
+            Sprite sprite = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
+            _cache[key] = sprite;
+            return sprite;
+        }
+
+        public static Sprite GetCrustyLavaLake(int width = 256, int height = 64)
+        {
+            string key = $"crusty_lava_lake_{width}_{height}";
+            if (_cache.TryGetValue(key, out var cached) && cached != null)
+                return cached;
+
+            Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+
+            Color darkCrust = new Color(0.11f, 0.04f, 0.03f, 0.98f);
+            Color deepMagma = new Color(0.92f, 0.22f, 0.03f, 0.98f);
+            Color hotCore = new Color(1.00f, 0.92f, 0.32f, 1.00f);
+
+            Color[] colors = new Color[width * height];
+            for (int y = 0; y < height; y++)
+            {
+                float ty = (float)y / (height - 1);
+                for (int x = 0; x < width; x++)
+                {
+                    float tx = (float)x / (width - 1);
+                    float n1 = Mathf.PerlinNoise(tx * 12f + 1.5f, ty * 7f + 2.3f);
+                    float n2 = Mathf.PerlinNoise(tx * 26f + 4.1f, ty * 14f + 5.7f);
+                    float fissure = 1f - Mathf.Abs(n1 - 0.5f) * 3.6f;
+                    float heat = Mathf.Clamp01(fissure + (n2 - 0.5f) * 0.35f + (1f - ty) * 0.25f);
+
+                    Color col;
+                    if (heat < 0.35f)
+                    {
+                        col = Color.Lerp(darkCrust, deepMagma, heat / 0.35f);
+                    }
+                    else
+                    {
+                        col = Color.Lerp(deepMagma, hotCore, (heat - 0.35f) / 0.65f);
+                    }
+                    colors[y * width + x] = col;
                 }
             }
 

@@ -511,7 +511,13 @@ namespace ShadowFight2D.Network
                 p2Arena = (int)FightHUD.Instance.p2SelectedArena,
                 activeArena = (int)FightHUD.Instance.activeMatchArena,
                 mapVoteSummary = FightHUD.Instance.mapVoteSummaryText ?? "",
-                bannerText = ""
+                bannerText = "",
+                p1Damage = GameManager.Instance.player1 != null ? GameManager.Instance.player1.matchTotalDamageDealt : 0,
+                p1MaxCombo = GameManager.Instance.player1 != null ? GameManager.Instance.player1.matchMaxCombo : 0,
+                p1Parries = GameManager.Instance.player1 != null ? GameManager.Instance.player1.matchParryCount : 0,
+                p2Damage = GameManager.Instance.player2 != null ? GameManager.Instance.player2.matchTotalDamageDealt : 0,
+                p2MaxCombo = GameManager.Instance.player2 != null ? GameManager.Instance.player2.matchMaxCombo : 0,
+                p2Parries = GameManager.Instance.player2 != null ? GameManager.Instance.player2.matchParryCount : 0
             };
 
             NetworkServer.SendToAll(msg);
@@ -551,7 +557,7 @@ namespace ShadowFight2D.Network
             FighterController target = msg.playerId == 2 ? GameManager.Instance.player2 : GameManager.Instance.player1;
             if (target != null && target.controlType == ControlType.NetworkRemote)
             {
-                target.SyncNetworkState(msg.position, msg.velocity, msg.facing, msg.health, msg.mana, (FighterState)msg.state, msg.combo);
+                target.SyncNetworkState(msg.position, msg.velocity, msg.facing, msg.health, msg.mana, msg.stamina, (FighterState)msg.state, msg.combo);
             }
         }
 
@@ -603,12 +609,13 @@ namespace ShadowFight2D.Network
 
             if (target.controlType == ControlType.NetworkRemote)
             {
-                target.SyncNetworkState(msg.position, msg.velocity, msg.facing, msg.health, msg.mana, (FighterState)msg.state, msg.combo);
+                target.SyncNetworkState(msg.position, msg.velocity, msg.facing, msg.health, msg.mana, msg.stamina, (FighterState)msg.state, msg.combo);
             }
             else
             {
                 target.currentHealth = msg.health;
                 target.currentMana = msg.mana;
+                target.currentStamina = msg.stamina;
                 if (Vector2.Distance(target.transform.position, msg.position) > 1.8f)
                 {
                     target.transform.position = Vector3.Lerp(target.transform.position, new Vector3(msg.position.x, msg.position.y, target.transform.position.z), 0.35f);
@@ -690,7 +697,20 @@ namespace ShadowFight2D.Network
 
             FightHUD.Instance.ApplyPreviewToFighters(false);
 
-            if (prevState == MatchState.Selection && nextState == MatchState.RoundIntro)
+            if (GameManager.Instance.player1 != null)
+            {
+                GameManager.Instance.player1.matchTotalDamageDealt = msg.p1Damage;
+                GameManager.Instance.player1.matchMaxCombo = msg.p1MaxCombo;
+                GameManager.Instance.player1.matchParryCount = msg.p1Parries;
+            }
+            if (GameManager.Instance.player2 != null)
+            {
+                GameManager.Instance.player2.matchTotalDamageDealt = msg.p2Damage;
+                GameManager.Instance.player2.matchMaxCombo = msg.p2MaxCombo;
+                GameManager.Instance.player2.matchParryCount = msg.p2Parries;
+            }
+
+            if (prevState != MatchState.RoundIntro && nextState == MatchState.RoundIntro)
             {
                 FightHUD.Instance.StartDuel();
             }

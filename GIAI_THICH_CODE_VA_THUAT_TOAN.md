@@ -190,14 +190,14 @@ Khi giảng viên hỏi *"Nhóm mới học Nhập môn CNTT (mảng, hàm, vòn
   1. **Map 1 — Đô Thị Công Nghệ Cao (`CyberCity`):**
      * *Bục nhảy:* **Đài Đệm Từ Trường Neon (`BuildPlatform`)** gắn 2 động cơ phản trọng lực phun lửa Plasma dưới đáy và dải laser bề mặt phát sáng theo hàm $\sin$.
      * *Cơ chế:* 2 Ống phóng Plasma ở góc sân (`x = ±13.2m`) tăng **+28% Tốc độ chạy & +38% Lực nhảy**; Lõi Cyber trên đỉnh hồi **+7.5 Mana/giây**.
-  2. **Map 2 — Cổ Đền Trăng Máu (`AncientTemple`):**
+2. **Map 2 — Cổ Đền Trăng Máu (`AncientTemple`):**
      * *Bối cảnh:* Mặt trăng máu 3D chân thực (`GetRealisticBloodMoon`) có biển trăng tối màu (Lunar Maria) và các hố thiên thạch lồi lõm kèm mây đêm trôi ngang; quần thể kiến trúc **Chính Điện 3 tầng & 2 Lầu Vọng Nguyệt 4 tầng** với mái đao cong vút truyền thống (`GetCurvedTempleRoof`) được làm trầm màu và phủ màn sương đêm (`TempleAtmosphericSeparationVeil`) để tạo chiều sâu tách biệt hoàn toàn với tiền cảnh.
      * *Bục nhảy:* **Đài Gỗ Sơn Mài Đấu Củng (`BuildTempleWoodPlatform`)** xếp theo hình Kim Tự Tháp 3 tầng, có lớp bóng đổ tách nền đậm nét (`PlatformSeparationShadow`), 3 cụm đấu củng gỗ mun đính chốt vàng, mặt sàn gỗ tuyết tùng kèm **viền vàng kim rực sáng (`LuminousGoldWalkwayTrim`)** và treo **đôi đèn lồng giấy đỏ đung đưa kèm ánh nến lập lòe tự nhiên bằng Perlin Noise (`TempleLanternSway`)**.
-     * *Cơ chế Huyết Nguyệt Cuồng Nộ:* Đứng trong vùng Đài Tế giữa sân (`|x| <= 5.0m`) giúp nhân vật được cường hóa **+25% Sát thương đòn đánh (`damageMultiplier = 1.25f`)** và **+12% Tốc độ chạy**, nhưng bị sát khí rút **-2 HP/giây** (dùng biến tích lũy `_p1HpAccumulator` để trừ từng điểm máu nguyên và dừng ở mức tối thiểu `1 HP`).
+     * *Cơ chế Huyết Nguyệt Cuồng Nộ:* Đứng trong vùng Đài Tế giữa sân (`|x| <= 5.0m`) giúp nhân vật được cường hóa **+25% Sát thương đòn đánh (`damageMultiplier = 1.25f`)**, **+12% Tốc độ chạy** và **+8% Lực nhảy**, nhưng bị sát khí rút **-2 HP/giây** (dùng biến tích lũy `_p1HpAccumulator` để trừ từng điểm máu nguyên và dừng ở mức tối thiểu `1 HP`); vùng Đài Thờ trên đỉnh hồi **+6.5 Mana/giây**.
   3. **Map 3 — Thác Nước Huyền Bí (`MysticWaterfall`):**
      * *Bối cảnh:* Bầu trời thung lũng ban mai tươi sáng, 4 luồng nắng mặt trời vàng ấm (`NaturalSunRayShaft`) chiếu xiên góc `-24°` qua tán cây rừng già, vách đá ướt sẫm màu (`WaterfallWetGorgeCliff`) điểm xuyết 4 mỏm đá rêu xanh và **5 cột thác nước lớn dài rộng (`2.2m - 3.0m` rộng x `4.4m - 6.4m` dài) bố trí thưa thoáng cách nhau `3.1m`** cùng 7 đám bọt nước trắng xóa cuộn trào dưới chân thác (`WaterfallStreamRoller`).
      * *Bục nhảy:* **Tảng Đá Cuội Rêu Phong Tự Nhiên (`BuildWaterfallStonePlatform`)** ghép từ các khối đá đa diện bất đối xứng (`GetOrganicRockBoulder`), mặt trên phủ thảm cỏ rêu xanh đón nắng vàng và các nhánh dây leo rủ xuống.
-     * *Cơ chế Suối Nguồn Tươi Trẻ:* Đứng dưới làn nước mát của dòng thác trung tâm (`|x| <= 4.8m`) được **Hồi phục +4 HP/giây** và **+5.5 Mana/giây**.
+     * *Cơ chế Suối Nguồn Tươi Trẻ:* Đứng dưới làn nước mát của dòng thác trung tâm (`|x| <= 4.8m`) được **Hồi phục +4 HP/giây**, **+5.5 Mana/giây** và **giảm 30% thời gian hồi chiêu Lướt (`dashCooldownMultiplier = 0.70f`)**; hai rìa map tăng **+22% Tốc độ & +25% Lực nhảy**.
   4. **Map 4 — Hẻm Núi Lửa (`VolcanicCanyon`):**
      * *Bối cảnh:* **Ngọn Núi Lửa trung tâm khổng lồ (`GrandCentralEruptingVolcano`, rộng `29.4m`, cao `10m`) kèm 2 ngọn núi lửa phụ hai bên (`GetVolcanoPeakWithCaldera`)** làm nhân vật chính giữa khung hình, lộ rõ miệng hố **Caldera** trũng sâu sôi sục dung nham và 5 nhánh sông nham thạch uốn lượn rẽ nhánh trên sườn núi; kết hợp hệ thống `VolcanoEruptionAnimator` điều khiển **14 đám khói lửa/tro bụi cuồn cuộn bốc lên từ miệng núi lửa** và **18 mảnh đất đá vụn xoay tròn bay lơ lửng**, cùng **Dấu Ấn Thái Dương Lửa Cổ Xưa (`GetBlazingFlameSigil`)** ở đỉnh trung tâm.
      * *Bục nhảy:* **Tảng Đá Bazan Gồ Ghề & Vỏ Dung Nham Nóng Chảy (`BuildVolcanicBasaltPlatform`)** tạo hình từ đá tảng tự nhiên không đối xứng, phủ lớp vỏ dung nham cam-vàng nóng chảy trên đỉnh, hiệu ứng khói nhiệt bốc dưới đáy và các giọt xỉ nham thạch nhỏ giọt.
@@ -251,10 +251,173 @@ Khi giảng viên hỏi *"Nhóm mới học Nhập môn CNTT (mảng, hàm, vòn
 
 ---
 
+### Thuật toán 14: Đếm Thống Kê Trận Đấu, Giảm Hồi Chiêu Lướt (Dash) & Bảo Toàn Máu Khi Luyện Tập (`FighterController.cs` & `ShadowNetworkManager.cs`)
+* **Kiến thức cơ bản sử dụng:** Biến đếm kiểu số nguyên (`int`), hàm tìm số lớn nhất (`Mathf.Max`), hệ số nhân số thực (`float`) và biến thời gian (`Time.time`).
+* **Cách đếm chỉ số cả trận đấu mà không bị mất giữa các hiệp (Round):**
+  * Vì mỗi trận đấu có thể đánh tối đa 3 hiệp (`Round 1`, `Round 2`, `Round 3`), hàm `ResetForRound()` sẽ được gọi lại đầu mỗi hiệp để hồi đầy máu và đưa nhân vật về vị trí xuất phát.
+  * Do đó, nhóm tạo **3 biến đếm riêng biệt** trong `FighterController.cs`:
+    * `matchTotalDamageDealt`: Tổng lượng sát thương gây ra (cộng dồn giá trị `finalDamage` mỗi khi hàm `TakeDamage()` được gọi thành công).
+    * `matchMaxCombo`: Chuỗi đòn liên hoàn dài nhất (mỗi lần đánh trúng liên tiếp trong `1.25 giây`, biến `_currentComboCount` tăng lên `1`; sau đó kiểm tra nếu `_currentComboCount > matchMaxCombo` thì cập nhật lại kỷ lục mới).
+    * `matchParryCount`: Số lần Đỡ đòn hoàn hảo thành công (tăng lên `1` ngay khi nhân vật kích hoạt nhánh Perfect Parry).
+  * 3 biến này **không bị xóa trong `ResetForRound()`**, mà chỉ được đưa về `0` thông qua hàm `ResetMatchStats()` khi bắt đầu một trận đấu hoàn toàn mới. Khi chơi qua mạng LAN, 6 con số này cũng được gửi kèm trong gói tin `MatchStateMsg` để cả 2 máy hiển thị giống hệt nhau.
+* **Cách tính Thời gian Hồi Chiêu Lướt thay đổi theo Bản đồ (`EffectiveDashCooldown`):**
+  * Bình thường thời gian hồi lướt là `dashCooldown = 1.35f` giây. Nhóm thêm hệ số nhân `dashCooldownMultiplier` (mặc định là `1.0f`):
+    $$\text{Thời gian hồi thực tế} = \text{dashCooldown} \times \text{dashCooldownMultiplier}$$
+  * Khi đứng dưới dòng thác mát ở Map Thác Nước, `dashCooldownMultiplier` được đổi thành `0.70f`, tức là thời gian hồi chỉ còn `70%` (giảm `30%`, từ `1.35 giây` xuống còn khoảng `0.95 giây`).
+* **Cách giữ nhân vật không chết và tự hồi phục trong Chế độ Luyện Tập (`isTrainingMode`):**
+  * Nhờ biến cờ `bool isTrainingMode`, khi bị trúng đòn trong lúc luyện tập, chương trình dùng hàm `Mathf.Max(1, currentHealth - finalDamage)` để giữ cho máu luôn còn tối thiểu `1 HP` chứ không gọi hàm `Die()`.
+  * Ngoài ra, nhóm dùng biến `_lastCombatActivityTime` lưu lại thời điểm cuối cùng nhân vật dính đòn; nếu sau `2.2 giây` không giao tranh (`Time.time - _lastCombatActivityTime > 2.2f`), chương trình tự động cộng dần máu và Mana lên lại mức tối đa.
+
+---
+
+### Thuật toán 15: Hiển Thị Nhãn Trạng Thái Bản Đồ & Bot Thông Minh Theo Địa Hình (`ArenaBuilder.cs` & `FighterAI.cs`)
+* **Kiến thức cơ bản sử dụng:** Biến chuỗi ký tự (`string`), màu sắc (`Color`), giá trị tuyệt đối (`Mathf.Abs`), tỷ lệ phần trăm máu (`currentHealth / maxHealth`) và câu lệnh rẽ nhánh `if / else`.
+* **Cách hiển thị Nhãn Buff/Debuff bản đồ trực tiếp lên màn hình:**
+  * Mỗi khung hình trong hàm `ProcessTacticalZonesForFighter(FighterController f)` của `ArenaBuilder.cs`, chương trình kiểm tra xem tọa độ `x` của nhân vật đang đứng trong vùng nào của bản đồ.
+  * Thay vì phải viết lại các công thức kiểm tra vị trí bên file giao diện `FightHUD.cs`, `ArenaBuilder.cs` trực tiếp gán kết quả vào 2 biến `f.activeArenaBuffText` (chữ hiển thị) và `f.activeArenaBuffColor` (màu khung viền) của nhân vật đó:
+    * Đứng giữa **Đền Cổ** (`|x| <= 5.0m`) $\rightarrow$ gán `"🔥 +25% DMG  🩸 -2 HP/s"`.
+    * Đứng dưới **Thác Nước** (`|x| <= 4.8m`) $\rightarrow$ đổi `f.dashCooldownMultiplier = 0.70f` (giảm `30%` thời gian hồi lướt) và gán `"💧 +4 HP/s  -30% DASH"`.
+    * Đứng trên **Mạch Phun Nhiệt Núi Lửa** $\rightarrow$ gán `"🌋 ĐẨY BỔNG  +30% SPD"`.
+    * Đứng trong **Vũ Trụ** $\rightarrow$ gán `"🪐 0.65x GRAV  +15% SPD"`.
+  * Nhờ cách truyền chuỗi này, file giao diện chỉ cần kiểm tra nếu `f.activeArenaBuffText` không rỗng thì vẽ lên ngay dưới thanh Mana, giúp code cực kỳ gọn và không bị trùng lặp.
+* **Cách làm Bot biết tự xử lý theo từng Bản đồ & Chế độ Luyện Tập (`FighterAI.cs`):**
+  * **Trong Chế độ Luyện Tập (`isTrainingMode == true`):** Bot kiểm tra biến `trainingBotMode`:
+    * `Dummy` (Đứng yên): không di chuyển, tắt đỡ đòn để người chơi tập chuỗi combo.
+    * `AutoBlock` (Tự đỡ): tự động bật đỡ đòn (`SetBlocking(true)`) khi người chơi lại gần dưới `4.2m` hoặc chuẩn bị ra đòn.
+    * `ActiveAI` (Đánh trả): chiến đấu bình thường như đấu với máy.
+  * **Trong trận đấu thật (khi độ khó từ Vừa trở lên):** Trước khi tiến lên đánh, Bot tính tỷ lệ máu còn lại `hpRatio = currentHealth / maxHealth` và kiểm tra loại bản đồ hiện tại:
+    * Ở **Map Đền Cổ**: nếu máu thấp hơn `28%` mà đang đứng trong vùng bị rút máu (`|x| <= 5.0m`), Bot chủ động chạy hoặc lướt ra phía ngoài để bảo toàn máu.
+    * Ở **Map Thác Nước**: nếu máu dưới `55%` và đang đứng xa đối thủ (`dist > 3.5m`), Bot tự chạy về phía trung tâm dòng thác (`|x| <= 4.2m`) để hồi `+4 HP/giây`.
+    * Ở **Map Núi Lửa**: nếu bị dồn sát góc màn hình (`|x| > 10.6m`), Bot chạy vào mạch phun nhiệt (`x = ±11.8m`) và nhảy lên để mượn luồng khí nóng bay thoát góc.
+
+---
+
+### Thuật toán 16: Tạo Nhạc Nền Tự Lặp Không Cần File MP3 (`Procedural BGM`) & Lưu Cài Đặt Âm Lượng (`ProceduralAudio.cs`)
+* **Kiến thức cơ bản sử dụng:** Mảng 1 chiều lưu tần số nốt nhạc (`float[]`), vòng lặp `for`, phép chia lấy dư (`%`), hàm sóng lượng giác `Mathf.Sin`, và bộ nhớ lưu biến cài đặt đơn giản `PlayerPrefs`.
+* **Nguyên lý tạo 6 bản Nhạc nền riêng cho Menu và 5 Bản đồ (`GenerateBgmClip`):**
+  * Tương tự cách tạo tiếng chém/đấm ở Thuật toán 5, nhóm tạo một đoạn âm thanh dài đúng `6.4 giây` (tương ứng `8 nhịp x 0.4 giây` lặp lại 2 lần) và đặt chế độ tự phát lặp vòng (`_bgmSource.loop = true`).
+  * Mỗi bản đồ dùng một **mảng tần số nốt nhạc (`float[]`)** khác nhau (tính theo đơn vị Hz, ví dụ nốt La là `220 Hz`, nốt Đô là `261.63 Hz`):
+    * **Menu (`Menu`):** Kết hợp 3 sóng `Sin` trầm tạo hợp âm nền êm dịu cùng chuỗi nốt rải nhẹ.
+    * **Đô Thị Cyber (`Cyber`):** Nhịp trống điện tử đều mỗi `0.2 giây` kèm âm trầm mạnh mẽ.
+    * **Đền Cổ (`Temple`):** Dùng mảng nốt âm giai 5 nốt truyền thống phương Đông kèm tiếng trống trầm mỗi `0.8 giây`.
+    * **Thác Nước (`Waterfall`):** Làm mượt số ngẫu nhiên bằng công thức cộng trung bình `smoothNoise = smoothNoise * 0.93f + rawNoise * 0.07f` để giả lập tiếng nước suối chảy rì rào kết hợp tiếng đàn gảy êm tai.
+    * **Núi Lửa (`Volcano`):** Nhịp trống trận dồn mỗi `0.4 giây` kèm tiếng nền trầm rền vang kịch tính.
+    * **Vũ Trụ (`Galaxy`):** Hợp âm trầm ngân dài nhẹ nhàng kết hợp các nốt cao ngân vang như ánh sao.
+  * Để khi nhạc hết `6.4 giây` quay lại từ đầu không bị tiếng "tách" khó chịu, nhóm nhân thêm hệ số giảm nhỏ dần ở `0.04 giây` đầu và `0.04 giây` cuối (`loopFade`). Toàn bộ bản nhạc sau khi tạo xong được cất vào từ điển `_bgmCache` để lần sau phát lại ngay lập tức.
+* **Tách riêng 2 kênh âm thanh & Lưu cài đặt (`PlayerPrefs`):**
+  * Chương trình dùng 2 loa độc lập: `_sfxSource` (tiếng chém, đỡ đòn, bấm nút) và `_bgmSource` (nhạc nền), nhờ đó người chơi có thể tăng/giảm riêng âm lượng **SFX**, **BGM** hoặc bấm **Tắt tiếng (`IsMuted`)**.
+  * Các mức âm lượng được lưu lại bằng `PlayerPrefs.SetFloat(...)` và tự đọc lại bằng `PlayerPrefs.GetFloat(...)` khi mở lại game lần sau.
+
+---
+
+### Thuật toán 17: Màn Hình Tổng Kết `MatchOver`, Cảnh Báo 10 Giây Cuối, Thanh Chỉnh Âm Lượng & Chế Độ Luyện Tập (`GameManager.cs` & `FightHUD.cs`)
+* **Kiến thức cơ bản sử dụng:** Biến trạng thái (`enum MatchState`), câu lệnh rẽ nhánh `if / else`, hàm nhấp nháy `Mathf.PingPong`, phép chia lấy dư (`%`) để đổi vòng tròn chế độ Bot và thanh trượt số thực (`GUI.HorizontalSlider`).
+* **Màn hình Tổng kết Trận đấu (`DrawMatchOverScreen`) & Nút Đấu Lại Ngay (`Rematch`):**
+  * Trước đây khi có người thắng 2 hiệp (`p1RoundWins >= 2 || p2RoundWins >= 2`), game tự quay thẳng về màn hình chọn đồ.
+  * Hiện nay, `GameManager.EndRoundRoutine()` chuyển trạng thái sang `MatchState.MatchOver`. Hàm `DrawMatchOverScreen()` sẽ đọc 3 chỉ số đã lưu ở Thuật toán 14 (`matchTotalDamageDealt`, `matchMaxCombo`, `matchParryCount`) của P1 và P2, tô màu xanh lá cho bên có chỉ số cao hơn và cung cấp 3 nút bấm nhanh (**Đấu Lại Ngay**, **Đổi Nhân Vật & Bản Đồ**, **Về Menu Chính**).
+* **Cảnh báo 10 Giây Cuối & Nhãn Buff Đấu trường (`DrawInGameHUD`):**
+  * Khi thời gian còn lại `matchTimer <= 10f`, `GameManager` lưu lại giây nguyên vừa phát tiếng bíp (`_lastUrgentSecond`) để mỗi giây chỉ kêu đúng 1 lần, đồng thời `FightHUD` dùng `Mathf.PingPong(Time.unscaledTime * 5f, 1f)` để đổi màu viền đồng hồ nhấp nháy đỏ-vàng liên tục.
+  * Ngay dưới thanh Mana của P1 và P2, hàm `DrawArenaBuffBadge()` vẽ thẻ thông báo nhỏ hiển thị trực tiếp nội dung `activeArenaBuffText` mà đấu trường truyền sang.
+* **Thanh Công Cụ Nhanh của Chế Độ Luyện Tập (`DrawTrainingQuickBar`) & Âm Lượng Trong Pause Menu:**
+  * Khi bấm nút **🥊 LUYỆN TẬP (TRAINING)** ở màn hình Offline, biến `isTrainingMode = true` tắt đếm ngược `99 giây` (đồng hồ hiện biểu tượng vô cực `∞`) và mở thanh công cụ 3 nút gọn ngay trên màn hình: đổi vòng tròn hành vi Bot bằng phép chia dư `((int)trainingBotMode + 1) % 3`, nút đặt lại vị trí P1/P2 và nút xoay vòng chuyển nhanh cả 5 bản đồ `((int)activeMatchArena + 1) % 5`.
+  * Trong Menu Tạm Dừng (`DrawPauseMenu`), người chơi có thể bấm nút **Bật/Tắt tiếng** hoặc kéo 2 thanh trượt `SFX` / `BGM` từ `0%` đến `100%` bất kỳ lúc nào.
+
+---
+
+### Thuật toán 18: Chống Rơi Ra Khỏi Màn Hình Ở 5 Bản Đồ (`BuildArenaSafetyBounds` & `ClampWithinArenaBounds`) & Dữ Liệu Thể Lực (`Stamina`)
+* **Kiến thức cơ bản sử dụng:** Hàm kẹp giá trị trong khoảng cho phép (`Mathf.Clamp`), câu lệnh rẽ nhánh `if / else`, biến số thực (`float`) và 4 hộp va chạm vật lý (`BoxCollider2D`).
+* **Cách vá triệt để lỗi lướt/nhảy hoặc dịch chuyển văng ra ngoài góc màn hình ở cả 5 Map:**
+  1. **Khung rào chắn 4 phía cho mọi bản đồ (`BuildArenaSafetyBounds` trong `ArenaBuilder.cs`):** Ngay sau khi dựng xong bất kỳ bản đồ nào trong 5 bản đồ, chương trình luôn tạo thêm 4 tấm chắn vô hình dày dặn bao bọc quanh sân: 2 tường trái/phải dày `6m` cao `80m`, 1 trần chặn trên ở độ cao `y = 14.2m` (ngăn nhân vật bay vượt qua đỉnh tường khi ở Map Vũ Trụ trọng lực nhẹ) và 1 sàn dự phòng bên dưới mặt đất để bịt kín khe góc vuông.
+  2. **Tính điểm dịch chuyển an toàn (`GetSafeTeleportX` trong `FighterController.cs`):** Trước khi dịch chuyển ra sau lưng đối thủ bằng chiêu `ShadowStep` hoặc `ShadowCounter`, chương trình kiểm tra xem tọa độ sau lưng đối thủ có vượt ra ngoài biên `[-15.6m, +15.6m]` hay không; nếu đối thủ đang đứng ép sát góc tường không còn chỗ sau lưng, nhân vật tự động dịch chuyển ra phía trước mặt đối thủ và kẹp an toàn bên trong sân.
+  3. **Hàm kẹp tọa độ phòng hộ (`ClampWithinArenaBounds`):** Cuối mỗi khung hình, chương trình kiểm tra nếu `x` hoặc `y` của nhân vật lỡ chạm ra ngoài giới hạn sân thì lập tức kéo gọn về mép trong và đặt vận tốc hướng ra ngoài bằng `0`.
+* **Nền tảng Dữ liệu Thanh Thể Lực (`WeaponDef.cs`, `FighterController.cs` & `ShadowNetworkMessages.cs`):**
+  * Mỗi đấu thủ có `maxStamina = 100` điểm thể lực, hồi lại tự nhiên khi không ra đòn và được gửi đồng bộ qua gói tin `FighterSyncMsg` trong mạng LAN.
+  * Mỗi vũ khí có chi phí Thể lực riêng lưu trong `WeaponData`: **Quyền Giáp** tốn ít nhất (`8 / 18`), **Kiếm Katana** trung bình (`13 / 26`), **Phi Tiêu** (`12 / 25`), còn **Long Thương** tầm đánh xa nhất sẽ tốn nhiều thể lực nhất (`20 / 34`) để ngăn việc đánh khống chế liên tục.
+
+---
+
+### Thuật toán 19: Cơ Chế Chiến Đấu Thể Lực (`Stamina`), Phá Thủ (`Guard Break`) & Bot Giữ Nhịp (`FighterController.cs`, `FighterAI.cs` & `FightHUD.cs`)
+* **Kiến thức cơ bản sử dụng:** Biến lưu thời điểm (`_lastStaminaSpendTime`), phép trừ và cộng tích lũy theo `Time.deltaTime`, câu lệnh rẽ nhánh `if / else` và tỷ lệ phần trăm vẽ thanh ngang `[0..1]`.
+* **Nguyên lý tiêu hao & hồi phục Thể lực (`TryConsumeStamina` & `Update`):**
+  * Trước mỗi lần Đánh thường (`PerformNormalAttack`), Đánh mạnh (`PerformHeavyAttack`) hoặc Lướt (`TryDash` tốn `18` Thể lực), chương trình gọi hàm `TryConsumeStamina(cost)`:
+    * Nếu `currentStamina < cost` $\rightarrow$ trả về `false` (chặn không cho ra đòn), hiện chữ bay `"HẾT THỂ LỰC!"` màu vàng cam trên đầu nhân vật.
+    * Nếu đủ $\rightarrow$ trừ `currentStamina -= cost` và ghi lại thời điểm vừa dùng `_lastStaminaSpendTime = Time.time`.
+  * Sau `0.55 giây` không tiêu hao Thể lực (`Time.time - _lastStaminaSpendTime >= 0.55f`), Thể lực tự hồi lại `24 điểm/giây` (nếu đang giữ nút Đỡ thì chỉ hồi chậm `8 điểm/giây`).
+* **Cơ chế Phá Thủ (`Guard Break`) & Phần thưởng Đỡ Hoàn Hảo (`Perfect Parry`):**
+  * Nếu giữ Đỡ đòn thường khi bị đánh trúng, nhân vật mất `10` Thể lực. Nếu Thể lực tụt về `0`, nhân vật bị **PHÁ THỦ (`guardBroken = true`)**: mất trạng thái đỡ, nhận `55%` sát thương và bị choáng `0.36 giây`.
+  * Ngược lại, nếu canh đúng **Perfect Parry** (`<= 0.18 giây`), nhân vật không mất thể lực mà còn được hồi ngay **`+25` Thể lực** và **`+22` Mana**, khuyến khích lối chơi kỹ năng thay vì spam đòn.
+* **Bot biết giữ Thể lực (`FighterAI.cs`) & Thanh Thể lực trên HUD (`FightHUD.cs`):**
+  * Khi Bot thấy `currentStamina` thấp hơn chi phí đánh thường của vũ khí đang cầm, Bot tự động lùi ra sau (`-dirToTarget`) để chờ hồi thể lực rồi mới vào đánh tiếp.
+  * Trên màn hình chiến đấu, thanh Thể lực màu vàng cam (`_staminaBarTex`) được vẽ ngay dưới thanh Mana theo tỷ lệ `currentStamina / maxStamina`, và tự đổi sang màu đỏ cam (`_lowStaminaBarTex`) khi Thể lực dưới `25%` để cảnh báo người chơi.
+
+---
+
+### Thuật toán 20: Dựng Chiều Sâu 3 Lớp (Xa – Trung – Gần) Cho Map Thác Nước & Núi Lửa (`ProceduralSprites.cs` & `ArenaBuilder.cs`)
+* **Kiến thức cơ bản sử dụng:** Hai vòng lặp `for` lồng nhau duyệt mảng ảnh `Color[]`, thứ tự xếp lớp vẽ `sortingOrder` (số càng âm thì vẽ càng lùi về phía sau), hàm sóng `Mathf.Sin` và hàm nhiễu mượt `Mathf.PerlinNoise`.
+* **Nguyên lý tạo chiều sâu không gian 3 lớp bằng `sortingOrder`:**
+  * Thay vì đặt tất cả núi, thác, cây lên cùng một mặt phẳng làm cảnh bị phẳng lì, nhóm chia hậu cảnh thành **3 lớp từ xa đến gần** giống như tranh cắt giấy nhiều tầng:
+    1. **Lớp Xa (`sortingOrder = -16 .. -14`):** Dãy núi trùng điệp (`GetLayeredMountainRange`) và hàng rừng thông xa (`GetPineForestSilhouette`) được tô màu nhạt và hơi trong suốt (`alpha = 0.56 .. 0.84`), ngăn cách bằng một dải sương mờ để mắt người nhìn cảm nhận rặng núi cách xa hàng cây số.
+    2. **Lớp Trung (`sortingOrder = -13 .. -10`):** Vách đá chính, khóm trúc hai bên sườn núi, thềm đá chia **Thác nước thành 2 tầng** (ở Map 3) hoặc **Ngọn núi lửa 3D có 7 nhánh dung nham** kèm các cột đá bazan nứt lửa và **5 tia nham thạch phun cao nhịp nhàng** (`lavaFountains` trong `VolcanoEruptionAnimator` ở Map 4).
+    3. **Lớp Gần & Mặt nước/dung nham (`sortingOrder = -9 .. +6`):** Mặt hồ gợn sóng bạc (`GetRipplingWaterLagoon`) kèm **3 dải cầu vồng mờ ẩn hiện trong bọt thác** (`WaterfallPrismAnimator`) ở Map 3; và mặt **hồ dung nham nứt vỏ đá đen** (`GetCrustyLavaLake`) bốc hơi nóng ở chân Map 4.
+* **Cách vẽ 4 hình ảnh thiên nhiên mới trên mảng `Color[]` (`ProceduralSprites.cs`):**
+  * **Dãy núi xa (`GetLayeredMountainRange`) & Rừng thông (`GetPineForestSilhouette`):** Chạy vòng lặp theo chiều ngang `x`, cộng hàm `Mathf.Abs(Mathf.Sin(...))` với `Mathf.PerlinNoise(...)` để tính độ cao ngọn núi/ngọn thông `topH`. Điểm ảnh nào nằm cao hơn `topH` thì để trong suốt (`Color.clear`), điểm ảnh bên dưới thì tô sáng dần lên đỉnh.
+  * **Mặt hồ nước gợn sóng (`GetRipplingWaterLagoon`):** Dùng hàm `Mathf.Sin` theo chiều dọc `ty` để tạo các vệt sóng ngang lấp lánh màu trắng bạc trên nền nước xanh ngọc ở ngay dưới chân thác.
+  * **Mặt hồ dung nham nứt vỏ (`GetCrustyLavaLake`) & Đỉnh núi lửa 3D (`GetVolcanoPeakWithCaldera`):** Tính độ nóng `heat` từ nhiễu Perlin: chỗ `heat` thấp tô màu vỏ đá đen nguội, chỗ `heat` cao (khe nứt) tô chuyển dần sang đỏ cam và vàng rực; riêng sườn núi lửa so sánh độ cao điểm ảnh bên trái và bên phải (`n1 - n1Right`) để tạo mảng sáng – tối nổi khối 3D tự nhiên.
+
+---
+
+### Thuật toán 21: Chiều Sâu Đa Tầng & Hiệu Ứng Hậu Cảnh Động Cho Đô Thị Cyber, Ngôi Đền & Vũ Trụ (`ArenaBuilder.cs`)
+* **Kiến thức cơ bản sử dụng:** Mảng 1 chiều (`Transform[]`, `float[]`), vòng lặp `for`, phép cộng dịch chuyển `pos += speed * Time.deltaTime`, phép chia lấy dư `% 1f` để tạo chu kỳ lặp lại và câu lệnh `if / else` để quay vòng tọa độ.
+* **Cách tạo chuyển động hậu cảnh sống động cho 3 bản đồ còn lại:**
+  1. **Đô Thị Cyber (`CyberHoverTrafficAnimator`):**
+     * Thêm dãy 11 siêu cao ốc mờ phía xa (`sortingOrder = -15`) ngăn cách bằng màn sương tím để tạo độ sâu thành phố nhiều lớp.
+     * Tạo 14 luồng ánh sáng xe bay chạy ngang trên 4 làn đường trên không (`y = 0.4m .. 6.5m`): mỗi khung hình cộng `p.x += speeds[i] * dt`; nếu đi hết mép phải (`p.x > 21.5m`) thì đặt lại về mép trái (`p.x = -21.5m`) để dòng xe bay nối đuôi nhau không ngừng.
+  2. **Ngôi Đền Cổ (`SkyLanternDrifter`):**
+     * Phía sau Chính Điện và Mặt Trăng Máu, bổ sung rặng núi xa (`GetLayeredMountainRange`) và hàng rừng thông đêm (`GetPineForestSilhouette`).
+     * Tạo 14 chiếc **đèn trời giấy đỏ** từ từ bay thẳng lên trời (`p.y += riseSpeeds[i] * dt`), vừa bay vừa đung đưa nhẹ sang hai bên bằng hàm `Mathf.Sin(t * 1.15f + phases[i])`; khi bay khuất đỉnh màn hình (`p.y > 9.8m`) thì tự quay về chân núi (`p.y = -3.0m`) để bay lên đợt mới.
+  3. **Ngân Hà Vũ Trụ (`CosmicMilkyWayBand` & `CosmicShootingStarAnimator`):**
+     * Xếp chuỗi các đám mây tinh vân xoay nghiêng góc `19°` kèm vệt bụi tối ở giữa để tạo **dải Ngân Hà phát sáng vắt chéo bầu trời sao**, đồng thời mở rộng phông nền không gian phủ kín toàn bộ màn hình rộng.
+     * Sao băng (`CosmicShootingStarAnimator`) dùng phép chia lấy dư chu kỳ `cycle = ((t + phase) / duration) % 1f`: chỉ trong `22%` thời gian đầu mỗi chu kỳ (`cycle < 0.22f`), ngôi sao băng mới hiện sáng và lướt chéo qua bầu trời theo công thức đường thẳng `pos = startPos + travelVector * prog`, còn `78%` thời gian còn lại thì ẩn đi (`alpha = 0`) để sao băng thỉnh thoảng mới xẹt qua tự nhiên như ngoài đời thực.
+
+---
+
+### Thuật toán 22: Quy Đổi Kích Thước Mét Chuẩn (`SetSpriteWorldSize`), Nền Trời Tràn Viền Liền Khối & Dựng Khối Thân Đền Cổ (`ProceduralSprites.cs` & `ArenaBuilder.cs`)
+* **Kiến thức cơ bản sử dụng:** Phép chia tỷ lệ (`desiredMeters / baseMeters`), hàm chuyển màu 3 mốc (`Color.Lerp`), lũy thừa mờ dần (`Mathf.Pow(1 - t, 1.65f)`) và vòng lặp `for` xếp tầng kiến trúc.
+* **Cách sửa triệt để lỗi "khung đen trên trời" và "vạch cắt ngang" ở hậu cảnh:**
+  * Hàm `GetSkyGradientTexture` tô đặc hoàn toàn (`alpha = 1`) chuyển mượt từ màu chân trời $\rightarrow$ màu giữa $\rightarrow$ màu đỉnh trời trên tấm nền cực rộng `92m × 52m`, nên dù nhân vật nhảy cao hay camera phóng rộng ra cũng không bao giờ lộ nền đen.
+  * Hàm `GetUpwardFadeGradient` đặt độ rõ lớn nhất ở đáy (`y = 0`) và mờ dần về `0` ở đỉnh (`alpha = (1 - t)^1.65`), giúp các dải sương/ánh sáng chân trời hòa tan êm vào bầu trời mà không tạo đường cắt ngang cứng.
+* **Cách tính đúng kích thước khối thân Đền Cổ (`SetSpriteWorldSize`):**
+  * Trong Unity 2D, mỗi ảnh do code vẽ có mật độ `100 pixel = 1 mét` (ví dụ ảnh ô vuông `32px` chỉ dài `0.32m`, còn mái ngói `256px` dài tới `2.56m`). Nếu không chia lại tỷ lệ thì thân nhà sẽ bị nhỏ gấp nhiều lần mái ngói.
+  * Hàm `SetSpriteWorldSize(obj, sprite, worldW, worldH)` tính kích thước gốc `baseW = sprite.rect.width / sprite.pixelsPerUnit`, rồi gán `localScale = (worldW / baseW, worldH / baseH, 1)`. Nhờ đó từng tầng của Đền Cổ (`BuildGrandAncientPagoda`) có khối tường chính, cột sơn son, lan can ban công, khung cửa Shoji và mái đao khớp nhau từng centimet, đồng thời bỏ khối tường đặc hai biên để cảnh tràn viền liền mạch.
+
+---
+
+### Thuật toán 23: Thác Nước 2D Liền Mảng (`GetSmoothWaterfallBackdrop`) & Núi Lửa 2D Sừng Sững Trung Tâm (`GetMajesticVolcano2D`)
+* **Kiến thức cơ bản sử dụng:** Hai vòng lặp `for` tạo ảnh 2D, hàm làm mượt biên (`Mathf.SmoothStep`), sóng hình sin (`Mathf.Sin`), phép so sánh `if / else` chia mảng sáng – tối 2D và căn tọa độ chân đế không xuyên sàn.
+* **Nâng cấp Thác Nước 2D mượt mà (`BuildMysticWaterfallBackground`):**
+  * Thay vì ghép 5 cột nước tách rời dễ lộ vết cắt, nhóm vẽ **1 tấm màn thác rộng liền mảng (`14.2m × 16.8m`)** có biên mờ dần bằng `Mathf.SmoothStep` rồi cho 12 dải tia sáng lụa (`GetWaterfallStreakRibbon`, mờ dần ở cả đầu và đuôi bằng `Mathf.Sin(ty * PI)`) trôi liên tục từ trên xuống dưới.
+  * Giữ hàng tre hai bờ gọn gàng, gỡ bỏ các nhúm cây lơ lửng trên mỏm đá và tường chắn hai biên; phần sàn là cầu đá ngọc đặt trên mặt hồ gợn sóng mịn chuyển màu dần xuống tầng nước sâu `16m`.
+* **Nâng cấp Hẻm Núi Lửa 2D sừng sững (`BuildVolcanicCanyonBackground` & `BuildThermalGeyserVent`):**
+  * Thiết kế ngọn núi lửa phong cách 2D rõ khối (`GetMajesticVolcano2D`, rộng `32m`, cao `15.8m` đứng sừng sững giữa bản đồ từ sàn lên đỉnh trời), chia rõ 2 mặt sáng – tối theo sườn núi, miệng hố Caldera rực lửa và 5 dòng dung nham uốn lượn rõ nét.
+  * Để **chống lửa xuyên xuống dưới mặt sàn (`y < -3.8m`)**, nhóm đặt gốc cột luồng khí nóng (`ThermalUpdraftStream`) dùng `GetUpwardFadeGradient` tại đúng độ cao `localPosition.y = 1.92m` (đúng bằng một nửa chiều cao `3.84m` của cột khí) để mép đáy chạm khít mặt sàn `-3.78m`, đồng thời đặt điểm đặt lại của mảnh vỡ và tàn lửa luôn cao hơn mặt sàn (`y >= -3.35m`).
+
+---
+
+### Thuật toán 24: Hoàn Thiện Vũ Trụ Tràn Viền 4 Phía, Bổ Sung Hành Tinh Cân Bố Cục & Tối Ưu Sàn Đấu (`ArenaBuilder.cs`)
+* **Kiến thức cơ bản sử dụng:** Vòng lặp `for` rải đều tọa độ bằng phép nội suy `Mathf.Lerp`, góc xoay `Quaternion.Euler`, quy đổi kích thước thực `SetSpriteWorldSize` và khung chặn vô hình `BuildArenaSafetyBounds`.
+* **Lấp đầy khoảng trống bố cục & phủ sao kín toàn màn hình (`BuildCosmicGalaxyBackground` & `BuildDistantExoplanets`):**
+  * Mở rộng phạm vi sinh `260` ngôi sao lấp lánh từ `[-16.8, +16.8]` ra **`[-32m, +32m]`** theo chiều ngang và **`[-12m, +20m]`** theo chiều dọc, kết hợp nền không gian đặc 3 màu (`GetSkyGradientTexture`) và dải Ngân Hà kéo dài hai đầu để mọi góc trên/dưới/trái/phải đều tràn viền tự nhiên.
+  * Thêm cặp **Hành tinh tinh thể tím có vành đai nghiêng `-24°` + Mặt trăng vệ tinh nhỏ** tại vùng giữa bên phải `(x = +5.6m, y = +0.72m)` giúp bố cục hai nửa sân cân đối hài hòa.
+* **Tối ưu mặt sàn và ranh giới hai biên đồng bộ trên Map 2, 3, 4, 5:**
+  * Bỏ hoàn toàn các khối đá/cột tường chắn tầm nhìn ở `x = ±17m`, chỉ dùng vạch sáng mảnh `BuildSubtleEdgeMarker` kết hợp khung tường tàng hình `BuildArenaSafetyBounds` để vừa giữ nhân vật không rơi ra ngoài, vừa giữ hậu cảnh tràn viền liền mạch.
+  * Sàn đấu Map 5 (`BuildCosmicGround`) và các bệ nhảy (`BuildCosmicMeteorPlatform`) được thiết kế thành cầu năng lượng thiên thạch tối có viền tinh thể xanh-tím và lớp chiều sâu không gian bên dưới dài `16m`, tạo cảm giác chắc chắn, gọn gàng.
+
+---
+
 ## PHẦN 3: BỘ CÂU HỎI PHẢN BIỆN THƯỜNG GẶP TỪ GIẢNG VIÊN & GỢI Ý TRẢ LỜI
 
 1. **Câu hỏi 1: *"Tại sao dự án game của nhóm không cần dùng file ảnh PNG hay file nhạc MP3 bên ngoài mà vào game vẫn có đầy đủ 5 bộ Skin, 4 vũ khí, cổng Torii và âm thanh?"***
-   * **Trả lời:** Nhóm áp dụng kỹ thuật **Procedural Generation (Khởi tạo thủ tục bằng thuật toán)**. Toàn bộ hình ảnh được vẽ bằng code thông qua mảng 1 chiều `Color[]` trong file `ProceduralSprites.cs` (sử dụng phương trình đường tròn, hàm bậc 2, phép chia dư và hàm lượng giác). Tương tự, toàn bộ 13 hiệu ứng âm thanh được tổng hợp trực tiếp trên mảng `float[]` bằng sóng hình sin và nhiễu trắng trong `ProceduralAudio.cs`. Cách làm này giúp dự án cực nhẹ và vận dụng trực tiếp kiến thức **Mảng & Hàm** của môn Nhập môn CNTT.
+   * **Trả lời:** Nhóm áp dụng kỹ thuật **Procedural Generation (Khởi tạo thủ tục bằng thuật toán)**. Toàn bộ hình ảnh được vẽ bằng code thông qua mảng 1 chiều `Color[]` trong file `ProceduralSprites.cs` (sử dụng phương trình đường tròn, hàm bậc 2, phép chia dư và hàm lượng giác). Tương tự, toàn bộ 15 hiệu ứng âm thanh và 6 bản nhạc nền được tổng hợp trực tiếp trên mảng `float[]` bằng sóng hình sin và nhiễu trong `ProceduralAudio.cs`. Cách làm này giúp dự án cực nhẹ và vận dụng trực tiếp kiến thức **Mảng & Hàm** của môn Nhập môn CNTT.
 
 2. **Câu hỏi 2: *"Làm sao nhóm thiết kế được giao diện chọn màu/chiêu thức không bị tràn màn hình và thanh kỹ năng kiểu Liên Minh Huyền Thoại hoạt động như thế nào?"***
    * **Trả lời:** Ở màn hình chọn đồ, nhóm dùng thuật toán ánh xạ mảng 1 chiều sang lưới 2 chiều (`i = row * numCols + col`) bằng 2 vòng lặp `for` lồng nhau để chia 8 màu thành 2 dòng x 4 cột và 6 chiêu thức thành 2 dòng x 3 cột. Khi vào trận, thanh kỹ năng được thu gọn thành 6 ô vuông `50x50px` đặt sát góc dưới màn hình, tính tỷ lệ thời gian hồi chiêu `progress = (Time.time - lastTime) / cooldown` để vẽ màn phủ đen co dần và hiển thị số giây đếm ngược `(1 - progress) * cooldown`.
@@ -279,3 +442,17 @@ Khi giảng viên hỏi *"Nhóm mới học Nhập môn CNTT (mảng, hàm, vòn
      * Để vẽ **Mặt trăng máu (`GetRealisticBloodMoon`)** và **Hành tinh khí (`GetTexturedGasGiant`)**, nhóm tính độ sâu mặt cầu 3D $z = \sqrt{1 - r^2}$ để làm tối viền cầu và tạo vùng bóng tối bán cầu khuyết (Terminator Shadow), kết hợp Perlin Noise để vẽ các dải mây bão và hố thiên thạch.
      * Để vẽ **Mái chùa cong (`GetCurvedTempleRoof`)** và **Đỉnh núi lửa (`GetVolcanoPeakWithCaldera`)**, nhóm dùng hàm đa thức bậc cao theo tọa độ $x$ để uốn cong hai đầu mái đao vểnh lên hoặc tạo sườn núi hình nón có hố Caldera lõm xuống ở đỉnh.
      * Để vẽ **Tảng đá tự nhiên (`GetOrganicRockBoulder`)** và **Mây khói (`GetSoftSmokePuff`)**, nhóm dùng Perlin Noise làm biến dạng biên dạng hình học, giúp mỗi tảng đá và cụm khói có hình thù gồ ghề, mềm mại hoàn toàn tự nhiên.
+
+9. **Câu hỏi 9: *"Làm sao game phát được nhạc nền riêng cho từng bản đồ mà vẫn không cần chép file nhạc MP3 nào vào thư mục dự án?"***
+   * **Trả lời:** Trong `ProceduralAudio.cs`, nhóm dùng một mảng số thực `float[] samples` dài `6.4 giây` kết hợp các mảng tần số nốt nhạc (tính bằng Hz) và vòng lặp `for` chạy hàm sóng lượng giác `Mathf.Sin()`. Mỗi bản đồ có mảng nốt và nhịp trống riêng (ví dụ Đền Cổ dùng thang âm 5 nốt phương Đông, Thác Nước dùng nhiễu làm mượt tạo tiếng suối chảy). Cuối cùng, nhóm đặt `_bgmSource.loop = true` để đoạn nhạc tự lặp lại mượt mà và tự chuyển bài mỗi khi người chơi đổi sang bản đồ khác.
+
+10. **Câu hỏi 10: *"Tại sao chế độ Luyện Tập không bị hết giờ hay K.O., và làm sao đổi nhanh bản đồ hay chế độ Bot ngay khi đang chơi?"***
+    * **Trả lời:** Nhóm dùng một biến cờ `bool isTrainingMode` để kiểm tra bằng câu lệnh `if`: trong `GameManager.Update()`, nếu `isTrainingMode == true` thì bỏ qua bước trừ thời gian và bỏ qua kiểm tra thắng/thua; trong `FighterController.TakeDamage()`, nhóm giữ máu luôn $\ge 1$ bằng `Mathf.Max(1, ...)` và tự hồi đầy máu/Mana sau `2.2 giây` đứng yên. Còn nút đổi Bot và đổi Bản đồ dùng đúng toán tử chia lấy dư `% 3` và `% 5` để xoay vòng qua các giá trị `enum` rồi gọi lại `RebuildArena()`.
+
+11. **Câu hỏi 11: *"Làm sao nhóm khắc phục lỗi nhân vật lướt văng ra khỏi góc màn hình, và thanh Thể lực (`Stamina`) giải quyết bài toán cân bằng vũ khí tầm xa như thế nào?"***
+    * **Trả lời:**
+      * **Về chống văng khỏi sân:** Nhóm kết hợp 2 lớp bảo vệ: (1) Vật lý: hàm `BuildArenaSafetyBounds()` dựng khung rào 4 phía dày `6m` kèm trần chặn ở `y = 14.2m` cho cả 5 bản đồ; (2) Tọa độ: hàm `GetSafeTeleportX()` và `ClampWithinArenaBounds()` dùng `Mathf.Clamp` giữ tọa độ nhân vật luôn nằm gọn trong lòng sân `[-15.7m, +15.7m]`, kể cả khi dịch chuyển sau lưng đối thủ đang đứng sát tường.
+      * **Về thanh Thể lực (`Stamina`):** Mỗi đòn đánh thường, đánh mạnh và cú lướt đều trừ điểm `currentStamina` (tối đa `100`, tự hồi `24 điểm/giây` sau `0.55 giây` nghỉ tay). Vũ khí tầm xa như **Long Thương** tiêu tốn nhiều thể lực nhất (`20` điểm đánh thường, `34` điểm đánh mạnh — tối đa 5 nhịp đâm là cạn sức), nên không thể đứng xa đâm khống chế vô hạn. Ngược lại, người chơi canh đúng **Đỡ Hoàn Hảo (`Perfect Parry`)** được thưởng ngay `+25` Thể lực để phản công.
+
+12. **Câu hỏi 12: *"Khi vẽ nhiều hình ảnh có kích thước pixel khác nhau bằng code (`32px`, `128px`, `256px`), làm sao nhóm căn chuẩn tỷ lệ để thân Đền Cổ không bị lệch với mái ngói và nền trời tràn viền 4 phía không bị hở khung đen?"***
+    * **Trả lời:** Vì Unity quy ước `100 pixel = 1 mét`, nhóm viết hàm dùng chung `SetSpriteWorldSize(obj, sprite, worldW, worldH)` chia kích thước mét mong muốn cho kích thước gốc `(sprite.rect.width / 100f)` để gán chính xác `localScale`. Nhờ vậy phần thân đền, cột gỗ, ban công, mái ngói và mặt sàn luôn khớp khít theo mét thực tế. Để tạo hiệu ứng tràn viền 4 phía, nhóm tạo tấm bầu trời 3 màu đặc hoàn toàn (`alpha = 1`) rộng `92m × 52m`, dùng gradient mờ dần lên trên (`GetUpwardFadeGradient`) để xóa vạch cắt ngang, kéo lớp chân sàn sâu `16m` xuống đáy và bỏ các khối tường chắn đặc hai bên.

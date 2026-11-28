@@ -26,6 +26,7 @@ namespace ShadowFight2D.Network
         public int facing;
         public int health;
         public float mana;
+        public float stamina;
         public int state;
         public int combo;
         public int weaponType;
@@ -67,6 +68,12 @@ namespace ShadowFight2D.Network
         public int activeArena;
         public string mapVoteSummary;
         public string bannerText;
+        public int p1Damage;
+        public int p1MaxCombo;
+        public int p1Parries;
+        public int p2Damage;
+        public int p2MaxCombo;
+        public int p2Parries;
     }
 
     public struct PlayerAssignMsg : NetworkMessage

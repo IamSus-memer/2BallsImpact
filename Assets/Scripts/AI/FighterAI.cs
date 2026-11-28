@@ -44,14 +44,39 @@ namespace ShadowFight2D.AI
 
         private void Update()
         {
-            if (_self.controlType == ControlType.Human || _self.controlType == ControlType.NetworkRemote || _self.IsDead) return;
+            if (_self.controlType == ControlType.NetworkRemote || _self.IsDead) return;
             if (Time.timeScale == 0f) return;
             if (UI.FightHUD.Instance != null && UI.FightHUD.Instance.matchState != MatchState.Fighting) return;
+
+            bool isTraining = UI.FightHUD.Instance != null && UI.FightHUD.Instance.isTrainingMode;
+            if (!isTraining && _self.controlType == ControlType.Human) return;
 
             if (_target == null)
             {
                 _target = _self.opponent;
                 if (_target == null) return;
+            }
+
+            if (isTraining)
+            {
+                TrainingBotMode botMode = UI.FightHUD.Instance.trainingBotMode;
+                if (botMode == TrainingBotMode.Dummy)
+                {
+                    _self.SetBlocking(false);
+                    _self.ExecuteMovement(0f, 0f, false);
+                    return;
+                }
+                if (botMode == TrainingBotMode.AutoBlock)
+                {
+                    float d = Vector2.Distance(transform.position, _target.transform.position);
+                    bool shouldGuard = d < 4.2f || _target.state == FighterState.Attack || _target.state == FighterState.HeavyAttack || _target.state == FighterState.SkillCast;
+                    _self.SetBlocking(shouldGuard);
+                    if (!shouldGuard)
+                    {
+                        _self.ExecuteMovement(0f, 0f, false);
+                    }
+                    return;
+                }
             }
 
             _decisionTimer += Time.deltaTime;
@@ -92,7 +117,7 @@ namespace ShadowFight2D.AI
 
                 if (_target.state == FighterState.SkillCast && Mathf.Abs(diffY) < 1.6f)
                 {
-                    if (_self.DashCooldownProgress >= 1f && Random.value < 0.75f)
+                    if (_self.DashCooldownProgress >= 1f && _self.HasStamina(18f) && Random.value < 0.75f)
                     {
                         _self.TryDash(new Vector2(-dirToTarget * 0.35f, 0.92f).normalized);
                         return;
@@ -104,15 +129,13 @@ namespace ShadowFight2D.AI
                 float parryChance = difficulty == ControlType.AI_Hard ? 0.75f : (difficulty == ControlType.AI_Medium ? 0.45f : 0.15f);
                 float dodgeChance = difficulty == ControlType.AI_Hard ? 0.85f : 0.5f;
 
-                if (dist < 3.5f && Random.value < parryChance)
+                if (dist < 3.5f && _self.HasStamina(12f) && Random.value < parryChance)
                 {
-                    // Block / Parry
                     _self.SetBlocking(true);
                     return;
                 }
-                else if (Random.value < dodgeChance && _self.DashCooldownProgress >= 1f)
+                else if (Random.value < dodgeChance && _self.DashCooldownProgress >= 1f && _self.HasStamina(18f))
                 {
-                    // Omnidirectional Dash to evade!
                     Vector2 evadeDir = new Vector2(-dirToTarget, Random.value > 0.5f ? 0.8f : -0.2f).normalized;
                     _self.TryDash(evadeDir);
                     return;
@@ -140,24 +163,61 @@ namespace ShadowFight2D.AI
                 }
             }
 
-            // 3. ATTACK EXECUTION IF IN RANGE
             if (dist <= preferredRange + 0.4f && Mathf.Abs(diffY) < 1.6f)
             {
-                if (Random.value < 0.25f)
+                if (_self.WeaponData != null && !_self.HasStamina(_self.WeaponData.normalStaminaCost))
+                {
+                    _self.ExecuteMovement(-dirToTarget, 0f, false);
+                    return;
+                }
+
+                if (_self.WeaponData != null && _self.HasStamina(_self.WeaponData.heavyStaminaCost) && Random.value < 0.25f)
                 {
                     _self.PerformHeavyAttack();
                 }
-                else
+                else if (_self.WeaponData == null || _self.HasStamina(_self.WeaponData.normalStaminaCost))
                 {
                     _self.PerformNormalAttack();
                 }
                 return;
             }
 
-            // 4. SPACING, TACTICAL ZONES & REPOSITIONING
             float moveX = 0f;
             float moveY = 0f;
             bool jump = false;
+
+            if (difficulty != ControlType.AI_Easy && Arena.ArenaBuilder.Instance != null)
+            {
+                ArenaType mapType = Arena.ArenaBuilder.Instance.currentArenaType;
+                float hpRatio = (float)_self.currentHealth / Mathf.Max(1, _self.maxHealth);
+                float absX = Mathf.Abs(transform.position.x);
+
+                if (mapType == ArenaType.AncientTemple && hpRatio < 0.28f && absX <= 5.0f)
+                {
+                    float escapeDir = transform.position.x >= 0f ? 1f : -1f;
+                    if (_self.DashCooldownProgress >= 1f && Random.value < 0.6f)
+                    {
+                        _self.TryDash(new Vector2(escapeDir, 0.25f).normalized);
+                        return;
+                    }
+                    _self.ExecuteMovement(escapeDir, 0f, false);
+                    return;
+                }
+
+                if (mapType == ArenaType.MysticWaterfall && hpRatio < 0.55f && dist > 3.5f && absX > 4.2f)
+                {
+                    float toWaterfall = -Mathf.Sign(transform.position.x);
+                    _self.ExecuteMovement(toWaterfall, 0f, false);
+                    return;
+                }
+
+                if (mapType == ArenaType.VolcanicCanyon && absX > 10.6f && dist < 4.5f)
+                {
+                    float toGeyser = Mathf.Sign(transform.position.x) * (absX < 11.8f ? 1f : -1f);
+                    _self.ExecuteMovement(toGeyser, 0f, true);
+                    return;
+                }
+            }
 
             if (_self.currentMana < 30f && dist > 4.2f && difficulty != ControlType.AI_Easy)
             {

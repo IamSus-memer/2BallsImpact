@@ -58,6 +58,8 @@ namespace ShadowFight2D.UI
 
         public ArenaType activeMatchArena = ArenaType.CyberCity;
         public string mapVoteSummaryText = "";
+        public bool isTrainingMode = false;
+        public TrainingBotMode trainingBotMode = TrainingBotMode.Dummy;
 
         // Mirror Network settings
         public string serverIpInput = "127.0.0.1";
@@ -96,6 +98,8 @@ namespace ShadowFight2D.UI
         private Texture2D _p1BarTex;
         private Texture2D _p2BarTex;
         private Texture2D _manaBarTex;
+        private Texture2D _staminaBarTex;
+        private Texture2D _lowStaminaBarTex;
         private Texture2D _ghostBarTex;
         private Texture2D _vsBgTex;
         private Texture2D _netBarBgTex;
@@ -185,6 +189,8 @@ namespace ShadowFight2D.UI
             _p1BarTex = MakeTex(2, 2, new Color(0.0f, 0.85f, 1f));
             _p2BarTex = MakeTex(2, 2, new Color(1f, 0.15f, 0.3f));
             _manaBarTex = MakeTex(2, 2, new Color(0.2f, 0.5f, 1f));
+            _staminaBarTex = MakeTex(2, 2, new Color(1f, 0.78f, 0.18f));
+            _lowStaminaBarTex = MakeTex(2, 2, new Color(1f, 0.32f, 0.14f));
             _ghostBarTex = MakeTex(2, 2, new Color(1f, 0.9f, 0.4f, 0.8f));
             _vsBgTex = MakeTex(2, 2, new Color(0.15f, 0.1f, 0.05f, 0.98f));
             _netBarBgTex = MakeTex(2, 2, new Color(0.08f, 0.1f, 0.14f, 0.95f));
@@ -215,6 +221,8 @@ namespace ShadowFight2D.UI
             DestroyTex(_p1BarTex);
             DestroyTex(_p2BarTex);
             DestroyTex(_manaBarTex);
+            DestroyTex(_staminaBarTex);
+            DestroyTex(_lowStaminaBarTex);
             DestroyTex(_ghostBarTex);
             DestroyTex(_vsBgTex);
             DestroyTex(_netBarBgTex);
@@ -327,8 +335,7 @@ namespace ShadowFight2D.UI
                 if (_bannerTimer <= 0) _bannerText = "";
             }
 
-            // Quick Restart key
-            if (InputHelper.IsKeyDown(KeyCode.R))
+            if (InputHelper.IsKeyDown(KeyCode.R) && matchState != MatchState.Selection && matchState != MatchState.Paused)
             {
                 RestartMatch();
             }
@@ -461,14 +468,18 @@ namespace ShadowFight2D.UI
                 {
                     DrawPauseMenu();
                 }
+                else if (matchState == MatchState.MatchOver)
+                {
+                    DrawMatchOverScreen();
+                }
             }
 
-            if (showGuidebook && matchState != MatchState.Paused)
+            if (showGuidebook && matchState != MatchState.Paused && matchState != MatchState.MatchOver)
             {
                 DrawGuidebookModal();
             }
 
-            if (!string.IsNullOrEmpty(_bannerText) && matchState != MatchState.RoundIntro && matchState != MatchState.Paused)
+            if (!string.IsNullOrEmpty(_bannerText) && matchState != MatchState.RoundIntro && matchState != MatchState.Paused && matchState != MatchState.MatchOver)
             {
                 DrawBanner();
             }
@@ -894,34 +905,47 @@ namespace ShadowFight2D.UI
             // Player 2 Card (with character preview box inside at the bottom)
             DrawPlayerSelectionPanel(new Rect(p2X, topY, panelWidth, panelHeight), 2, isOnlineMode: false);
 
-            // Bottom Action Bar
             float bottomY = h - 54f;
-            float backBottomW = 180f;
-            float guideBtnW = 260f;
-            float startBtnW = 380f;
-            float totalBottomW = backBottomW + 12f + guideBtnW + 12f + startBtnW;
+            float btnGap = 10f;
+            float backBottomW = Mathf.Min(155f, w * 0.14f);
+            float guideBtnW = Mathf.Min(195f, w * 0.18f);
+            float trainBtnW = Mathf.Min(215f, w * 0.21f);
+            float startBtnW = Mathf.Min(340f, w * 0.34f);
+            float totalBottomW = backBottomW + guideBtnW + trainBtnW + startBtnW + btnGap * 3f;
             float startX = (w - totalBottomW) * 0.5f;
 
             GUI.backgroundColor = new Color(0.28f, 0.32f, 0.42f);
-            if (GUI.Button(new Rect(startX, bottomY, backBottomW, 46f), "⬅️ MENU CHÍNH", new GUIStyle(_buttonStyle) { fontSize = 14 }))
+            if (GUI.Button(new Rect(startX, bottomY, backBottomW, 46f), "⬅️ MENU CHÍNH", new GUIStyle(_buttonStyle) { fontSize = 13 }))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
                 currentMenuMode = GameMenuMode.MainMenu;
             }
 
+            float guideX = startX + backBottomW + btnGap;
             GUI.backgroundColor = showGuidebook ? new Color(1f, 0.82f, 0.2f) : new Color(0.22f, 0.62f, 0.95f);
-            if (GUI.Button(new Rect(startX + backBottomW + 12f, bottomY, guideBtnW, 46f), "📖 SỔ TAY [F1]", new GUIStyle(_buttonStyle) { fontSize = 15 }))
+            if (GUI.Button(new Rect(guideX, bottomY, guideBtnW, 46f), "📖 SỔ TAY [F1]", new GUIStyle(_buttonStyle) { fontSize = 14 }))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
                 showGuidebook = !showGuidebook;
             }
 
-            Rect startRect = new Rect(startX + backBottomW + 12f + guideBtnW + 12f, bottomY, startBtnW, 46f);
+            float trainX = guideX + guideBtnW + btnGap;
+            GUI.backgroundColor = new Color(0.75f, 0.35f, 0.95f);
+            if (GUI.Button(new Rect(trainX, bottomY, trainBtnW, 46f), "🥊 LUYỆN TẬP (TRAINING)", new GUIStyle(_buttonStyle) { fontSize = 13, fontStyle = FontStyle.Bold }))
+            {
+                ProceduralAudio.Play(SoundType.MenuClick, 0.85f);
+                showGuidebook = false;
+                StartTrainingMode();
+            }
+
+            float fightX = trainX + trainBtnW + btnGap;
+            Rect startRect = new Rect(fightX, bottomY, startBtnW, 46f);
             GUI.backgroundColor = new Color(0.12f, 0.88f, 0.38f);
-            if (GUI.Button(startRect, "⚔️ BẮT ĐẦU TRẬN ĐẤU (FIGHT!) ⚔️", new GUIStyle(_buttonStyle) { fontSize = 16, fontStyle = FontStyle.BoldAndItalic }))
+            if (GUI.Button(startRect, "⚔️ BẮT ĐẦU TRẬN ĐẤU (FIGHT!) ⚔️", new GUIStyle(_buttonStyle) { fontSize = 15, fontStyle = FontStyle.BoldAndItalic }))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
                 showGuidebook = false;
+                isTrainingMode = false;
                 StartDuel();
             }
             GUI.backgroundColor = Color.white;
@@ -1512,6 +1536,79 @@ namespace ShadowFight2D.UI
             }
         }
 
+        public void StartTrainingMode()
+        {
+            if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.IsNetworkActive)
+            {
+                isTrainingMode = false;
+                StartDuel();
+                return;
+            }
+
+            if (GameManager.Instance != null && GameManager.Instance.IsPaused)
+            {
+                GameManager.Instance.ResumeGame();
+            }
+
+            if (_countdownCoroutine != null)
+            {
+                StopCoroutine(_countdownCoroutine);
+                _countdownCoroutine = null;
+            }
+
+            isTrainingMode = true;
+            trainingBotMode = TrainingBotMode.Dummy;
+            currentRound = 1;
+            p1RoundWins = 0;
+            p2RoundWins = 0;
+            matchTimer = 99f;
+            introMainText = "";
+            introSubText = "";
+
+            if (p1ColorIndex == p2ColorIndex)
+            {
+                p2ColorIndex = FighterCustomization.GetNonDuplicateColorIndex(p2ColorIndex, p1ColorIndex);
+            }
+
+            activeMatchArena = p1SelectedArena;
+            if (Arena.ArenaBuilder.Instance != null)
+            {
+                Arena.ArenaBuilder.Instance.RebuildArena(activeMatchArena);
+            }
+
+            if (p1 != null)
+            {
+                p1.controlType = ControlType.Human;
+                Color c1 = FighterCustomization.GetColor(p1ColorIndex);
+                p1.ApplyCustomization(c1, p1SelectedSkin, p1ColorIndex);
+                p1.ApplyLoadout(p1SelectedWeapon, p1SelectedSkill1, p1SelectedSkill2);
+                p1.ResetMatchStats();
+                p1.ResetForRound(new Vector3(-5.5f, -3.35f, 0));
+                p1.SetFacing(1);
+            }
+
+            if (p2 != null)
+            {
+                p2.controlType = ControlType.AI_Medium;
+                Color c2 = FighterCustomization.GetColor(p2ColorIndex);
+                p2.ApplyCustomization(c2, p2SelectedSkin, p2ColorIndex);
+                p2.ApplyLoadout(p2SelectedWeapon, p2SelectedSkill1, p2SelectedSkill2);
+                p2.ResetMatchStats();
+                p2.ResetForRound(new Vector3(5.5f, -3.35f, 0));
+                p2.SetFacing(-1);
+
+                var ai = p2.GetComponent<AI.FighterAI>();
+                if (ai != null)
+                {
+                    ai.difficulty = ControlType.AI_Medium;
+                    ai.ConfigureDifficulty();
+                }
+            }
+
+            matchState = MatchState.Fighting;
+            ShowBanner("🥊 CHẾ ĐỘ LUYỆN TẬP — KHÔNG GIỚI HẠN THỜI GIAN", 2.2f);
+        }
+
         public void StartDuel()
         {
             if (GameManager.Instance != null && GameManager.Instance.IsPaused)
@@ -1519,13 +1616,22 @@ namespace ShadowFight2D.UI
                 GameManager.Instance.ResumeGame();
             }
 
+            if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.IsNetworkActive)
+            {
+                isTrainingMode = false;
+            }
+
             if (p1ColorIndex == p2ColorIndex)
             {
                 p2ColorIndex = FighterCustomization.GetNonDuplicateColorIndex(p2ColorIndex, p1ColorIndex);
             }
 
-            if (matchState == MatchState.Selection || (currentRound == 1 && p1RoundWins == 0 && p2RoundWins == 0))
+            bool isNewMatch = (matchState == MatchState.Selection || matchState == MatchState.MatchOver || (currentRound == 1 && p1RoundWins == 0 && p2RoundWins == 0));
+            if (isNewMatch)
             {
+                if (p1 != null) p1.ResetMatchStats();
+                if (p2 != null) p2.ResetMatchStats();
+
                 if (ShadowNetworkManager.Instance == null || !ShadowNetworkManager.Instance.IsNetworkActive || ShadowNetworkManager.Instance.CurrentRole != NetworkPlayRole.Client)
                 {
                     ResolveArenaVote();
@@ -1728,16 +1834,33 @@ namespace ShadowFight2D.UI
                 GUI.Label(netRect, text, new GUIStyle(EditorBoldLabel()) { fontSize = 11, alignment = TextAnchor.MiddleCenter, normal = { textColor = c } });
             }
 
-            // Timer in Center
             float timerW = 76f;
             Rect timerRect = new Rect((w - timerW) * 0.5f, topY - 4f, timerW, 42f);
             GUI.DrawTexture(timerRect, _darkTex);
-            GUI.Label(timerRect, Mathf.CeilToInt(matchTimer).ToString(), _titleStyle);
 
-            // Round Tracker under timer
-            GUI.Label(new Rect(timerRect.x - 10f, timerRect.y + 39f, timerW + 20f, 18f), $"ROUND {currentRound}", _subStyle);
+            bool isUrgent = !isTrainingMode && matchState == MatchState.Fighting && matchTimer <= 10f;
+            if (isUrgent)
+            {
+                float flash = Mathf.PingPong(Time.unscaledTime * 5f, 1f);
+                Color urgentCol = Color.Lerp(new Color(1f, 0.22f, 0.22f), new Color(1f, 0.92f, 0.25f), flash);
+                DrawNeonBorder(timerRect, urgentCol, 2.5f);
+                GUIStyle urgentTimerStyle = new GUIStyle(_titleStyle) { normal = { textColor = urgentCol } };
+                GUI.Label(timerRect, Mathf.Max(0, Mathf.CeilToInt(matchTimer)).ToString(), urgentTimerStyle);
+            }
+            else if (isTrainingMode)
+            {
+                DrawNeonBorder(timerRect, new Color(0.75f, 0.42f, 1f), 2f);
+                GUIStyle infStyle = new GUIStyle(_titleStyle) { fontSize = 30, normal = { textColor = new Color(0.85f, 0.65f, 1f) } };
+                GUI.Label(timerRect, "∞", infStyle);
+            }
+            else
+            {
+                GUI.Label(timerRect, Mathf.CeilToInt(matchTimer).ToString(), _titleStyle);
+            }
 
-            // Compact Pause & Guidebook Buttons under Round Tracker
+            string roundSubtitle = isTrainingMode ? "TRAINING" : $"ROUND {currentRound}";
+            GUI.Label(new Rect(timerRect.x - 10f, timerRect.y + 39f, timerW + 20f, 18f), roundSubtitle, _subStyle);
+
             float topBtnW = 92f;
             Rect pauseBtnRect = new Rect(w * 0.5f - topBtnW - 3f, timerRect.y + 58f, topBtnW, 22f);
             GUI.backgroundColor = new Color(0.28f, 0.35f, 0.45f, 0.9f);
@@ -1766,7 +1889,11 @@ namespace ShadowFight2D.UI
                 new GUIStyle(_subStyle) { fontSize = 10, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.55f, 0.92f, 1f, 0.85f) } }
             );
 
-            // PLAYER 1 HP & MANA (LEFT)
+            if (isTrainingMode && matchState == MatchState.Fighting)
+            {
+                DrawTrainingQuickBar(w * 0.5f, timerRect.y + 100f);
+            }
+
             if (p1 != null)
             {
                 float p1X = timerRect.x - barWidth - 22f;
@@ -1790,18 +1917,28 @@ namespace ShadowFight2D.UI
                 float manaRatio = Mathf.Clamp01(p1.currentMana / p1.maxMana);
                 GUI.DrawTexture(new Rect(p1X + barWidth * (1f - manaRatio), manaY, barWidth * manaRatio, manaH), _manaBarTex);
 
-                DrawRoundWinOrbs(p1X, manaY + manaH + 4f, barWidth, p1RoundWins, true, p1.themeColor);
+                float staminaY = manaY + manaH + 2f;
+                float staminaH = 6f;
+                GUI.DrawTexture(new Rect(p1X, staminaY, barWidth, staminaH), _darkTex);
+                float staRatio = Mathf.Clamp01(p1.currentStamina / p1.maxStamina);
+                Texture2D p1StaTex = staRatio < 0.25f ? _lowStaminaBarTex : _staminaBarTex;
+                GUI.DrawTexture(new Rect(p1X + barWidth * (1f - staRatio), staminaY, barWidth * staRatio, staminaH), p1StaTex);
 
-                // League of Legends Style Compact Action Dock (Bottom-Left)
+                DrawRoundWinOrbs(p1X, staminaY + staminaH + 4f, barWidth, p1RoundWins, true, p1.themeColor);
+
+                if (!string.IsNullOrEmpty(p1.activeArenaBuffText))
+                {
+                    DrawArenaBuffBadge(new Rect(p1X, staminaY + staminaH + 22f, 215f, 20f), p1.activeArenaBuffText, p1.activeArenaBuffColor, false);
+                }
+
                 DrawLoLActionDock(p1, 14f, h - 68f, false);
 
                 if (p1.ComboHits > 1)
                 {
-                    GUI.Label(new Rect(p1X, topY + 56f, 190f, 32f), $"{p1.ComboHits} HITS COMBO!", _comboStyle);
+                    GUI.Label(new Rect(p1X, topY + 86f, 190f, 32f), $"{p1.ComboHits} HITS COMBO!", _comboStyle);
                 }
             }
 
-            // PLAYER 2 HP & MANA (RIGHT)
             if (p2 != null)
             {
                 float p2X = timerRect.x + timerW + 22f;
@@ -1825,15 +1962,26 @@ namespace ShadowFight2D.UI
                 float manaRatio = Mathf.Clamp01(p2.currentMana / p2.maxMana);
                 GUI.DrawTexture(new Rect(p2X, manaY, barWidth * manaRatio, manaH), _manaBarTex);
 
-                DrawRoundWinOrbs(p2X, manaY + manaH + 4f, barWidth, p2RoundWins, false, p2.themeColor);
+                float staminaY = manaY + manaH + 2f;
+                float staminaH = 6f;
+                GUI.DrawTexture(new Rect(p2X, staminaY, barWidth, staminaH), _darkTex);
+                float staRatio = Mathf.Clamp01(p2.currentStamina / p2.maxStamina);
+                Texture2D p2StaTex = staRatio < 0.25f ? _lowStaminaBarTex : _staminaBarTex;
+                GUI.DrawTexture(new Rect(p2X, staminaY, barWidth * staRatio, staminaH), p2StaTex);
 
-                // League of Legends Style Compact Action Dock (Bottom-Right)
+                DrawRoundWinOrbs(p2X, staminaY + staminaH + 4f, barWidth, p2RoundWins, false, p2.themeColor);
+
+                if (!string.IsNullOrEmpty(p2.activeArenaBuffText))
+                {
+                    DrawArenaBuffBadge(new Rect(p2X + barWidth - 215f, staminaY + staminaH + 22f, 215f, 20f), p2.activeArenaBuffText, p2.activeArenaBuffColor, true);
+                }
+
                 float dockW = 6 * 50f + 5 * 4f + 12f;
                 DrawLoLActionDock(p2, w - dockW - 14f, h - 68f, true);
 
                 if (p2.ComboHits > 1)
                 {
-                    GUI.Label(new Rect(p2X + barWidth - 190f, topY + 56f, 190f, 32f), $"{p2.ComboHits} HITS COMBO!", _comboStyle);
+                    GUI.Label(new Rect(p2X + barWidth - 190f, topY + 86f, 190f, 32f), $"{p2.ComboHits} HITS COMBO!", _comboStyle);
                 }
             }
         }
@@ -1897,7 +2045,7 @@ namespace ShadowFight2D.UI
                 GetSkillIconBadge(f.skill2), isP1 ? "I" : "Y/5", f.Skill2CooldownProgress, s2Rem, f.Skill2Data.manaCost, f.currentMana, f.themeColor);
 
             // Slot 4: Dash (E / Shift)
-            float dashRem = (1f - f.DashCooldownProgress) * f.dashCooldown;
+            float dashRem = (1f - f.DashCooldownProgress) * f.EffectiveDashCooldown;
             DrawLoLSlot(new Rect(startX + (slotSize + gap) * 4, slotY, slotSize, slotSize),
                 "💨\nDASH", isP1 ? "Shift" : "R-Shf", f.DashCooldownProgress, dashRem, 0, f.currentMana, f.themeColor);
 
@@ -2067,9 +2215,10 @@ namespace ShadowFight2D.UI
                 GUILayout.Label("🛡️ CƠ CHẾ CHIẾN ĐẤU CỐT LÕI:", hStyle);
                 GUILayout.Label(
                     "1. ĐỠ ĐÒN HOÀN HẢO (PERFECT PARRY - Cửa sổ 0.18 giây):\n" +
-                    "   Nếu bạn nhấn phím Đỡ [L / M] ngay khoảnh khắc đòn đánh của đối phương chạm tới (trong vòng 0.18s), bạn sẽ kích hoạt PARRY: Miễn nhiễm 100% sát thương, hồi ngay +22 Mana và làm đối thủ bị choáng (Stun) 0.45s!\n" +
-                    "2. ĐỠ ĐÒN THƯỜNG (BLOCK): Giữ phím Đỡ giúp giảm 75% sát thương nhận vào và hồi +10 Mana mỗi lần chịu đòn.\n" +
-                    "3. LƯỚT VÔ HƯỚNG (360° OMNIDIRECTIONAL DASH): Phím [Shift] giúp nhân vật lướt nhanh theo bất kỳ hướng mũi tên nào đang giữ và BẤT TỬ (miễn nhiễm sát thương) trong suốt 0.22 giây lướt.", bStyle);
+                    "   Nếu bạn nhấn phím Đỡ [L / M] ngay khoảnh khắc đòn đánh chạm tới (trong 0.18s): Miễn nhiễm 100% sát thương, hồi ngay +22 Mana, +25 Thể lực và làm choáng đối thủ 0.45s!\n" +
+                    "2. ĐỠ ĐÒN THƯỜNG (BLOCK): Giữ phím Đỡ giúp giảm 75% sát thương và hồi +10 Mana nhưng tốn 10 Thể lực mỗi đòn chặn (cạn Thể lực sẽ bị PHÁ THỦ!).\n" +
+                    "3. THANH THỂ LỰC (STAMINA - Thanh màu Vàng dưới Mana): Mọi đòn đánh và Lướt [Shift] (18 STA) đều tốn Thể lực. Nghỉ tay 0.55s sẽ tự hồi nhanh 24/giây.\n" +
+                    "4. LƯỚT VÔ HƯỚNG (360° DASH): Phím [Shift] lướt theo hướng phím đang giữ và bất tử trong 0.22 giây lướt.", bStyle);
             }
             else if (_guidebookTab == 1)
             {
@@ -2085,7 +2234,7 @@ namespace ShadowFight2D.UI
 
                     GUILayout.Label($"★ {wd.vietnameseTitle.ToUpper()}", new GUIStyle(hStyle) { normal = { textColor = Color.cyan } });
                     GUILayout.Label(
-                        $"   • Tầm đánh: {wd.attackRange}m   |   Tốc độ ra đòn: {wd.attackSpeed}s   |   Hồi Mana mỗi đòn trúng: +{wd.manaGainOnHit} MP\n" +
+                        $"   • Tầm đánh: {wd.attackRange}m   |   Tốc độ ra đòn: {wd.attackSpeed}s   |   Thể lực: {wd.normalStaminaCost:F0} / {wd.heavyStaminaCost:F0} STA   |   Hồi Mana: +{wd.manaGainOnHit} MP\n" +
                         $"   • Sát thương chuỗi Combo [J]: [{comboStr}]   |   Sát thương đòn Mạnh [K]: {wd.heavyDamage} DMG\n" +
                         $"   • Đòn Mạnh Đặc Trưng [K]: {heavyMove}\n" +
                         $"   • Mô tả: {wd.description}", bStyle);
@@ -2181,23 +2330,199 @@ namespace ShadowFight2D.UI
             GUI.Label(new Rect(boxRect.x, boxRect.y + 130f, boxRect.width, 24f), "★ ĐANG CHỜ VÀO TRẬN - CÁC ĐẤU THỦ ĐANG VÀO THẾ SẴN SÀNG ★", new GUIStyle(_subStyle) { fontSize = 11, fontStyle = FontStyle.Bold, normal = { textColor = new Color(1f, 0.85f, 0.25f) } });
         }
 
-        // --- PAUSE MENU OVERLAY ---
+        private void DrawArenaBuffBadge(Rect rect, string text, Color accent, bool alignRight)
+        {
+            GUI.DrawTexture(rect, _lolHudBgTex);
+            DrawNeonBorder(rect, new Color(accent.r, accent.g, accent.b, 0.85f), 1.5f);
+            GUIStyle badgeStyle = new GUIStyle(GUI.skin.label)
+            {
+                alignment = alignRight ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft,
+                fontSize = 10,
+                fontStyle = FontStyle.Bold,
+                normal = { textColor = Color.Lerp(accent, Color.white, 0.35f) }
+            };
+            GUI.Label(new Rect(rect.x + 6f, rect.y, rect.width - 12f, rect.height), text, badgeStyle);
+        }
+
+        private void DrawTrainingQuickBar(float centerX, float y)
+        {
+            float barW = 376f;
+            float barH = 26f;
+            Rect barRect = new Rect(centerX - barW * 0.5f, y, barW, barH);
+            GUI.DrawTexture(barRect, _lolHudBgTex);
+            DrawNeonBorder(barRect, new Color(0.75f, 0.42f, 1f, 0.75f), 1.5f);
+
+            string botLabel = trainingBotMode == TrainingBotMode.Dummy
+                ? "🤖 BOT: ĐỨNG YÊN"
+                : (trainingBotMode == TrainingBotMode.AutoBlock ? "🛡️ BOT: TỰ ĐỠ" : "⚔️ BOT: ĐÁNH TRẢ");
+
+            GUIStyle miniBtn = new GUIStyle(GUI.skin.button) { fontSize = 10, fontStyle = FontStyle.Bold };
+
+            GUI.backgroundColor = new Color(0.45f, 0.30f, 0.75f, 0.95f);
+            if (GUI.Button(new Rect(barRect.x + 4f, barRect.y + 3f, 134f, 20f), botLabel, miniBtn))
+            {
+                ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
+                trainingBotMode = (TrainingBotMode)(((int)trainingBotMode + 1) % 3);
+            }
+
+            GUI.backgroundColor = new Color(0.22f, 0.58f, 0.85f, 0.95f);
+            if (GUI.Button(new Rect(barRect.x + 142f, barRect.y + 3f, 114f, 20f), "🔄 RESET VỊ TRÍ", miniBtn))
+            {
+                ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
+                if (p1 != null) { p1.ResetForRound(new Vector3(-5.5f, -3.35f, 0)); p1.SetFacing(1); }
+                if (p2 != null) { p2.ResetForRound(new Vector3(5.5f, -3.35f, 0)); p2.SetFacing(-1); }
+            }
+
+            GUI.backgroundColor = new Color(0.20f, 0.72f, 0.48f, 0.95f);
+            if (GUI.Button(new Rect(barRect.x + 260f, barRect.y + 3f, 112f, 20f), "🗺️ ĐỔI MAP", miniBtn))
+            {
+                ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
+                int nextMap = ((int)activeMatchArena + 1) % 5;
+                activeMatchArena = (ArenaType)nextMap;
+                p1SelectedArena = activeMatchArena;
+                if (Arena.ArenaBuilder.Instance != null)
+                {
+                    Arena.ArenaBuilder.Instance.RebuildArena(activeMatchArena);
+                }
+            }
+            GUI.backgroundColor = Color.white;
+        }
+
+        private void DrawMatchOverScreen()
+        {
+            float w = Screen.width;
+            float h = Screen.height;
+
+            GUI.DrawTexture(new Rect(0, 0, w, h), _pauseBackdropTex);
+
+            float modalW = Mathf.Min(w * 0.68f, 600f);
+            float modalH = Mathf.Min(h - 24f, 470f);
+            Rect modalRect = new Rect((w - modalW) * 0.5f, (h - modalH) * 0.5f, modalW, modalH);
+
+            GUI.DrawTexture(modalRect, _darkTex);
+
+            bool p1Won = p1RoundWins >= p2RoundWins;
+            Color winColor = p1Won
+                ? (p1 != null ? p1.themeColor : Color.cyan)
+                : (p2 != null ? p2.themeColor : new Color(1f, 0.25f, 0.35f));
+
+            DrawNeonBorder(modalRect, winColor, 3f);
+
+            float curY = modalRect.y + 18f;
+            string headerText = p1Won ? "🏆 CHIẾN THẮNG! PLAYER 1 VÔ ĐỊCH!" : "🏆 CHIẾN THẮNG! PLAYER 2 VÔ ĐỊCH!";
+            GUI.Label(new Rect(modalRect.x, curY, modalRect.width, 36f), headerText, new GUIStyle(_titleStyle) { fontSize = 24, normal = { textColor = winColor } });
+            curY += 34f;
+
+            int mapIdx = (int)activeMatchArena % FighterCustomization.ArenaTitles.Length;
+            GUI.Label(
+                new Rect(modalRect.x, curY, modalRect.width, 22f),
+                $"TỈ SỐ CHUNG CUỘC:  P1  {p1RoundWins}  -  {p2RoundWins}  P2   |   🗺️ {FighterCustomization.ArenaTitles[mapIdx]}",
+                new GUIStyle(_subStyle) { fontSize = 13, fontStyle = FontStyle.Bold, normal = { textColor = new Color(1f, 0.88f, 0.35f) } }
+            );
+            curY += 32f;
+
+            Rect statBox = new Rect(modalRect.x + 24f, curY, modalRect.width - 48f, 178f);
+            GUI.DrawTexture(statBox, _pauseSnapBgTex);
+            DrawNeonBorder(statBox, new Color(1f, 0.82f, 0.28f, 0.5f), 1.5f);
+
+            float colW = statBox.width / 3f;
+            float rowY = statBox.y + 12f;
+
+            GUIStyle colHeadP1 = new GUIStyle(_titleStyle) { fontSize = 15, normal = { textColor = p1 != null ? p1.themeColor : Color.cyan } };
+            GUIStyle colHeadMid = new GUIStyle(_titleStyle) { fontSize = 14, normal = { textColor = new Color(1f, 0.88f, 0.35f) } };
+            GUIStyle colHeadP2 = new GUIStyle(_titleStyle) { fontSize = 15, normal = { textColor = p2 != null ? p2.themeColor : Color.red } };
+
+            GUI.Label(new Rect(statBox.x, rowY, colW, 24f), "PLAYER 1", colHeadP1);
+            GUI.Label(new Rect(statBox.x + colW, rowY, colW, 24f), "CHỈ SỐ TRẬN ĐẤU", colHeadMid);
+            GUI.Label(new Rect(statBox.x + colW * 2f, rowY, colW, 24f), "PLAYER 2", colHeadP2);
+            rowY += 34f;
+
+            int d1 = p1 != null ? p1.matchTotalDamageDealt : 0;
+            int d2 = p2 != null ? p2.matchTotalDamageDealt : 0;
+            int c1 = p1 != null ? p1.matchMaxCombo : 0;
+            int c2 = p2 != null ? p2.matchMaxCombo : 0;
+            int pr1 = p1 != null ? p1.matchParryCount : 0;
+            int pr2 = p2 != null ? p2.matchParryCount : 0;
+
+            DrawStatCompareRow(statBox.x, rowY, colW, $"{d1} DMG", "⚔️ TỔNG SÁT THƯƠNG", $"{d2} DMG", d1 >= d2);
+            rowY += 38f;
+            DrawStatCompareRow(statBox.x, rowY, colW, $"{c1} HITS", "🔥 COMBO DÀI NHẤT", $"{c2} HITS", c1 >= c2);
+            rowY += 38f;
+            DrawStatCompareRow(statBox.x, rowY, colW, $"{pr1} LẦN", "🛡️ PERFECT PARRY", $"{pr2} LẦN", pr1 >= pr2);
+
+            curY = statBox.yMax + 20f;
+            float btnW = modalRect.width - 70f;
+            float btnX = modalRect.x + 35f;
+
+            bool isRemoteClient = ShadowNetworkManager.Instance != null
+                && ShadowNetworkManager.Instance.IsNetworkActive
+                && ShadowNetworkManager.Instance.CurrentRole == NetworkPlayRole.Client;
+
+            if (isRemoteClient)
+            {
+                GUI.Label(new Rect(btnX, curY + 8f, btnW, 30f), "⏳ Đang chờ Chủ phòng (Host) quyết định Đấu Lại hoặc Đổi Nhân Vật...", new GUIStyle(_subStyle) { fontSize = 13, fontStyle = FontStyle.Bold, normal = { textColor = new Color(1f, 0.88f, 0.35f) } });
+                curY += 54f;
+
+                GUI.backgroundColor = new Color(0.85f, 0.25f, 0.25f);
+                if (GUI.Button(new Rect(btnX, curY, btnW, 42f), "⏹️  RỜI PHÒNG & VỀ MENU CHÍNH", _buttonStyle))
+                {
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                    ShadowNetworkManager.Instance.StopMatch();
+                    ReturnToMainMenu();
+                }
+            }
+            else
+            {
+                GUI.backgroundColor = new Color(0.14f, 0.86f, 0.42f);
+                if (GUI.Button(new Rect(btnX, curY, btnW, 42f), "⚔️  ĐẤU LẠI NGAY (REMATCH)", _buttonStyle))
+                {
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.85f);
+                    RestartMatch();
+                }
+                curY += 50f;
+
+                GUI.backgroundColor = new Color(0.85f, 0.52f, 0.18f);
+                if (GUI.Button(new Rect(btnX, curY, btnW, 40f), "⚙️  ĐỔI NHÂN VẬT & BẢN ĐỒ (SELECTION)", _buttonStyle))
+                {
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                    ReturnToSelection();
+                }
+                curY += 48f;
+
+                GUI.backgroundColor = new Color(0.78f, 0.24f, 0.26f);
+                if (GUI.Button(new Rect(btnX, curY, btnW, 40f), "🏠  VỀ MENU CHÍNH (MAIN MENU)", _buttonStyle))
+                {
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                    ReturnToMainMenu();
+                }
+            }
+            GUI.backgroundColor = Color.white;
+        }
+
+        private void DrawStatCompareRow(float x, float y, float colW, string leftVal, string label, string rightVal, bool leftBetter)
+        {
+            GUIStyle leftSt = new GUIStyle(_titleStyle) { fontSize = 16, normal = { textColor = leftBetter ? new Color(0.35f, 1f, 0.55f) : Color.white } };
+            GUIStyle midSt = new GUIStyle(_subStyle) { fontSize = 12, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.82f, 0.88f, 0.96f) } };
+            GUIStyle rightSt = new GUIStyle(_titleStyle) { fontSize = 16, normal = { textColor = !leftBetter ? new Color(0.35f, 1f, 0.55f) : Color.white } };
+
+            GUI.Label(new Rect(x, y, colW, 28f), leftVal, leftSt);
+            GUI.Label(new Rect(x + colW, y, colW, 28f), label, midSt);
+            GUI.Label(new Rect(x + colW * 2f, y, colW, 28f), rightVal, rightSt);
+        }
+
         private void DrawPauseMenu()
         {
             float w = Screen.width;
             float h = Screen.height;
 
-            // Full screen frosted dark backdrop
             GUI.DrawTexture(new Rect(0, 0, w, h), _pauseBackdropTex);
 
             float modalW = Mathf.Min(w * 0.55f, 540f);
-            float modalH = 475f;
+            float modalH = Mathf.Min(h - 24f, 565f);
             Rect modalRect = new Rect((w - modalW) * 0.5f, (h - modalH) * 0.5f, modalW, modalH);
 
-            // Modal Background
             GUI.DrawTexture(modalRect, _darkTex);
 
-            // Gold neon trim
             GUI.color = new Color(1f, 0.82f, 0.25f, 0.95f);
             GUI.DrawTexture(new Rect(modalRect.x, modalRect.y, modalRect.width, 3f), _whiteTex);
             GUI.DrawTexture(new Rect(modalRect.x, modalRect.y + modalRect.height - 3f, modalRect.width, 3f), _whiteTex);
@@ -2205,30 +2530,62 @@ namespace ShadowFight2D.UI
             GUI.DrawTexture(new Rect(modalRect.x + modalRect.width - 3f, modalRect.y, 3f, modalRect.height), _whiteTex);
             GUI.color = Color.white;
 
-            // Header
-            float curY = modalRect.y + 20f;
-            GUI.Label(new Rect(modalRect.x, curY, modalRect.width, 36f), "⏸️ TRẬN ĐẤU ĐANG TẠM DỪNG (PAUSED)", new GUIStyle(_titleStyle) { fontSize = 23, fontStyle = FontStyle.Bold, normal = { textColor = new Color(1f, 0.85f, 0.2f) } });
-            curY += 34f;
-            GUI.Label(new Rect(modalRect.x, curY, modalRect.width, 22f), "MỌI HOẠT ĐỘNG VÀ ĐÒN ĐÁNH ĐÃ ĐỨNG YÊN", new GUIStyle(_subStyle) { fontSize = 12, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.7f, 0.88f, 1f) } });
+            float curY = modalRect.y + 18f;
+            GUI.Label(new Rect(modalRect.x, curY, modalRect.width, 34f), "⏸️ TRẬN ĐẤU ĐANG TẠM DỪNG (PAUSED)", new GUIStyle(_titleStyle) { fontSize = 22, fontStyle = FontStyle.Bold, normal = { textColor = new Color(1f, 0.85f, 0.2f) } });
+            curY += 32f;
+            GUI.Label(new Rect(modalRect.x, curY, modalRect.width, 20f), "MỌI HOẠT ĐỘNG VÀ ĐÒN ĐÁNH ĐÃ ĐỨNG YÊN", new GUIStyle(_subStyle) { fontSize = 11, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.7f, 0.88f, 1f) } });
 
-            curY += 28f;
+            curY += 26f;
 
-            // Snapshot card
-            Rect snapRect = new Rect(modalRect.x + 25f, curY, modalRect.width - 50f, 66f);
+            Rect snapRect = new Rect(modalRect.x + 25f, curY, modalRect.width - 50f, 60f);
             GUI.DrawTexture(snapRect, _pauseSnapBgTex);
-            GUI.Label(new Rect(snapRect.x + 10f, snapRect.y + 8f, snapRect.width - 20f, 22f), $"Đấu Trường: Round {currentRound}  |  Thời gian còn lại: {Mathf.CeilToInt(matchTimer)}s", EditorBoldLabel());
+            string timeText = isTrainingMode ? "Chế độ Luyện Tập (∞)" : $"Round {currentRound}  |  Thời gian còn lại: {Mathf.CeilToInt(matchTimer)}s";
+            GUI.Label(new Rect(snapRect.x + 10f, snapRect.y + 6f, snapRect.width - 20f, 22f), $"Đấu Trường: {timeText}", EditorBoldLabel());
             string p1HpStr = p1 != null ? $"{p1.currentHealth}/{p1.maxHealth} HP" : "N/A";
             string p2HpStr = p2 != null ? $"{p2.currentHealth}/{p2.maxHealth} HP" : "N/A";
-            GUI.Label(new Rect(snapRect.x + 10f, snapRect.y + 34f, snapRect.width - 20f, 22f), $"P1: {p1HpStr}   vs   P2: {p2HpStr}", _subStyle);
+            GUI.Label(new Rect(snapRect.x + 10f, snapRect.y + 30f, snapRect.width - 20f, 22f), $"P1: {p1HpStr}   vs   P2: {p2HpStr}", _subStyle);
 
-            curY += 82f;
+            curY += 70f;
 
-            // Action Buttons
+            Rect audioRect = new Rect(modalRect.x + 25f, curY, modalRect.width - 50f, 78f);
+            GUI.DrawTexture(audioRect, _pauseSnapBgTex);
+            DrawNeonBorder(audioRect, new Color(0.35f, 0.78f, 1f, 0.45f), 1f);
+
+            GUI.backgroundColor = ProceduralAudio.IsMuted ? new Color(0.85f, 0.25f, 0.25f) : new Color(0.18f, 0.72f, 0.48f);
+            string muteLabel = ProceduralAudio.IsMuted ? "🔇 TẮT TIẾNG" : "🔊 ÂM THANH: BẬT";
+            if (GUI.Button(new Rect(audioRect.x + 10f, audioRect.y + 8f, 145f, 24f), muteLabel, new GUIStyle(GUI.skin.button) { fontSize = 11, fontStyle = FontStyle.Bold }))
+            {
+                ProceduralAudio.ToggleMute();
+                ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
+            }
+            GUI.backgroundColor = Color.white;
+
+            GUIStyle volLbl = new GUIStyle(GUI.skin.label) { fontSize = 11, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.85f, 0.92f, 1f) } };
+            float sliderX = audioRect.x + 168f;
+            float sliderW = audioRect.width - 182f;
+
+            GUI.Label(new Rect(sliderX, audioRect.y + 6f, 110f, 18f), $"SFX: {Mathf.RoundToInt(ProceduralAudio.SfxVolume * 100f)}%", volLbl);
+            float newSfx = GUI.HorizontalSlider(new Rect(sliderX + 74f, audioRect.y + 10f, sliderW - 74f, 16f), ProceduralAudio.SfxVolume, 0f, 1f);
+            if (Mathf.Abs(newSfx - ProceduralAudio.SfxVolume) > 0.005f)
+            {
+                ProceduralAudio.SetSfxVolume(newSfx);
+            }
+
+            GUI.Label(new Rect(sliderX, audioRect.y + 42f, 110f, 18f), $"BGM: {Mathf.RoundToInt(ProceduralAudio.BgmVolume * 100f)}%", volLbl);
+            float newBgm = GUI.HorizontalSlider(new Rect(sliderX + 74f, audioRect.y + 46f, sliderW - 74f, 16f), ProceduralAudio.BgmVolume, 0f, 1f);
+            if (Mathf.Abs(newBgm - ProceduralAudio.BgmVolume) > 0.005f)
+            {
+                ProceduralAudio.SetBgmVolume(newBgm);
+            }
+
+            GUI.Label(new Rect(audioRect.x + 12f, audioRect.y + 42f, 145f, 22f), "🎵 Điều chỉnh âm lượng", new GUIStyle(GUI.skin.label) { fontSize = 11, normal = { textColor = new Color(0.68f, 0.75f, 0.85f) } });
+
+            curY += 90f;
+
             float btnW = modalRect.width - 70f;
             float btnH = 40f;
             float btnX = modalRect.x + 35f;
 
-            // 1. Resume button
             GUI.backgroundColor = new Color(0.2f, 0.85f, 0.45f);
             if (GUI.Button(new Rect(btnX, curY, btnW, btnH), "▶️  TIẾP TỤC CHIẾN ĐẤU (RESUME)", _buttonStyle))
             {
@@ -2240,7 +2597,6 @@ namespace ShadowFight2D.UI
             }
             curY += 48f;
 
-            // 2. Restart Round
             GUI.backgroundColor = new Color(0.3f, 0.65f, 1f);
             if (GUI.Button(new Rect(btnX, curY, btnW, btnH), "🔄  ĐẤU LẠI VÁN NÀY (RESTART ROUND)", _buttonStyle))
             {
@@ -2249,7 +2605,6 @@ namespace ShadowFight2D.UI
             }
             curY += 48f;
 
-            // 3. Selection / Change loadout
             GUI.backgroundColor = new Color(0.85f, 0.52f, 0.2f);
             if (GUI.Button(new Rect(btnX, curY, btnW, btnH), "⚙️  ĐỔI VŨ KHÍ & CHIÊU THỨC (SELECTION)", _buttonStyle))
             {
@@ -2258,19 +2613,16 @@ namespace ShadowFight2D.UI
             }
             curY += 48f;
 
-            // 4. Return to Main Menu
             GUI.backgroundColor = new Color(0.85f, 0.25f, 0.25f);
             if (GUI.Button(new Rect(btnX, curY, btnW, btnH), "🏠  VỀ MENU CHÍNH (MAIN MENU)", _buttonStyle))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
                 ReturnToMainMenu();
             }
-            curY += 48f;
 
             GUI.backgroundColor = Color.white;
 
-            // Bottom hint
-            GUI.Label(new Rect(modalRect.x, modalRect.y + modalRect.height - 28f, modalRect.width, 22f), "Nhấn phím [ESC] hoặc [P] trên bàn phím để tiếp tục ngay", new GUIStyle(_subStyle) { fontSize = 11, normal = { textColor = new Color(0.7f, 0.7f, 0.7f) } });
+            GUI.Label(new Rect(modalRect.x, modalRect.y + modalRect.height - 26f, modalRect.width, 22f), "Nhấn phím [ESC] hoặc [P] trên bàn phím để tiếp tục ngay", new GUIStyle(_subStyle) { fontSize = 11, normal = { textColor = new Color(0.7f, 0.7f, 0.7f) } });
         }
 
         public void RestartCurrentRound()
@@ -2279,7 +2631,14 @@ namespace ShadowFight2D.UI
             {
                 GameManager.Instance.ResumeGame();
             }
-            StartDuel();
+            if (isTrainingMode)
+            {
+                StartTrainingMode();
+            }
+            else
+            {
+                StartDuel();
+            }
         }
 
         public void ReturnToMainMenu()
@@ -2293,10 +2652,14 @@ namespace ShadowFight2D.UI
                 StopCoroutine(_countdownCoroutine);
                 _countdownCoroutine = null;
             }
+            isTrainingMode = false;
             introMainText = "";
             introSubText = "";
             _bannerText = "";
             _bannerTimer = 0f;
+            currentRound = 1;
+            p1RoundWins = 0;
+            p2RoundWins = 0;
             matchState = MatchState.Selection;
             currentMenuMode = GameMenuMode.MainMenu;
 
@@ -2316,10 +2679,14 @@ namespace ShadowFight2D.UI
                 StopCoroutine(_countdownCoroutine);
                 _countdownCoroutine = null;
             }
+            isTrainingMode = false;
             introMainText = "";
             introSubText = "";
             _bannerText = "";
             _bannerTimer = 0f;
+            currentRound = 1;
+            p1RoundWins = 0;
+            p2RoundWins = 0;
             matchState = MatchState.Selection;
 
             if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.IsNetworkActive)
@@ -2334,6 +2701,10 @@ namespace ShadowFight2D.UI
             ApplyPreviewToFighters();
             if (p1 != null) p1.ResetForRound(new Vector3(-5.5f, -3.35f, 0));
             if (p2 != null) p2.ResetForRound(new Vector3(5.5f, -3.35f, 0));
+            if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.CurrentRole == NetworkPlayRole.Host)
+            {
+                ShadowNetworkManager.Instance.SendMatchStateToAll();
+            }
         }
 
         public void RestartMatch()
@@ -2341,6 +2712,11 @@ namespace ShadowFight2D.UI
             if (GameManager.Instance != null && GameManager.Instance.IsPaused)
             {
                 GameManager.Instance.ResumeGame();
+            }
+            if (isTrainingMode)
+            {
+                StartTrainingMode();
+                return;
             }
             currentRound = 1;
             p1RoundWins = 0;

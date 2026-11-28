@@ -120,6 +120,7 @@ namespace ShadowFight2D.Network
                 facing = fighter.facingDirection,
                 health = fighter.currentHealth,
                 mana = fighter.currentMana,
+                stamina = fighter.currentStamina,
                 state = (int)fighter.state,
                 combo = fighter.ComboHits,
                 weaponType = (int)fighter.weaponType,

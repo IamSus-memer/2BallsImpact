@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using ShadowFight2D.Core;
 
 namespace ShadowFight2D.Audio
 {
@@ -22,11 +23,34 @@ namespace ShadowFight2D.Audio
         MenuClick
     }
 
+    public enum BgmTheme
+    {
+        Menu = 0,
+        Cyber = 1,
+        Temple = 2,
+        Waterfall = 3,
+        Volcano = 4,
+        Galaxy = 5
+    }
+
     public class ProceduralAudio : MonoBehaviour
     {
         private static ProceduralAudio _instance;
         private static Dictionary<SoundType, AudioClip> _clipCache = new Dictionary<SoundType, AudioClip>();
+        private static Dictionary<BgmTheme, AudioClip> _bgmCache = new Dictionary<BgmTheme, AudioClip>();
+
+        public static float SfxVolume { get; private set; } = 0.85f;
+        public static float BgmVolume { get; private set; } = 0.36f;
+        public static bool IsMuted { get; private set; } = false;
+
+        private const string PREF_SFX = "SF2D_SfxVol";
+        private const string PREF_BGM = "SF2D_BgmVol";
+        private const string PREF_MUTE = "SF2D_Muted";
+
         private AudioSource _sfxSource;
+        private AudioSource _bgmSource;
+        private BgmTheme _currentBgm = BgmTheme.Menu;
+        private bool _hasActiveBgm = false;
 
         public static ProceduralAudio Instance
         {
@@ -52,17 +76,207 @@ namespace ShadowFight2D.Audio
             _instance = this;
             _sfxSource = gameObject.AddComponent<AudioSource>();
             _sfxSource.playOnAwake = false;
+
+            _bgmSource = gameObject.AddComponent<AudioSource>();
+            _bgmSource.playOnAwake = false;
+            _bgmSource.loop = true;
+
+            SfxVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(PREF_SFX, 0.85f));
+            BgmVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(PREF_BGM, 0.36f));
+            IsMuted = PlayerPrefs.GetInt(PREF_MUTE, 0) == 1;
+            ApplyAudioSettings();
+        }
+
+        public static void SetSfxVolume(float value)
+        {
+            SfxVolume = Mathf.Clamp01(value);
+            PlayerPrefs.SetFloat(PREF_SFX, SfxVolume);
+            ApplyAudioSettings();
+        }
+
+        public static void SetBgmVolume(float value)
+        {
+            BgmVolume = Mathf.Clamp01(value);
+            PlayerPrefs.SetFloat(PREF_BGM, BgmVolume);
+            ApplyAudioSettings();
+        }
+
+        public static void SetMuted(bool muted)
+        {
+            IsMuted = muted;
+            PlayerPrefs.SetInt(PREF_MUTE, IsMuted ? 1 : 0);
+            ApplyAudioSettings();
+        }
+
+        public static void ToggleMute()
+        {
+            SetMuted(!IsMuted);
+        }
+
+        public static void ApplyAudioSettings()
+        {
+            if (_instance == null) return;
+            if (_instance._bgmSource != null)
+            {
+                _instance._bgmSource.volume = IsMuted ? 0f : BgmVolume;
+                _instance._bgmSource.mute = IsMuted;
+            }
+            if (_instance._sfxSource != null)
+            {
+                _instance._sfxSource.mute = IsMuted;
+            }
+        }
+
+        public static BgmTheme GetThemeForArena(ArenaType arenaType)
+        {
+            switch (arenaType)
+            {
+                case ArenaType.AncientTemple: return BgmTheme.Temple;
+                case ArenaType.MysticWaterfall: return BgmTheme.Waterfall;
+                case ArenaType.VolcanicCanyon: return BgmTheme.Volcano;
+                case ArenaType.CosmicGalaxy: return BgmTheme.Galaxy;
+                default: return BgmTheme.Cyber;
+            }
+        }
+
+        public static void PlayBgm(BgmTheme theme)
+        {
+            if (Instance == null || Instance._bgmSource == null) return;
+            if (Instance._hasActiveBgm && Instance._currentBgm == theme && Instance._bgmSource.isPlaying)
+                return;
+
+            AudioClip clip = GetOrCreateBgmClip(theme);
+            if (clip == null) return;
+
+            Instance._currentBgm = theme;
+            Instance._hasActiveBgm = true;
+            Instance._bgmSource.clip = clip;
+            ApplyAudioSettings();
+            Instance._bgmSource.Play();
         }
 
         public static void Play(SoundType sound, float volume = 1f, float pitch = 1f)
         {
-            if (Instance == null) return;
+            if (Instance == null || IsMuted || SfxVolume <= 0.001f) return;
             AudioClip clip = GetOrCreateClip(sound);
             if (clip != null)
             {
                 Instance._sfxSource.pitch = pitch * Random.Range(0.95f, 1.05f);
-                Instance._sfxSource.PlayOneShot(clip, volume);
+                Instance._sfxSource.PlayOneShot(clip, volume * SfxVolume);
             }
+        }
+
+        private static AudioClip GetOrCreateBgmClip(BgmTheme theme)
+        {
+            if (_bgmCache.TryGetValue(theme, out var clip) && clip != null)
+                return clip;
+
+            clip = GenerateBgmClip(theme);
+            if (clip != null)
+                _bgmCache[theme] = clip;
+
+            return clip;
+        }
+
+        private static AudioClip GenerateBgmClip(BgmTheme theme)
+        {
+            int sampleRate = 22050;
+            float duration = 6.4f;
+            int sampleCount = Mathf.CeilToInt(sampleRate * duration);
+            float[] samples = new float[sampleCount];
+
+            float[] menuArp = { 220f, 261.63f, 329.63f, 392f, 329.63f, 261.63f, 196f, 246.94f };
+            float[] cyberBass = { 73.42f, 73.42f, 87.31f, 98.00f, 110.00f, 98.00f, 87.31f, 82.41f };
+            float[] cyberLead = { 293.66f, 349.23f, 440f, 523.25f, 440f, 392f, 349.23f, 329.63f };
+            float[] templeScale = { 293.66f, 311.13f, 392.00f, 440.00f, 466.16f, 587.33f, 440.00f, 392.00f };
+            float[] waterHarp = { 261.63f, 329.63f, 392.00f, 493.88f, 587.33f, 493.88f, 392.00f, 329.63f };
+            float[] volcanoBass = { 82.41f, 82.41f, 87.31f, 82.41f, 98.00f, 87.31f, 82.41f, 73.42f };
+            float[] galaxyNotes = { 349.23f, 440.00f, 523.25f, 659.25f, 523.25f, 440.00f, 392.00f, 329.63f };
+
+            float smoothNoise = 0f;
+            uint rngState = (uint)(12345 + (int)theme * 997);
+
+            for (int i = 0; i < sampleCount; i++)
+            {
+                float t = (float)i / sampleRate;
+                float stepLen = 0.4f;
+                int stepIdx = (int)(t / stepLen) % 8;
+                float stepT = t % stepLen;
+                float noteEnv = Mathf.Sin(Mathf.Min(1f, stepT / 0.03f) * Mathf.PI * 0.5f) * Mathf.Exp(-stepT * 5.2f);
+
+                rngState = rngState * 1664525u + 1013904223u;
+                float rawNoise = ((rngState & 0xFFFF) / 32768f) - 1f;
+                smoothNoise = smoothNoise * 0.93f + rawNoise * 0.07f;
+
+                float val = 0f;
+                switch (theme)
+                {
+                    case BgmTheme.Menu:
+                    {
+                        float pad = Mathf.Sin(2f * Mathf.PI * 110f * t) * 0.28f
+                                  + Mathf.Sin(2f * Mathf.PI * 164.81f * t) * 0.18f
+                                  + Mathf.Sin(2f * Mathf.PI * 220f * t) * 0.12f;
+                        float swell = 0.72f + 0.28f * Mathf.Sin(2f * Mathf.PI * (t / duration) * 2f);
+                        float arp = Mathf.Sin(2f * Mathf.PI * menuArp[stepIdx] * t) * noteEnv * 0.24f;
+                        val = pad * swell + arp;
+                        break;
+                    }
+                    case BgmTheme.Cyber:
+                    {
+                        float beatT = t % 0.2f;
+                        float kick = Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(115f, 45f, beatT / 0.2f) * beatT) * Mathf.Exp(-beatT * 18f) * 0.34f;
+                        float bassFreq = cyberBass[stepIdx];
+                        float bassWave = (Mathf.Sin(2f * Mathf.PI * bassFreq * t) + 0.35f * Mathf.Sin(4f * Mathf.PI * bassFreq * t)) * Mathf.Exp(-(t % 0.2f) * 6f) * 0.30f;
+                        float lead = Mathf.Sin(2f * Mathf.PI * cyberLead[stepIdx] * t) * noteEnv * 0.20f;
+                        val = kick + bassWave + lead;
+                        break;
+                    }
+                    case BgmTheme.Temple:
+                    {
+                        float drumT = t % 0.8f;
+                        float taiko = Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(95f, 52f, drumT / 0.8f) * drumT) * Mathf.Exp(-drumT * 7.5f) * 0.42f;
+                        float drone = Mathf.Sin(2f * Mathf.PI * 146.83f * t) * 0.18f;
+                        float kotoFreq = templeScale[stepIdx];
+                        float koto = (Mathf.Sin(2f * Mathf.PI * kotoFreq * t) + 0.4f * Mathf.Sin(4f * Mathf.PI * kotoFreq * t)) * Mathf.Exp(-stepT * 7.5f) * 0.26f;
+                        val = taiko + drone + koto;
+                        break;
+                    }
+                    case BgmTheme.Waterfall:
+                    {
+                        float waterFlow = smoothNoise * (0.48f + 0.14f * Mathf.Sin(2f * Mathf.PI * (t / duration) * 2f));
+                        float pad = (Mathf.Sin(2f * Mathf.PI * 130.81f * t) + Mathf.Sin(2f * Mathf.PI * 196.00f * t) * 0.7f) * 0.16f;
+                        float harp = Mathf.Sin(2f * Mathf.PI * waterHarp[stepIdx] * t) * noteEnv * 0.24f;
+                        val = waterFlow + pad + harp;
+                        break;
+                    }
+                    case BgmTheme.Volcano:
+                    {
+                        float warT = t % 0.4f;
+                        float drum = Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(105f, 40f, warT / 0.4f) * warT) * Mathf.Exp(-warT * 11f) * 0.45f;
+                        float bass = Mathf.Sin(2f * Mathf.PI * volcanoBass[stepIdx] * t) * 0.28f;
+                        float rumble = smoothNoise * 0.35f;
+                        val = drum + bass + rumble;
+                        break;
+                    }
+                    case BgmTheme.Galaxy:
+                    {
+                        float spacePad = Mathf.Sin(2f * Mathf.PI * 87.31f * t) * 0.26f
+                                       + Mathf.Sin(2f * Mathf.PI * 130.81f * t) * 0.20f
+                                       + Mathf.Sin(2f * Mathf.PI * 220.00f * t) * 0.14f;
+                        float pulse = 0.65f + 0.35f * Mathf.Sin(2f * Mathf.PI * (t / duration) * 2f);
+                        float chime = Mathf.Sin(2f * Mathf.PI * galaxyNotes[stepIdx] * t) * noteEnv * 0.22f;
+                        val = spacePad * pulse + chime;
+                        break;
+                    }
+                }
+
+                float loopFade = Mathf.Min(1f, t / 0.04f) * Mathf.Min(1f, (duration - t) / 0.04f);
+                samples[i] = Mathf.Clamp(val * loopFade * 0.75f, -0.95f, 0.95f);
+            }
+
+            AudioClip clip = AudioClip.Create("BGM_" + theme, sampleCount, 1, sampleRate, false);
+            clip.SetData(samples, 0);
+            return clip;
         }
 
         private static AudioClip GetOrCreateClip(SoundType sound)
