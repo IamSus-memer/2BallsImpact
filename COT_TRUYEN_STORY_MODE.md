@@ -154,7 +154,7 @@ QUY TẮC TRANG BỊ GIỮA CÁC CHẾ ĐỘ CHƠI
 
 
 ================================================================================
-PHẦN 5: THIẾT KẾ CHI TIẾT BOSS ELITE CHƯƠNG 1 (DEV SPEC)
+     PHẦN 5: THIẾT KẾ CHI TIẾT BOSS ELITE CHƯƠNG 1 (DEV SPEC)
 ================================================================================
 
 Boss: Đại Sư Huynh (Anh Trai) — Màn 4: Bích Thủy Thác
