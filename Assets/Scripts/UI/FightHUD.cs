@@ -485,6 +485,9 @@ namespace ShadowFight2D.UI
                     case GameMenuMode.OfflineSetup:
                         DrawOfflineSetupScreen();
                         break;
+                    case GameMenuMode.StoryModeSetup:
+                        DrawStoryModeSetupScreen();
+                        break;
                 }
             }
             else
@@ -569,10 +572,47 @@ namespace ShadowFight2D.UI
             // Full screen dark backdrop
             GUI.DrawTexture(new Rect(0, 0, w, h), _darkTex);
 
-            // Title Banner Plate - Significantly enlarged & highlighted
-            float bannerW = Mathf.Clamp(w * 0.78f, 720f, 1020f);
-            float bannerH = Mathf.Clamp(h * 0.14f, 100f, 120f);
-            float bannerX = (w - bannerW) * 0.5f;
+            // Top-Left Corner: Hướng Dẫn (Guidebook - Cơ chế & Phím điều khiển)
+            float cornerBtnY = 16f;
+            float cornerBtnH = 46f;
+            float leftBtnW = Mathf.Clamp(w * 0.16f, 170f, 220f);
+            Rect guideCornerRect = new Rect(18f, cornerBtnY, leftBtnW, cornerBtnH);
+            DrawNeonBorder(guideCornerRect, new Color(1f, 0.85f, 0.25f, 0.9f), 2f);
+            GUI.backgroundColor = new Color(0.22f, 0.20f, 0.10f, 0.92f);
+            GUIStyle cornerBtnStyle = new GUIStyle(_buttonStyle)
+            {
+                fontSize = 13,
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter
+            };
+            if (GUI.Button(guideCornerRect, new GUIContent("  HƯỚNG DẪN [F1]", CustomGameIcons.GuideLogo), cornerBtnStyle))
+            {
+                _guidebookTab = 0;
+                _guideScrollPos = Vector2.zero;
+                showGuidebook = true;
+                ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+            }
+
+            // Top-Right Corner: Bộ Sưu Tập Vũ Khí & Chiêu Thức
+            float rightBtnW = Mathf.Clamp(w * 0.19f, 195f, 245f);
+            Rect collectionCornerRect = new Rect(w - rightBtnW - 18f, cornerBtnY, rightBtnW, cornerBtnH);
+            DrawNeonBorder(collectionCornerRect, new Color(0.35f, 0.92f, 1f, 0.9f), 2f);
+            GUI.backgroundColor = new Color(0.08f, 0.22f, 0.28f, 0.92f);
+            if (GUI.Button(collectionCornerRect, new GUIContent("  VŨ KHÍ & CHIÊU THỨC", CustomGameIcons.KatanaIcon), cornerBtnStyle))
+            {
+                _guidebookTab = 1;
+                _guideScrollPos = Vector2.zero;
+                showGuidebook = true;
+                ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+            }
+            GUI.backgroundColor = Color.white;
+
+            // Title Banner Plate - Centered strictly in the gap between top-left & top-right buttons
+            float freeSpaceX = 18f + leftBtnW + 16f;
+            float freeSpaceW = (w - rightBtnW - 18f - 16f) - freeSpaceX;
+            float bannerW = Mathf.Min(Mathf.Clamp(w * 0.54f, 440f, 740f), freeSpaceW);
+            float bannerH = Mathf.Clamp(h * 0.14f, 94f, 114f);
+            float bannerX = freeSpaceX + (freeSpaceW - bannerW) * 0.5f;
             float bannerY = Mathf.Max(h * 0.03f, 14f);
             Rect bannerRect = new Rect(bannerX, bannerY, bannerW, bannerH);
 
@@ -583,27 +623,28 @@ namespace ShadowFight2D.UI
             }
             DrawNeonBorder(bannerRect, new Color(1f, 0.84f, 0.28f, 0.9f), 3f);
 
-            // Game Title Text - Extra large, clear and prominent
+            // Game Title Text - Single line, never wraps or clips
             GUIStyle bigTitle = new GUIStyle(_titleStyle)
             {
-                fontSize = Mathf.Clamp(Mathf.RoundToInt(bannerH * 0.42f), 36, 52),
+                fontSize = Mathf.Clamp(Mathf.RoundToInt(bannerW * 0.044f), 22, 38),
                 fontStyle = FontStyle.BoldAndItalic,
-                alignment = TextAnchor.MiddleCenter
+                alignment = TextAnchor.MiddleCenter,
+                wordWrap = false
             };
             bigTitle.normal.textColor = new Color(1f, 0.92f, 0.38f);
-            GUI.Label(new Rect(bannerX, bannerY + 10f, bannerW, 52f), "SHADOW FIGHT: DUEL OF SPHERES", bigTitle);
+            GUI.Label(new Rect(bannerX + 8f, bannerY + 10f, bannerW - 16f, 48f), "SHADOW FIGHT: DUEL OF SPHERES", bigTitle);
 
             // Subtitle
             GUIStyle subTitle = new GUIStyle(_subStyle)
             {
-                fontSize = Mathf.Clamp(Mathf.RoundToInt(bannerH * 0.17f), 15, 19),
+                fontSize = Mathf.Clamp(Mathf.RoundToInt(bannerH * 0.16f), 13, 18),
                 fontStyle = FontStyle.Bold,
                 alignment = TextAnchor.MiddleCenter
             };
             subTitle.normal.textColor = new Color(0.35f, 0.95f, 1f);
-            GUI.Label(new Rect(bannerX, bannerY + bannerH - 36f, bannerW, 26f), "ĐẤU TRƯỜNG BÓNG ĐÊM 2D — SO TÀI ĐỐI KHÁNG ĐỈNH CAO", subTitle);
+            GUI.Label(new Rect(bannerX, bannerY + bannerH - 34f, bannerW, 24f), "ĐẤU TRƯỜNG BÓNG ĐÊM 2D — SO TÀI ĐỐI KHÁNG ĐỈNH CAO", subTitle);
 
-            // 3 Main Option Cards (ONLINE, OFFLINE, HƯỚNG DẪN) - Much larger dimensions & font sizes
+            // 3 Main Option Cards (ONLINE, 2 PLAYER 1 MÁY, CỐT TRUYỆN)
             float cardW = Mathf.Clamp(w * 0.29f, 310f, 440f);
             float cardH = Mathf.Clamp(h * 0.62f, 440f, 580f);
             float gap = 24f;
@@ -632,20 +673,20 @@ namespace ShadowFight2D.UI
                 }
             );
 
-            // CARD 2: OFFLINE MODE
+            // CARD 2: LOCAL 2-PLAYER MODE (1 MÁY)
             Rect card2Rect = new Rect(startX + cardW + gap, startY, cardW, cardH);
             DrawMenuModeCard(
                 card2Rect,
                 CustomGameIcons.OfflineLogo,
-                "OFFLINE",
-                "CHẾ ĐỘ OFFLINE",
-                "CHƠI TRÊN 1 MÁY TÍNH (1-2 PLAYER)",
+                "2 PLAYER",
+                "CHƠI TRÊN 1 MÁY",
+                "ĐẤU 2 NGƯỜI (2 PLAYER) & LUYỆN BOT AI",
                 new Color(1f, 0.48f, 0.22f),
-                "• Chơi 1 mình luyện tập đối kháng với Bot AI (Dễ / Vừa / Khó)\n" +
-                "• Hoặc 2 người cùng so tài PvP trực tiếp trên cùng bàn phím\n" +
+                "• 2 người chơi so tài PvP trực tiếp trên cùng một bàn phím\n" +
+                "• Hoặc chọn chế độ đấu đơn luyện tập cùng Bot AI (Dễ / Vừa / Khó)\n" +
                 "• Tự do phối hợp 8 màu sắc, 4 hệ vũ khí & 6 tuyệt kỹ võ học\n" +
-                "• Khung xem trước nhân vật P1 & P2 ngay bên dưới bảng chọn!",
-                "[>] VÀO CHẾ ĐỘ OFFLINE",
+                "• Khung xem trước nhân vật P1 & P2 trực quan ngay bên dưới!",
+                "[>] VÀO CHƠI TRÊN 1 MÁY",
                 () =>
                 {
                     currentMenuMode = GameMenuMode.OfflineSetup;
@@ -653,23 +694,23 @@ namespace ShadowFight2D.UI
                 }
             );
 
-            // CARD 3: GUIDEBOOK
+            // CARD 3: STORY MODE
             Rect card3Rect = new Rect(startX + (cardW + gap) * 2f, startY, cardW, cardH);
             DrawMenuModeCard(
                 card3Rect,
-                CustomGameIcons.GuideLogo,
-                "CẨM NANG",
-                "HƯỚNG DẪN & VŨ KHÍ",
-                "KHO VŨ KHÍ & TUYỆT KỸ VÕ HỌC",
-                new Color(1f, 0.85f, 0.22f),
-                "• Bảng phím điều khiển chi tiết cho Player 1 & Player 2\n" +
-                "• Cơ chế Phản đòn Hoàn hảo (Perfect Parry trong 0.18s)\n" +
-                "• Giới thiệu 4 hệ vũ khí cận chiến / tầm xa & chuỗi combo đánh\n" +
-                "• Phân tích sát thương, thời gian hồi 6 Tuyệt kỹ & 5 Đấu trường!",
-                "[?] XEM HƯỚNG DẪN [F1]",
+                CustomGameIcons.CrownIcon,
+                "STORY MODE",
+                "CHẾ ĐỘ CỐT TRUYỆN",
+                "HÀNH TRÌNH MINH OAN — 5 CHƯƠNG (21 MÀN)",
+                new Color(1f, 0.82f, 0.25f),
+                "• Theo chân đệ tử Thái Cổ Môn truy tìm Ảnh Tâm Ngọc & rửa sạch nỗi oan\n" +
+                "• Chinh phục 5 Chương từ Bích Thủy Thác đến Ngai Vàng Hỗn Mang\n" +
+                "• Đối đầu 5 Boss Elite & Vị Vua Hắc Hóa với cơ chế chiến đấu độc bản\n" +
+                "• Đánh bại Elite để mở khóa Vũ khí & Tuyệt kỹ riêng của từng chương!",
+                "[>] VÀO CỐT TRUYỆN",
                 () =>
                 {
-                    showGuidebook = true;
+                    currentMenuMode = GameMenuMode.StoryModeSetup;
                     ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
                 }
             );
@@ -752,6 +793,115 @@ namespace ShadowFight2D.UI
             {
                 onClick?.Invoke();
             }
+            GUI.backgroundColor = Color.white;
+        }
+
+        // --- STORY MODE SCREEN ---
+        private int _selectedStoryChapter = 0;
+
+        private void DrawStoryModeSetupScreen()
+        {
+            float w = Screen.width;
+            float h = Screen.height;
+
+            GUI.DrawTexture(new Rect(0, 0, w, h), _darkTex);
+
+            float headerY = 6f;
+            float backBtnW = 140f;
+            GUI.backgroundColor = new Color(0.3f, 0.35f, 0.45f);
+            if (GUI.Button(new Rect(14f, headerY + 4f, backBtnW, 32f), new GUIContent("  MENU CHÍNH", CustomGameIcons.BackIcon), new GUIStyle(_buttonStyle) { fontSize = 12, fontStyle = FontStyle.Bold }))
+            {
+                ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
+                currentMenuMode = GameMenuMode.MainMenu;
+            }
+            GUI.backgroundColor = Color.white;
+
+            GUIStyle bigTitle = new GUIStyle(_titleStyle) { fontSize = 22, fontStyle = FontStyle.BoldAndItalic, normal = { textColor = new Color(1f, 0.86f, 0.28f) } };
+            GUI.Label(new Rect(backBtnW + 20f, headerY, w - (backBtnW + 20f) * 2f, 32f), "CHẾ ĐỘ CỐT TRUYỆN — HÀNH TRÌNH THÁI CỔ MÔN (21 MÀN)", bigTitle);
+
+            string[] chapterTitles = {
+                "CHƯƠNG 1: VẾT NỨT SƠN MÔN (Màn 1–4)",
+                "CHƯƠNG 2: BÓNG MA HUYẾT NGUYỆT (Màn 5–8)",
+                "CHƯƠNG 3: LÒ RÈN RỰC LỬA (Màn 9–12)",
+                "CHƯƠNG 4: THÀNH TRÌ CÔNG NGHỆ (Màn 13–16)",
+                "CHƯƠNG 5: HÀNH LANG TINH TÚ (Màn 17–20)",
+                "CHUNG KẾT: NGAI VÀNG HỖN MANG (Màn 21)"
+            };
+            string[] chapterSubs = {
+                "Bích Thủy Thác • Elite 1: Đại Sư Huynh (Mở khóa Sách Huyền Phong & Huyền Phong Liên Trảm)",
+                "Cổ Đền Huyết Nguyệt • Elite 2: Thủ Lĩnh Huyết Nguyệt",
+                "Cổ Nham Sơn Địa • Elite 3: Tổng Quản Lò Rèn",
+                "Đô Thị Công Nghệ • Elite 4: Thống Lĩnh Cận Vệ Cyber",
+                "Vũ Trụ Vô Tận • Elite 5: Hộ Vệ Tinh Tú",
+                "Ngai Vàng Hỗn Mang • Boss Cuối: Vị Vua Hắc Hóa"
+            };
+            Color[] chapterColors = {
+                new Color(0.31f, 0.89f, 0.93f),
+                new Color(0.95f, 0.25f, 0.30f),
+                new Color(1f, 0.55f, 0.18f),
+                new Color(0.22f, 0.82f, 1f),
+                new Color(0.68f, 0.45f, 1f),
+                new Color(1f, 0.84f, 0.25f)
+            };
+
+            float listW = Mathf.Clamp(w * 0.36f, 340f, 480f);
+            float contentY = 54f;
+            float contentH = h - 110f;
+            Rect listRect = new Rect(22f, contentY, listW, contentH);
+            GUI.DrawTexture(listRect, _p1PanelBgTex);
+            DrawNeonBorder(listRect, new Color(1f, 0.82f, 0.25f, 0.7f), 2f);
+
+            float btnH = Mathf.Min(72f, (contentH - 34f) / chapterTitles.Length - 8f);
+            for (int i = 0; i < chapterTitles.Length; i++)
+            {
+                bool sel = (_selectedStoryChapter == i);
+                Rect cRect = new Rect(listRect.x + 12f, listRect.y + 14f + i * (btnH + 8f), listRect.width - 24f, btnH);
+                GUI.backgroundColor = sel ? Color.Lerp(chapterColors[i], Color.black, 0.35f) : new Color(0.14f, 0.17f, 0.24f, 0.9f);
+                if (GUI.Button(cRect, "", _buttonStyle))
+                {
+                    _selectedStoryChapter = i;
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
+                }
+                GUI.backgroundColor = Color.white;
+                if (sel) DrawNeonBorder(cRect, chapterColors[i], 2f);
+
+                GUIStyle cTitleStyle = new GUIStyle(_subStyle) { fontSize = 14, fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperLeft, normal = { textColor = sel ? chapterColors[i] : Color.white } };
+                GUIStyle cSubStyle = new GUIStyle(_subStyle) { fontSize = 11, alignment = TextAnchor.UpperLeft, wordWrap = true, normal = { textColor = new Color(0.75f, 0.82f, 0.9f) } };
+                GUI.Label(new Rect(cRect.x + 10f, cRect.y + 8f, cRect.width - 20f, 22f), chapterTitles[i], cTitleStyle);
+                GUI.Label(new Rect(cRect.x + 10f, cRect.y + 30f, cRect.width - 20f, cRect.height - 34f), chapterSubs[i], cSubStyle);
+            }
+
+            // Right detail panel
+            float detailX = listRect.x + listRect.width + 18f;
+            Rect detailRect = new Rect(detailX, contentY, w - detailX - 22f, contentH);
+            GUI.DrawTexture(detailRect, _p2PanelBgTex);
+            DrawNeonBorder(detailRect, chapterColors[_selectedStoryChapter], 2f);
+
+            GUIStyle dTitle = new GUIStyle(_titleStyle) { fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperLeft, normal = { textColor = chapterColors[_selectedStoryChapter] } };
+            GUIStyle dBody = new GUIStyle(_subStyle) { fontSize = 14, wordWrap = true, alignment = TextAnchor.UpperLeft, normal = { textColor = new Color(0.92f, 0.95f, 0.98f) } };
+
+            GUI.Label(new Rect(detailRect.x + 22f, detailRect.y + 18f, detailRect.width - 44f, 34f), chapterTitles[_selectedStoryChapter], dTitle);
+            GUI.Label(new Rect(detailRect.x + 22f, detailRect.y + 56f, detailRect.width - 44f, 26f), chapterSubs[_selectedStoryChapter], new GUIStyle(_subStyle) { fontSize = 13, fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperLeft, normal = { textColor = new Color(1f, 0.88f, 0.45f) } });
+
+            string[] chapterDetails = {
+                "BỐI CẢNH: Quay về vùng phụ cận Thái Cổ Môn để minh oan cho cái chết của Sư phụ và sự biến mất của Ảnh Tâm Ngọc.\n\n" +
+                "• Màn 1–3: Đối đầu Môn đồ Thái Cổ Môn trên đường núi phủ sương.\n" +
+                "• Màn 4 (Boss Elite 1 — Đại Sư Huynh tại Bích Thủy Thác):\n" +
+                "  - Phong cách: Sáng sủa, thanh khiết (trắng ngà & xanh ngọc bích).\n" +
+                "  - Vũ khí: Sách Huyền Phong (hệ Gió, tầm trung-xa, 3 hit [30, 38, 55]).\n" +
+                "  - Tuyệt kỹ: Huyền Phong Liên Trảm (combo 3 nhịp hất tung & kết liễu trên không).\n" +
+                "  - Cơ chế riêng: Ngự Phong Phi Hành (bay tự do khắp map 3.5s, hồi 8.0s).",
+                "BỐI CẢNH: Lần theo vết tà khí đỏ sẫm trên ngực Sư phụ tiến sâu vào lãnh địa phái Huyết Nguyệt.\n\n• Màn 5–7: Sát thủ Huyết Nguyệt.\n• Màn 8 (Boss Elite 2): Thủ Lĩnh Huyết Nguyệt trong Cổ Đền rút sinh khí.",
+                "BỐI CẢNH: Theo dấu thanh thép mang ấn ký Nhật Nguyệt Khuyết tới Cổ Nham Sơn Địa.\n\n• Màn 9–11: Vệ binh Hoàng Gia.\n• Màn 12 (Boss Elite 3): Tổng Quản Lò Rèn Hoàng Gia.",
+                "BỐI CẢNH: Bước xuống Đô thị hợp kim ngầm dưới kinh đô — nơi võ học bị số hóa.\n\n• Màn 13–15: Đặc vụ Thành Trì.\n• Màn 16 (Boss Elite 4): Thống Lĩnh Cận Vệ Cyber.",
+                "BỐI CẢNH: Vượt cổng dịch chuyển tới không gian Tinh Tú bị xé toạc.\n\n• Màn 17–19: Cấm vệ hắc hóa.\n• Màn 20 (Boss Elite 5): Hộ Vệ Tinh Tú.",
+                "BỐI CẢNH: Điện thờ đổ nát trôi lơ lửng giữa ranh giới ba thế giới.\n\n• Màn 21 (Boss Cuối): Vị Vua Hắc Hóa sở hữu Ảnh Tâm Ngọc quá tải."
+            };
+
+            GUI.Label(new Rect(detailRect.x + 22f, detailRect.y + 98f, detailRect.width - 44f, detailRect.height - 176f), chapterDetails[_selectedStoryChapter], dBody);
+
+            GUI.backgroundColor = new Color(0.28f, 0.32f, 0.40f);
+            GUI.Button(new Rect(detailRect.x + 22f, detailRect.y + detailRect.height - 62f, detailRect.width - 44f, 44f), "CHẾ ĐỘ CỐT TRUYỆN ĐANG ĐƯỢC PHÁT TRIỂN (COMING SOON)", new GUIStyle(_buttonStyle) { fontSize = 14, fontStyle = FontStyle.Bold });
             GUI.backgroundColor = Color.white;
         }
 

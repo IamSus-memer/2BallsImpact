@@ -66,7 +66,8 @@ namespace ShadowFight2D.Core
     {
         MainMenu = 0,
         OnlineSetup = 1,
-        OfflineSetup = 2
+        OfflineSetup = 2,
+        StoryModeSetup = 3
     }
 
     public enum SkinType
