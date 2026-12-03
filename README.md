@@ -42,12 +42,21 @@ Dự án game đối kháng 2D PvP **1vs1** phong cách *Shadow Fight* với hai
 
 ## 📥 Hướng dẫn cài đặt & chạy dự án
 
-### Yêu cầu hệ thống
+### Cách 1: Chơi ngay (không cần cài Unity)
+1. Tải repository về máy (hoặc `git clone https://github.com/IamSus-memer/2BallsImpact.git`).
+2. Mở trực tiếp file **`2BallsImpact.exe`** ở thư mục gốc để vào game ngay.  
+   *(Lưu ý: file `2BallsImpact.exe` gọi bản build trong thư mục `Build/`; nếu thư mục `Build/` chưa có sẵn sau khi clone, xem mục **Quy chuẩn Build Demo (.exe)** ở cuối trang hoặc chạy bằng Unity Editor theo Cách 2.)*
+
+---
+
+### Cách 2: Cài đặt & chạy từ mã nguồn (Unity Editor)
+
+#### Yêu cầu hệ thống
 - **Hệ điều hành**: Windows 10/11 (hoặc macOS / Linux hỗ trợ Unity 6).
 - **Unity Hub** và **Unity Editor phiên bản `6000.5.9f1`** (khuyến nghị cài đúng phiên bản trong `ProjectSettings/ProjectVersion.txt` để tránh lỗi tương thích).
 - **Git** để clone mã nguồn.
 
-### Các bước cài đặt
+#### Các bước cài đặt
 
 1. **Clone repository về máy:**
    ```bash
