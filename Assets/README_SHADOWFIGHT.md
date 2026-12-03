@@ -108,16 +108,31 @@ Tự do lựa chọn 2 chiêu thức trước mỗi trận đấu từ kho bí k
 
 ---
 
-## 🌐 CHƠI ONLINE MULTIPLAYER VỚI ASSET MIRROR (LAN / IP)
+## 🌐 CHƠI ONLINE MULTIPLAYER (STEAM P2P & MIRROR LAN/IP)
 
-Hệ thống đã tích hợp toàn diện asset mạng **Mirror Networking (KCP Transport)**:
+Hệ thống đã tích hợp đồng thời **Steamworks.NET + FizzySteamworks (Steam P2P Relay)** và **Mirror KCP Transport (LAN / IP)**:
+
+### 🎮 Cách 1: Chơi qua Steam với bạn bè (Khuyên dùng - Không cần mở Port / không cần chung Wi-Fi)
+- **Điều kiện**: Cả 2 máy đều đang **mở ứng dụng Steam và đăng nhập 2 tài khoản Steam khác nhau** (đang dùng `steam_appid.txt` = `480` để test Spacewar; khi phát hành chính thức hãy thay bằng AppID Steam của bạn).
+- **Máy 1 (Chủ phòng - P1)**:
+  1. Vào mục **CHẾ ĐỘ ONLINE** (đảm bảo đang chọn chế độ **STEAM P2P (FIZZY)**).
+  2. Nhấn **`TẠO PHÒNG STEAM (P1)`**.
+  3. Nhấn **`MỜI BẠN STEAM`** để mở Steam Overlay và gửi lời mời trực tiếp cho bạn bè, hoặc nhấn **`SAO CHÉP STEAM ID`** gửi cho bạn.
+- **Máy 2 (Bạn bè - P2)**:
+  - **Cách A (Nhanh nhất)**: Chấp nhận lời mời chơi từ cửa sổ Chat Steam / Overlay -> Game tự động vào thẳng phòng của bạn!
+  - **Cách B (Tìm phòng)**: Nhấn **`TÌM PHÒNG STEAM`** để xem danh sách phòng đang mở và nhấn **`VÀO PHÒNG`**.
+  - **Cách C (Nhập SteamID64)**: Dán **SteamID64** của chủ phòng vào ô `SteamID64:` và nhấn **`VÀO BẰNG ID`**.
+- **Lưu ý khi build file `.exe`**: Nếu chạy bản build thử nghiệm với AppID `480`, hãy copy file `steam_appid.txt` đặt cạnh file `.exe`. Không thể tự kết nối vào chính SteamID của mình trên cùng 1 tài khoản Steam.
+
+### 🏠 Cách 2: Chơi mạng nội bộ (LAN / IP - KCP Transport)
+Chuyển sang nút **`LAN / IP (KCP)`** trên thanh mạng Online để dùng IP nội bộ:
 1. **Chế Độ 1: Host - Client (Tiện lợi cho 2 máy)**:
-   - **Máy 1 (Host - P1)**: Nhấn **`👑 HOST (P1)`**. Bạn vừa là máy chủ vừa điều khiển **Player 1 (Xanh)**.
-   - **Máy 2 (Client - P2)**: Nhập IP máy 1 và nhấn **`🔗 VÀO PHÒNG`** để điều khiển **Player 2 (Đỏ)**.
+   - **Máy 1 (Host - P1)**: Nhấn **`TẠO PHÒNG (P1)`**. Bạn vừa là máy chủ vừa điều khiển **Player 1 (Xanh)**.
+   - **Máy 2 (Client - P2)**: Nhập IP máy 1 và nhấn **`VÀO PHÒNG`** để điều khiển **Player 2 (Đỏ)**.
 2. **Chế Độ 2: Dedicated Server (Máy của bạn làm Trọng tài, 2 máy khác kết nối vào đấu)**:
-   - **Máy của bạn (Server trọng tài)**: Nhấn **`🖥️ SERVER RIÊNG`**. Màn hình của bạn chuyển thành chế độ máy chủ trung gian & camera toàn cảnh theo dõi trận đấu.
-   - **Máy thứ nhất kết nối vào**: Nhập IP máy bạn -> Nhấn **`🔗 VÀO PHÒNG`** -> Tự động nhận quyền điều khiển **Player 1 (Xanh)**.
-   - **Máy thứ hai kết nối vào**: Nhập IP máy bạn -> Nhấn **`🔗 VÀO PHÒNG`** -> Tự động nhận quyền điều khiển **Player 2 (Đỏ)**.
+   - **Máy của bạn (Server trọng tài)**: Nhấn **`SERVER RIÊNG`**. Màn hình của bạn chuyển thành chế độ máy chủ trung gian & camera toàn cảnh theo dõi trận đấu.
+   - **Máy thứ nhất kết nối vào**: Nhập IP máy bạn -> Nhấn **`VÀO PHÒNG`** -> Tự động nhận quyền điều khiển **Player 1 (Xanh)**.
+   - **Máy thứ hai kết nối vào**: Nhập IP máy bạn -> Nhấn **`VÀO PHÒNG`** -> Tự động nhận quyền điều khiển **Player 2 (Đỏ)**.
    - **Máy thứ 3 trở đi**: Tự động trở thành **Khán giả (Spectator)** xem trực tiếp trận đấu với góc nhìn mượt mà.
 3. **Đồng Bộ Thời Gian Thực (High-Performance Sync)**:
    - Đồng bộ vị trí, vận tốc, trạng thái đòn đánh, chiêu thức, lượng máu, mana và combo với tần số 30~60Hz.

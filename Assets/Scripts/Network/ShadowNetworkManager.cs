@@ -1,3 +1,7 @@
+#if !(UNITY_STANDALONE_WIN || UNITY_STANDALONE_LINUX || UNITY_STANDALONE_OSX || STEAMWORKS_WIN || STEAMWORKS_LIN_OSX)
+#define DISABLESTEAMWORKS
+#endif
+
 using System;
 using System.Collections;
 using UnityEngine;
@@ -7,6 +11,10 @@ using ShadowFight2D.Core;
 using ShadowFight2D.Fighters;
 using ShadowFight2D.UI;
 using ShadowFight2D.Audio;
+#if !DISABLESTEAMWORKS
+using Mirror.FizzySteam;
+using Steamworks;
+#endif
 
 namespace ShadowFight2D.Network
 {
@@ -18,7 +26,12 @@ namespace ShadowFight2D.Network
         DedicatedServer = 3
     }
 
-    [RequireComponent(typeof(KcpTransport))]
+    public enum NetworkTransportMode
+    {
+        Steam = 0,
+        LanIP = 1
+    }
+
     public class ShadowNetworkManager : NetworkManager
     {
         public static ShadowNetworkManager Instance { get; private set; }
@@ -34,6 +47,10 @@ namespace ShadowFight2D.Network
             }
         }
 
+        public NetworkTransportMode CurrentTransportMode { get; private set; } = NetworkTransportMode.Steam;
+        public bool IsSteamTransportActive => CurrentTransportMode == NetworkTransportMode.Steam;
+        public string ConnectedTargetLabel { get; private set; } = "";
+
         public bool IsNetworkActive => NetworkServer.active || NetworkClient.active;
         public int ConnectedClientsCount { get; private set; } = 0;
         public double RoundTripTime => NetworkTime.rtt * 1000.0; // in milliseconds
@@ -42,6 +59,11 @@ namespace ShadowFight2D.Network
         public int assignedLocalPlayerId = 1; // 1 = P1 (Cyan), 2 = P2 (Crimson), 0 = Spectator
         public int p1ConnectionId = -1;
         public int p2ConnectionId = -1;
+
+        private KcpTransport _kcpTransport;
+#if !DISABLESTEAMWORKS
+        private FizzySteamworks _fizzyTransport;
+#endif
 
         public static void EnsureInitialized()
         {
@@ -61,27 +83,41 @@ namespace ShadowFight2D.Network
             }
             Instance = this;
 
-            // Configure KCP Transport
-            if (transport == null)
+            // Initialize Steamworks before attaching/enabling FizzySteamworks
+            bool steamInitialized = SteamManager.Initialized;
+
+            // Configure KCP Transport (LAN / Direct IP fallback)
+            _kcpTransport = GetComponent<KcpTransport>();
+            if (_kcpTransport == null)
             {
-                transport = GetComponent<KcpTransport>();
-                if (transport == null)
+                _kcpTransport = gameObject.AddComponent<KcpTransport>();
+            }
+            ConfigureKcpTransport();
+
+#if !DISABLESTEAMWORKS
+            // Configure FizzySteamworks Transport (Steam P2P Relay)
+            if (steamInitialized)
+            {
+                _fizzyTransport = GetComponent<FizzySteamworks>();
+                if (_fizzyTransport == null)
                 {
-                    transport = gameObject.AddComponent<KcpTransport>();
+                    _fizzyTransport = gameObject.AddComponent<FizzySteamworks>();
                 }
+                ConfigureFizzyTransport();
+            }
+#endif
+
+            if (steamInitialized && SetTransportMode(NetworkTransportMode.Steam, silent: true))
+            {
+                Debug.Log("[ShadowNetwork] Steamworks initialized. Default transport: FizzySteamworks.");
+            }
+            else
+            {
+                SetTransportMode(NetworkTransportMode.LanIP, silent: true);
+                Debug.Log("[ShadowNetwork] Steamworks not initialized. Default transport: KcpTransport (LAN/IP).");
             }
 
-            var kcp = transport as KcpTransport;
-            if (kcp != null)
-            {
-                kcp.Port = 7777;
-                kcp.NoDelay = true;
-                kcp.Interval = 10;
-                // CRITICAL FOR LAN PLAY: DualMode = true causes IPv6 socket dual mode, which fails to receive
-                // or route IPv4 LAN broadcast/unicast packets on Windows and gets blocked by Windows Defender Firewall.
-                // Setting DualMode = false forces standard IPv4 socket bound to 0.0.0.0:7777.
-                kcp.DualMode = false;
-            }
+            SteamLobbyManager.EnsureInitialized();
 
             networkAddress = "127.0.0.1";
             dontDestroyOnLoad = true;
@@ -89,6 +125,92 @@ namespace ShadowFight2D.Network
             autoCreatePlayer = false; // We use procedure-generated fighters via GameManager
 
             base.Awake();
+        }
+
+        private void ConfigureKcpTransport()
+        {
+            if (_kcpTransport == null) return;
+            _kcpTransport.Port = 7777;
+            _kcpTransport.NoDelay = true;
+            _kcpTransport.Interval = 10;
+            // CRITICAL FOR LAN PLAY: DualMode = true causes IPv6 socket dual mode, which fails to receive
+            // or route IPv4 LAN broadcast/unicast packets on Windows and gets blocked by Windows Defender Firewall.
+            // Setting DualMode = false forces standard IPv4 socket bound to 0.0.0.0:7777.
+            _kcpTransport.DualMode = false;
+        }
+
+#if !DISABLESTEAMWORKS
+        private void ConfigureFizzyTransport()
+        {
+            if (_fizzyTransport == null) return;
+            _fizzyTransport.Channels = new EP2PSend[2]
+            {
+                EP2PSend.k_EP2PSendReliable,
+                EP2PSend.k_EP2PSendUnreliableNoDelay
+            };
+            _fizzyTransport.Timeout = 25;
+            _fizzyTransport.AllowSteamRelay = true;
+            _fizzyTransport.UseNextGenSteamNetworking = true;
+        }
+#endif
+
+        public bool SetTransportMode(NetworkTransportMode mode, bool silent = false)
+        {
+            if (IsNetworkActive)
+            {
+                if (!silent && FightHUD.Instance != null)
+                    FightHUD.Instance.ShowBanner("[MẠNG] HÃY NGẮT KẾT NỐI HIỆN TẠI TRƯỚC KHI ĐỔI CHẾ ĐỘ MẠNG!", 3f);
+                return false;
+            }
+
+            if (mode == NetworkTransportMode.Steam)
+            {
+#if !DISABLESTEAMWORKS
+                if (!SteamManager.Initialized && !SteamManager.RetryInit())
+                {
+                    if (!silent && FightHUD.Instance != null)
+                    {
+                        string reason = string.IsNullOrEmpty(SteamManager.LastInitError) ? "Steam chưa chạy" : SteamManager.LastInitError;
+                        FightHUD.Instance.ShowBanner($"[STEAM] CHƯA KẾT NỐI ĐƯỢC STEAM ({reason})", 4.5f);
+                    }
+                    return false;
+                }
+
+                if (_fizzyTransport == null)
+                {
+                    _fizzyTransport = GetComponent<FizzySteamworks>() ?? gameObject.AddComponent<FizzySteamworks>();
+                    ConfigureFizzyTransport();
+                }
+
+                if (_kcpTransport != null) _kcpTransport.enabled = false;
+                _fizzyTransport.enabled = true;
+                transport = _fizzyTransport;
+                Transport.active = _fizzyTransport;
+                CurrentTransportMode = NetworkTransportMode.Steam;
+                return true;
+#else
+                if (!silent && FightHUD.Instance != null)
+                    FightHUD.Instance.ShowBanner("[STEAM] NỀN TẢNG NÀY KHÔNG HỖ TRỢ STEAMWORKS!", 3.5f);
+                return false;
+#endif
+            }
+            else
+            {
+                if (_kcpTransport == null)
+                {
+                    _kcpTransport = GetComponent<KcpTransport>() ?? gameObject.AddComponent<KcpTransport>();
+                }
+                ConfigureKcpTransport();
+
+#if !DISABLESTEAMWORKS
+                if (_fizzyTransport != null) _fizzyTransport.enabled = false;
+#endif
+                _kcpTransport.enabled = true;
+                transport = _kcpTransport;
+                Transport.active = _kcpTransport;
+                CurrentTransportMode = NetworkTransportMode.LanIP;
+                return true;
+            }
         }
 
         public static string GetLocalIPv4()
@@ -128,7 +250,102 @@ namespace ShadowFight2D.Network
             return "127.0.0.1";
         }
 
-        // --- HOST / CLIENT / DEDICATED SERVER COMMANDS ---
+        // --- STEAM HOST / CLIENT COMMANDS (FIZZYSTEAMWORKS) ---
+        public void StartSteamHostMatch()
+        {
+            if (IsNetworkActive)
+            {
+                StopMatch(leaveSteamLobby: false);
+            }
+
+            if (!SetTransportMode(NetworkTransportMode.Steam))
+            {
+                return;
+            }
+
+            p1ConnectionId = 0; // Host is Player 1
+            p2ConnectionId = -1;
+            assignedLocalPlayerId = 1;
+            ConnectedClientsCount = 0;
+
+#if !DISABLESTEAMWORKS
+            ConnectedTargetLabel = SteamManager.Initialized ? SteamFriends.GetPersonaName() : "Steam Host";
+#else
+            ConnectedTargetLabel = "Steam Host";
+#endif
+
+            Debug.Log("[ShadowNetwork] Starting Steam Host via FizzySteamworks...");
+            StartHost();
+
+            if (GameManager.Instance != null)
+            {
+                if (GameManager.Instance.player1 != null) GameManager.Instance.player1.controlType = ControlType.Human;
+                if (GameManager.Instance.player2 != null && FightHUD.Instance != null)
+                    GameManager.Instance.player2.controlType = FightHUD.Instance.p2ControlType;
+            }
+
+            if (FightHUD.Instance != null)
+            {
+                FightHUD.Instance.ShowBanner("[STEAM HOST] PHÒNG STEAM ĐÃ MỞ! BẤM 'MỜI BẠN STEAM' HOẶC GỬI STEAM ID.", 5f);
+            }
+        }
+
+        public void JoinSteamMatch(string hostSteamId64, string hostDisplayName = null)
+        {
+            if (string.IsNullOrWhiteSpace(hostSteamId64) || !ulong.TryParse(hostSteamId64.Trim(), out ulong parsedSteamId) || parsedSteamId == 0)
+            {
+                if (FightHUD.Instance != null)
+                    FightHUD.Instance.ShowBanner("[STEAM] STEAM ID64 KHÔNG HỢP LỆ! (VÍ DỤ: 76561198...)", 4f);
+                return;
+            }
+
+#if !DISABLESTEAMWORKS
+            if (!SteamManager.Initialized)
+            {
+                if (FightHUD.Instance != null)
+                    FightHUD.Instance.ShowBanner("[STEAM] CHƯA KẾT NỐI ĐƯỢC STEAM! HÃY MỞ STEAM CLIENT TRƯỚC.", 4.5f);
+                return;
+            }
+
+            CSteamID targetSid = new CSteamID(parsedSteamId);
+            if (!targetSid.IsValid())
+            {
+                if (FightHUD.Instance != null)
+                    FightHUD.Instance.ShowBanner("[STEAM] MÃ STEAM ID KHÔNG ĐÚNG ĐỊNH DẠNG!", 4f);
+                return;
+            }
+
+            if (parsedSteamId == SteamUser.GetSteamID().m_SteamID)
+            {
+                if (FightHUD.Instance != null)
+                    FightHUD.Instance.ShowBanner("[STEAM] KHÔNG THỂ TỰ KẾT NỐI VÀO STEAM ID CỦA CHÍNH BẠN! (CẦN 2 TÀI KHOẢN STEAM)", 4.5f);
+                return;
+            }
+#endif
+
+            if (IsNetworkActive)
+            {
+                StopMatch(leaveSteamLobby: false);
+            }
+
+            if (!SetTransportMode(NetworkTransportMode.Steam))
+            {
+                return;
+            }
+
+            networkAddress = parsedSteamId.ToString();
+            ConnectedTargetLabel = string.IsNullOrEmpty(hostDisplayName) ? networkAddress : hostDisplayName;
+
+            Debug.Log($"[ShadowNetwork] Connecting via FizzySteamworks to SteamID {networkAddress}...");
+            StartClient();
+
+            if (FightHUD.Instance != null)
+            {
+                FightHUD.Instance.ShowBanner($"[STEAM] ĐANG KẾT NỐI TỚI {ConnectedTargetLabel}...", 3.5f);
+            }
+        }
+
+        // --- HOST / CLIENT / DEDICATED SERVER COMMANDS (LAN / IP) ---
         public void StartHostMatch()
         {
             if (IsNetworkActive)
@@ -136,21 +353,15 @@ namespace ShadowFight2D.Network
                 StopMatch();
             }
 
-            // Ensure pure IPv4 UDP socket for LAN compatibility
-            var kcp = transport as KcpTransport;
-            if (kcp != null)
-            {
-                kcp.Port = 7777;
-                kcp.DualMode = false;
-                kcp.NoDelay = true;
-                kcp.Interval = 10;
-            }
+            SetTransportMode(NetworkTransportMode.LanIP);
 
             p1ConnectionId = 0; // Host is Player 1
             p2ConnectionId = -1;
             assignedLocalPlayerId = 1;
+            ConnectedClientsCount = 0;
 
             string localIp = GetLocalIPv4();
+            ConnectedTargetLabel = $"{localIp}:7777";
             Debug.Log($"[ShadowNetwork] Starting Host on IP {localIp}:7777 (IPv4 DualMode=false)...");
             StartHost();
 
@@ -174,19 +385,14 @@ namespace ShadowFight2D.Network
                 StopMatch();
             }
 
-            var kcp = transport as KcpTransport;
-            if (kcp != null)
-            {
-                kcp.Port = 7777;
-                kcp.DualMode = false;
-                kcp.NoDelay = true;
-                kcp.Interval = 10;
-            }
+            SetTransportMode(NetworkTransportMode.LanIP);
 
             p1ConnectionId = -1;
             p2ConnectionId = -1;
+            ConnectedClientsCount = 0;
 
             string localIp = GetLocalIPv4();
+            ConnectedTargetLabel = $"{localIp}:7777";
             Debug.Log($"[ShadowNetwork] Starting Dedicated Server on IP {localIp}:7777...");
             StartServer();
 
@@ -209,17 +415,11 @@ namespace ShadowFight2D.Network
                 StopMatch();
             }
 
-            var kcp = transport as KcpTransport;
-            if (kcp != null)
-            {
-                kcp.Port = 7777;
-                kcp.DualMode = false;
-                kcp.NoDelay = true;
-                kcp.Interval = 10;
-            }
+            SetTransportMode(NetworkTransportMode.LanIP);
 
             if (string.IsNullOrWhiteSpace(ip)) ip = "127.0.0.1";
             networkAddress = ip.Trim();
+            ConnectedTargetLabel = $"{networkAddress}:7777";
 
             Debug.Log($"[ShadowNetwork] Connecting to {networkAddress}:7777...");
             StartClient();
@@ -230,7 +430,7 @@ namespace ShadowFight2D.Network
             }
         }
 
-        public void StopMatch()
+        public void StopMatch(bool leaveSteamLobby = true)
         {
             if (NetworkServer.active && NetworkClient.isConnected)
             {
@@ -245,12 +445,19 @@ namespace ShadowFight2D.Network
                 StopServer();
             }
 
+            if (leaveSteamLobby && SteamLobbyManager.Instance != null)
+            {
+                SteamLobbyManager.Instance.LeaveLobby();
+            }
+
             p1ConnectionId = -1;
             p2ConnectionId = -1;
+            ConnectedClientsCount = 0;
             assignedLocalPlayerId = 1;
+            ConnectedTargetLabel = "";
             ResetFighterControlTypes(false);
 
-            if (FightHUD.Instance != null)
+            if (leaveSteamLobby && FightHUD.Instance != null)
             {
                 FightHUD.Instance.ShowBanner("[OFFLINE] ĐÃ NGẮT KẾT NỐI MẠNG - TRỞ VỀ OFFLINE", 2.5f);
             }
@@ -305,12 +512,16 @@ namespace ShadowFight2D.Network
                     if (GameManager.Instance != null && GameManager.Instance.player1 != null)
                         GameManager.Instance.player1.controlType = ControlType.Human;
                 }
-                else
+                else if (p2ConnectionId == -1)
                 {
                     p2ConnectionId = conn.connectionId;
                     assignedId = 2;
                     if (GameManager.Instance != null && GameManager.Instance.player2 != null)
                         GameManager.Instance.player2.controlType = ControlType.NetworkRemote;
+                }
+                else
+                {
+                    assignedId = 0; // Spectator
                 }
             }
 
@@ -346,7 +557,8 @@ namespace ShadowFight2D.Network
                 if (FightHUD.Instance != null) FightHUD.Instance.ShowBanner("[CANH BAO] PLAYER 2 ĐÃ RỜI PHÒNG", 3f);
             }
 
-            if (ConnectedClientsCount == 0 && CurrentRole != NetworkPlayRole.DedicatedServer)
+            if ((ConnectedClientsCount == 0 && CurrentRole != NetworkPlayRole.DedicatedServer) ||
+                (p2ConnectionId == -1 && CurrentRole == NetworkPlayRole.Host))
             {
                 if (GameManager.Instance != null && GameManager.Instance.player2 != null && FightHUD.Instance != null)
                 {
@@ -417,13 +629,37 @@ namespace ShadowFight2D.Network
 
             if (!NetworkServer.active)
             {
+                if (SteamLobbyManager.Instance != null)
+                {
+                    SteamLobbyManager.Instance.LeaveLobby();
+                }
+
                 ResetFighterControlTypes(false);
 
                 if (FightHUD.Instance != null)
                 {
-                    FightHUD.Instance.ShowBanner("[MAT KET NOI] MẤT KẾT NỐI VỚI SERVER! (KIỂM TRA IP HOST & WINDOWS FIREWALL)", 4.5f);
+                    string hint = CurrentTransportMode == NetworkTransportMode.Steam
+                        ? "[MAT KET NOI] MẤT KẾT NỐI STEAM VỚI HOST! (KIỂM TRA STEAM ĐANG MỞ & STEAM ID)"
+                        : "[MAT KET NOI] MẤT KẾT NỐI VỚI SERVER! (KIỂM TRA IP HOST & WINDOWS FIREWALL)";
+                    FightHUD.Instance.ShowBanner(hint, 4.5f);
                 }
             }
+        }
+
+        public override void OnClientError(TransportError error, string reason)
+        {
+            base.OnClientError(error, reason);
+            Debug.LogWarning($"[ShadowNetwork] Client Transport Error: {error} - {reason}");
+            if (FightHUD.Instance != null)
+            {
+                FightHUD.Instance.ShowBanner($"[LOI KET NOI] {error}: {reason}", 4f);
+            }
+        }
+
+        public override void OnServerError(NetworkConnectionToClient conn, TransportError error, string reason)
+        {
+            base.OnServerError(conn, error, reason);
+            Debug.LogWarning($"[ShadowNetwork] Server Transport Error ({conn?.connectionId}): {error} - {reason}");
         }
 
         private void ResetFighterControlTypes(bool isConnectedAsHost)

@@ -63,6 +63,8 @@ namespace ShadowFight2D.UI
 
         // Mirror Network settings
         public string serverIpInput = "127.0.0.1";
+        public string steamIdInput = "";
+        private Vector2 _lobbyScrollPos = Vector2.zero;
 
         // Banner announcement
         private string _bannerText = "";
@@ -314,6 +316,11 @@ namespace ShadowFight2D.UI
                     showGuidebook = false;
                     ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
                 }
+                else if (SteamLobbyManager.Instance != null && SteamLobbyManager.Instance.showLobbyBrowserModal)
+                {
+                    SteamLobbyManager.Instance.showLobbyBrowserModal = false;
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
+                }
                 else if (matchState == MatchState.Selection && currentMenuMode != GameMenuMode.MainMenu)
                 {
                     currentMenuMode = GameMenuMode.MainMenu;
@@ -444,7 +451,8 @@ namespace ShadowFight2D.UI
             SetupStyles();
 
             bool guidebookActive = showGuidebook && matchState != MatchState.Paused && matchState != MatchState.MatchOver;
-            bool blockBackground = guidebookActive || matchState == MatchState.Paused || matchState == MatchState.MatchOver;
+            bool steamBrowserActive = SteamLobbyManager.Instance != null && SteamLobbyManager.Instance.showLobbyBrowserModal && matchState == MatchState.Selection && !guidebookActive;
+            bool blockBackground = guidebookActive || steamBrowserActive || matchState == MatchState.Paused || matchState == MatchState.MatchOver;
 
             Event curEvt = Event.current;
             Vector2 savedMouse = curEvt != null ? curEvt.mousePosition : Vector2.zero;
@@ -507,6 +515,15 @@ namespace ShadowFight2D.UI
             {
                 GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), _pauseBackdropTex);
                 DrawGuidebookModal();
+                if (curEvt != null && (curEvt.type == EventType.MouseDown || curEvt.type == EventType.ScrollWheel))
+                {
+                    curEvt.Use();
+                }
+            }
+            else if (steamBrowserActive)
+            {
+                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), _pauseBackdropTex);
+                DrawSteamLobbyBrowserModal();
                 if (curEvt != null && (curEvt.type == EventType.MouseDown || curEvt.type == EventType.ScrollWheel))
                 {
                     curEvt.Use();
@@ -577,12 +594,12 @@ namespace ShadowFight2D.UI
                 CustomGameIcons.OnlineLogo,
                 "ONLINE",
                 "CHẾ ĐỘ ONLINE",
-                "ĐẤU MẠNG TRỰC TUYẾN LAN / IP",
+                "ĐẤU MẠNG STEAM P2P & LAN / IP",
                 new Color(0.18f, 0.88f, 1f),
-                "• Kết nối mạng LAN giữa 2 máy tính trên cùng Wi-Fi / Mạng nội bộ\n" +
-                "• Tự chọn ngoại trang, vũ khí, chiêu thức & map cho bản thân\n" +
-                "• Xem trước mô hình nhân vật trực quan với ánh sáng bên tay phải\n" +
-                "• Hỗ trợ 1-Click Sao Chép & Dán IP phòng nhanh chóng tiện lợi!",
+                "• Kết nối trực tuyến qua Steam (FizzySteamworks) không cần mở Port hay chung Wi-Fi\n" +
+                "• Tạo Lobby Steam, Mời Bạn Bè qua Steam Overlay hoặc Tìm Phòng Công Khai\n" +
+                "• Hỗ trợ dự phòng mạng LAN / IP trực tiếp khi chơi nội bộ\n" +
+                "• Tự do chọn nhân vật, vũ khí, chiêu thức & bỏ phiếu bản đồ!",
                 "[>] VÀO CHẾ ĐỘ ONLINE",
                 () =>
                 {
@@ -735,19 +752,19 @@ namespace ShadowFight2D.UI
             GUI.backgroundColor = Color.white;
 
             GUIStyle bigTitle = new GUIStyle(_titleStyle) { fontSize = 22, fontStyle = FontStyle.BoldAndItalic, normal = { textColor = new Color(0.24f, 0.90f, 1f) } };
-            GUI.Label(new Rect(backBtnW + 20f, headerY, w - (backBtnW + 20f) * 2f, 30f), "THIẾT LẬP CHẾ ĐỘ ONLINE (MIRROR NETWORK)", bigTitle);
+            GUI.Label(new Rect(backBtnW + 20f, headerY, w - (backBtnW + 20f) * 2f, 30f), "THIẾT LẬP CHẾ ĐỘ ONLINE (STEAM P2P & MẠNG LAN)", bigTitle);
 
-            string subText = "Chọn nhân vật, kỹ năng & đấu trường — Xem trước trực quan ở khung bên phải";
+            string subText = "Kết nối với bạn bè qua Steam Lobby / FizzySteamworks hoặc mạng LAN trực tiếp";
             GUI.Label(new Rect(0, headerY + 28f, w, 20f), subText, _subStyle);
 
-            // Mirror Network Bar
+            // Network Bar (Steam P2P + LAN/IP)
             float netBarW = w * 0.98f;
-            DrawMirrorNetworkBar(new Rect((w - netBarW) * 0.5f, 56f, netBarW, 44f));
+            DrawMirrorNetworkBar(new Rect((w - netBarW) * 0.5f, 52f, netBarW, 74f));
 
             // Two Columns: Left = Player Setup, Right = Character Preview Showcase
             float gap = 12f;
             float panelWidth = (w - gap * 3f) * 0.5f;
-            float topY = 106f;
+            float topY = 132f;
             float panelHeight = h - topY - 64f;
             float leftX = gap;
             float rightX = gap * 2f + panelWidth;
@@ -1061,73 +1078,197 @@ namespace ShadowFight2D.UI
         private void DrawMirrorNetworkBar(Rect rect)
         {
             GUI.DrawTexture(rect, _netBarBgTex);
+            DrawNeonBorder(rect, new Color(0.22f, 0.78f, 1f, 0.45f), 1.5f);
 
             var net = ShadowNetworkManager.Instance;
             if (net == null) return;
 
+            var lobby = SteamLobbyManager.Instance;
+            bool steamReady = lobby != null && lobby.IsSteamInitialized;
+            bool isSteamMode = net.CurrentTransportMode == NetworkTransportMode.Steam;
             string myLocalIp = ShadowNetworkManager.GetLocalIPv4();
 
-            GUILayout.BeginArea(new Rect(rect.x + 10, rect.y + 5, rect.width - 20, rect.height - 10));
+            GUILayout.BeginArea(new Rect(rect.x + 10, rect.y + 4, rect.width - 20, rect.height - 8));
+
+            // --- ROW 1: TRANSPORT MODE SWITCHER & STEAM IDENTITY ---
+            GUILayout.BeginHorizontal();
+            GUI.color = new Color(0.78f, 0.9f, 1f);
+            GUILayout.Label("CHẾ ĐỘ MẠNG:", EditorBoldLabel(), GUILayout.Width(108));
+            GUI.color = Color.white;
+
+            GUI.enabled = !net.IsNetworkActive;
+            GUI.backgroundColor = isSteamMode ? new Color(0.16f, 0.78f, 0.45f) : new Color(0.24f, 0.28f, 0.36f);
+            if (GUILayout.Button("  STEAM P2P (FIZZY)", GUILayout.Height(24), GUILayout.Width(165)))
+            {
+                ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                net.SetTransportMode(NetworkTransportMode.Steam);
+            }
+
+            GUI.backgroundColor = !isSteamMode ? new Color(0.18f, 0.68f, 0.95f) : new Color(0.24f, 0.28f, 0.36f);
+            if (GUILayout.Button("  LAN / IP (KCP)", GUILayout.Height(24), GUILayout.Width(135)))
+            {
+                ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                net.SetTransportMode(NetworkTransportMode.LanIP);
+            }
+            GUI.enabled = true;
+            GUI.backgroundColor = Color.white;
+
+            GUILayout.Space(12);
+            if (steamReady)
+            {
+                GUI.color = new Color(0.45f, 1f, 0.65f);
+                GUILayout.Label($"STEAM ONLINE: {lobby.LocalSteamName}  |  SteamID64: {lobby.LocalSteamId64}", EditorBoldLabel(), GUILayout.ExpandWidth(true));
+                GUI.color = Color.white;
+
+                GUI.backgroundColor = new Color(0.22f, 0.56f, 0.88f);
+                if (GUILayout.Button(new GUIContent("  SAO CHÉP STEAM ID", CustomGameIcons.CopyIcon), GUILayout.Height(24), GUILayout.Width(165)))
+                {
+                    GUIUtility.systemCopyBuffer = lobby.LocalSteamId64;
+                    ShowBanner($"ĐÃ SAO CHÉP STEAM ID64: {lobby.LocalSteamId64}", 3.5f);
+                }
+                GUI.backgroundColor = Color.white;
+            }
+            else
+            {
+                GUI.color = new Color(1f, 0.68f, 0.28f);
+                string errDetail = string.IsNullOrEmpty(SteamManager.LastInitError)
+                    ? "Hãy bật Steam rồi bấm Thử Kết Nối (hoặc dùng LAN / IP)"
+                    : SteamManager.LastInitError;
+                GUILayout.Label($"STEAM CHƯA KẾT NỐI: {errDetail}", EditorBoldLabel(), GUILayout.ExpandWidth(true));
+                GUI.color = Color.white;
+
+                GUI.backgroundColor = new Color(0.22f, 0.72f, 0.45f);
+                if (GUILayout.Button("  THỬ KẾT NỐI STEAM", GUILayout.Height(24), GUILayout.Width(175)))
+                {
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                    if (lobby != null)
+                    {
+                        lobby.RetrySteamConnection();
+                    }
+                    else
+                    {
+                        SteamManager.RetryInit();
+                    }
+                }
+                GUI.backgroundColor = Color.white;
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.Space(4);
+
+            // --- ROW 2: CONNECTION ACTIONS ---
             GUILayout.BeginHorizontal();
 
             if (!net.IsNetworkActive)
             {
-                GUI.color = new Color(0.85f, 0.9f, 1f);
-                GUILayout.Label("[MIRROR]", EditorBoldLabel(), GUILayout.Width(72));
-                GUI.color = Color.white;
-
-                // Host button
-                GUI.backgroundColor = new Color(0.2f, 0.82f, 0.95f);
-                if (GUILayout.Button(new GUIContent("  TẠO PHÒNG (P1)", CustomGameIcons.ServerIcon), GUILayout.Height(30), GUILayout.Width(170)))
+                if (isSteamMode)
                 {
-                    ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
-                    net.StartHostMatch();
-                }
+                    GUI.color = new Color(0.45f, 1f, 0.72f);
+                    GUILayout.Label("[STEAM]", EditorBoldLabel(), GUILayout.Width(64));
+                    GUI.color = Color.white;
 
-                // Dedicated Server button
-                GUI.backgroundColor = new Color(0.95f, 0.75f, 0.2f);
-                if (GUILayout.Button(new GUIContent("  SERVER RIÊNG", CustomGameIcons.ServerIcon), GUILayout.Height(30), GUILayout.Width(135)))
+                    // Create Steam Lobby + Start FizzySteamworks Host
+                    GUI.backgroundColor = new Color(0.18f, 0.82f, 0.45f);
+                    string createLabel = (lobby != null && lobby.IsCreatingLobby) ? "  ĐANG TẠO PHÒNG..." : "  TẠO PHÒNG STEAM (P1)";
+                    if (GUILayout.Button(new GUIContent(createLabel, CustomGameIcons.ServerIcon), GUILayout.Height(30), GUILayout.Width(195)))
+                    {
+                        ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                        if (lobby != null) lobby.CreateLobby();
+                    }
+
+                    // Open Steam Lobby Browser
+                    GUI.backgroundColor = new Color(0.22f, 0.72f, 0.96f);
+                    if (GUILayout.Button(new GUIContent("  TÌM PHÒNG STEAM", CustomGameIcons.JoinIcon), GUILayout.Height(30), GUILayout.Width(165)))
+                    {
+                        ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                        if (lobby != null)
+                        {
+                            lobby.showLobbyBrowserModal = true;
+                            lobby.RefreshLobbyList();
+                        }
+                    }
+
+                    GUILayout.Space(10);
+                    GUILayout.Label("SteamID64:", EditorBoldLabel(), GUILayout.Width(80));
+                    steamIdInput = GUILayout.TextField(steamIdInput, GUILayout.Width(160), GUILayout.Height(28));
+
+                    // Paste SteamID button
+                    GUI.backgroundColor = new Color(0.6f, 0.65f, 0.75f);
+                    if (GUILayout.Button(new GUIContent("  DÁN", CustomGameIcons.PasteIcon), GUILayout.Height(30), GUILayout.Width(72)))
+                    {
+                        string clip = GUIUtility.systemCopyBuffer;
+                        if (!string.IsNullOrWhiteSpace(clip)) steamIdInput = clip.Trim();
+                    }
+
+                    // Direct Join by SteamID64
+                    GUI.backgroundColor = new Color(1f, 0.35f, 0.45f);
+                    if (GUILayout.Button(new GUIContent("  VÀO BẰNG ID", CustomGameIcons.JoinIcon), GUILayout.Height(30), GUILayout.Width(140)))
+                    {
+                        ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                        net.JoinSteamMatch(steamIdInput);
+                    }
+
+                    GUI.backgroundColor = Color.white;
+                }
+                else
                 {
-                    ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
-                    net.StartDedicatedServer();
-                }
+                    GUI.color = new Color(0.85f, 0.9f, 1f);
+                    GUILayout.Label("[LAN]", EditorBoldLabel(), GUILayout.Width(54));
+                    GUI.color = Color.white;
 
-                GUILayout.Space(8);
-                GUILayout.Label("IP:", EditorBoldLabel(), GUILayout.Width(24));
-                serverIpInput = GUILayout.TextField(serverIpInput, GUILayout.Width(115), GUILayout.Height(28));
+                    // Host button
+                    GUI.backgroundColor = new Color(0.2f, 0.82f, 0.95f);
+                    if (GUILayout.Button(new GUIContent("  TẠO PHÒNG (P1)", CustomGameIcons.ServerIcon), GUILayout.Height(30), GUILayout.Width(170)))
+                    {
+                        ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                        net.StartHostMatch();
+                    }
 
-                // Paste IP button
-                GUI.backgroundColor = new Color(0.6f, 0.65f, 0.75f);
-                if (GUILayout.Button(new GUIContent("  DÁN", CustomGameIcons.PasteIcon), GUILayout.Height(30), GUILayout.Width(75)))
-                {
-                    string clip = GUIUtility.systemCopyBuffer;
-                    if (!string.IsNullOrWhiteSpace(clip)) serverIpInput = clip.Trim();
-                }
+                    // Dedicated Server button
+                    GUI.backgroundColor = new Color(0.95f, 0.75f, 0.2f);
+                    if (GUILayout.Button(new GUIContent("  SERVER RIÊNG", CustomGameIcons.ServerIcon), GUILayout.Height(30), GUILayout.Width(135)))
+                    {
+                        ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                        net.StartDedicatedServer();
+                    }
 
-                // Join button
-                GUI.backgroundColor = new Color(1f, 0.35f, 0.45f);
-                if (GUILayout.Button(new GUIContent("  VÀO PHÒNG", CustomGameIcons.JoinIcon), GUILayout.Height(30), GUILayout.Width(130)))
-                {
-                    ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
-                    net.JoinMatch(serverIpInput);
-                }
+                    GUILayout.Space(8);
+                    GUILayout.Label("IP:", EditorBoldLabel(), GUILayout.Width(24));
+                    serverIpInput = GUILayout.TextField(serverIpInput, GUILayout.Width(115), GUILayout.Height(28));
 
-                GUILayout.Space(10);
-                // 1-Click Copy Local LAN IP
-                GUI.backgroundColor = new Color(0.25f, 0.55f, 0.85f);
-                if (GUILayout.Button(new GUIContent($"  SAO CHÉP IP LAN: {myLocalIp}", CustomGameIcons.CopyIcon), GUILayout.Height(30), GUILayout.Width(240)))
-                {
-                    GUIUtility.systemCopyBuffer = myLocalIp;
-                    ShowBanner($"ĐÃ SAO CHÉP IP LAN: {myLocalIp} (GỬI CHO BẠN BÈ ĐỂ KẾT NỐI)", 4f);
+                    // Paste IP button
+                    GUI.backgroundColor = new Color(0.6f, 0.65f, 0.75f);
+                    if (GUILayout.Button(new GUIContent("  DÁN", CustomGameIcons.PasteIcon), GUILayout.Height(30), GUILayout.Width(75)))
+                    {
+                        string clip = GUIUtility.systemCopyBuffer;
+                        if (!string.IsNullOrWhiteSpace(clip)) serverIpInput = clip.Trim();
+                    }
+
+                    // Join button
+                    GUI.backgroundColor = new Color(1f, 0.35f, 0.45f);
+                    if (GUILayout.Button(new GUIContent("  VÀO PHÒNG", CustomGameIcons.JoinIcon), GUILayout.Height(30), GUILayout.Width(130)))
+                    {
+                        ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                        net.JoinMatch(serverIpInput);
+                    }
+
+                    GUILayout.Space(10);
+                    // 1-Click Copy Local LAN IP
+                    GUI.backgroundColor = new Color(0.25f, 0.55f, 0.85f);
+                    if (GUILayout.Button(new GUIContent($"  SAO CHÉP IP LAN: {myLocalIp}", CustomGameIcons.CopyIcon), GUILayout.Height(30), GUILayout.Width(240)))
+                    {
+                        GUIUtility.systemCopyBuffer = myLocalIp;
+                        ShowBanner($"ĐÃ SAO CHÉP IP LAN: {myLocalIp} (GỬI CHO BẠN BÈ ĐỂ KẾT NỐI)", 4f);
+                    }
+                    GUI.backgroundColor = Color.white;
                 }
-                GUI.backgroundColor = Color.white;
             }
             else if (net.CurrentRole == NetworkPlayRole.DedicatedServer)
             {
                 GUI.color = new Color(1f, 0.85f, 0.3f);
                 string p1Status = net.p1ConnectionId != -1 ? "P1: Đã vào" : "P1: Đang chờ...";
                 string p2Status = net.p2ConnectionId != -1 ? "P2: Đã vào" : "P2: Đang chờ...";
-                GUILayout.Label($"SERVER RIÊNG | IP: {myLocalIp}:7777 | {p1Status} | {p2Status} | Khách: {net.ConnectedClientsCount}", EditorBoldLabel(), GUILayout.Width(rect.width - 290));
+                GUILayout.Label($"SERVER RIÊNG | IP: {myLocalIp}:7777 | {p1Status} | {p2Status} | Khách: {net.ConnectedClientsCount}", EditorBoldLabel(), GUILayout.ExpandWidth(true));
                 GUI.color = Color.white;
 
                 GUI.backgroundColor = new Color(0.3f, 0.6f, 0.95f);
@@ -1147,34 +1288,86 @@ namespace ShadowFight2D.UI
             }
             else if (net.CurrentRole == NetworkPlayRole.Host)
             {
-                GUI.color = Color.cyan;
-                string statusText = net.ConnectedClientsCount > 1
-                    ? $"HOST P1 | ĐỐI THỦ P2 ĐÃ VÀO PHÒNG! | IP LAN: {myLocalIp}:7777"
-                    : $"HOST P1 | ĐANG CHỜ P2 | GỬI IP NÀY CHO BẠN: {myLocalIp}:7777";
-                GUILayout.Label(statusText, EditorBoldLabel(), GUILayout.Width(rect.width - 280));
-                GUI.color = Color.white;
-
-                GUI.backgroundColor = new Color(0.3f, 0.6f, 0.95f);
-                if (GUILayout.Button(new GUIContent("  SAO CHÉP IP", CustomGameIcons.CopyIcon), GUILayout.Height(30), GUILayout.Width(130)))
+                if (isSteamMode)
                 {
-                    GUIUtility.systemCopyBuffer = myLocalIp;
-                    ShowBanner($"ĐÃ SAO CHÉP IP LAN: {myLocalIp}", 3f);
-                }
+                    GUI.color = new Color(0.42f, 1f, 0.68f);
+                    string statusText = net.ConnectedClientsCount > 1
+                        ? $"STEAM HOST P1 ({lobby?.LocalSteamName}) | ĐỐI THỦ P2 ĐÃ VÀO PHÒNG! | PING: {net.RoundTripTime:F0}ms"
+                        : $"STEAM HOST P1 ({lobby?.LocalSteamName}) | ĐANG CHỜ ĐỐI THỦ P2 — MỜI BẠN HOẶC GỬI STEAM ID";
+                    GUILayout.Label(statusText, EditorBoldLabel(), GUILayout.ExpandWidth(true));
+                    GUI.color = Color.white;
 
-                GUI.backgroundColor = new Color(0.9f, 0.25f, 0.25f);
-                if (GUILayout.Button(new GUIContent("  HỦY PHÒNG", CustomGameIcons.CloseIcon), GUILayout.Height(30), GUILayout.Width(130)))
-                {
-                    ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
-                    net.StopMatch();
+                    if (lobby != null && lobby.InLobby)
+                    {
+                        GUI.backgroundColor = new Color(0.18f, 0.78f, 0.45f);
+                        if (GUILayout.Button("  MỜI BẠN STEAM", GUILayout.Height(30), GUILayout.Width(155)))
+                        {
+                            ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                            lobby.OpenInviteOverlay();
+                        }
+                    }
+
+                    GUI.backgroundColor = new Color(0.3f, 0.6f, 0.95f);
+                    if (GUILayout.Button(new GUIContent("  SAO CHÉP STEAM ID", CustomGameIcons.CopyIcon), GUILayout.Height(30), GUILayout.Width(165)))
+                    {
+                        if (lobby != null)
+                        {
+                            GUIUtility.systemCopyBuffer = lobby.LocalSteamId64;
+                            ShowBanner($"ĐÃ SAO CHÉP STEAM ID64: {lobby.LocalSteamId64}", 3f);
+                        }
+                    }
+
+                    GUI.backgroundColor = new Color(0.9f, 0.25f, 0.25f);
+                    if (GUILayout.Button(new GUIContent("  HỦY PHÒNG", CustomGameIcons.CloseIcon), GUILayout.Height(30), GUILayout.Width(125)))
+                    {
+                        ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                        net.StopMatch();
+                    }
+                    GUI.backgroundColor = Color.white;
                 }
-                GUI.backgroundColor = Color.white;
+                else
+                {
+                    GUI.color = Color.cyan;
+                    string statusText = net.ConnectedClientsCount > 1
+                        ? $"HOST P1 | ĐỐI THỦ P2 ĐÃ VÀO PHÒNG! | IP LAN: {myLocalIp}:7777"
+                        : $"HOST P1 | ĐANG CHỜ P2 | GỬI IP NÀY CHO BẠN: {myLocalIp}:7777";
+                    GUILayout.Label(statusText, EditorBoldLabel(), GUILayout.ExpandWidth(true));
+                    GUI.color = Color.white;
+
+                    GUI.backgroundColor = new Color(0.3f, 0.6f, 0.95f);
+                    if (GUILayout.Button(new GUIContent("  SAO CHÉP IP", CustomGameIcons.CopyIcon), GUILayout.Height(30), GUILayout.Width(130)))
+                    {
+                        GUIUtility.systemCopyBuffer = myLocalIp;
+                        ShowBanner($"ĐÃ SAO CHÉP IP LAN: {myLocalIp}", 3f);
+                    }
+
+                    GUI.backgroundColor = new Color(0.9f, 0.25f, 0.25f);
+                    if (GUILayout.Button(new GUIContent("  HỦY PHÒNG", CustomGameIcons.CloseIcon), GUILayout.Height(30), GUILayout.Width(130)))
+                    {
+                        ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                        net.StopMatch();
+                    }
+                    GUI.backgroundColor = Color.white;
+                }
             }
             else if (net.CurrentRole == NetworkPlayRole.Client)
             {
                 GUI.color = new Color(0.4f, 1f, 0.5f);
                 string roleText = net.assignedLocalPlayerId == 1 ? "P1 (XANH)" : (net.assignedLocalPlayerId == 2 ? "P2 (ĐỎ)" : "KHÁN GIẢ");
-                GUILayout.Label($"CLIENT | ĐÃ VÀO PHÒNG ({net.networkAddress}:7777) • VỊ TRÍ: {roleText} • PING: {net.RoundTripTime:F0}ms", EditorBoldLabel(), GUILayout.Width(rect.width - 160));
+                string transportTag = isSteamMode ? "STEAM P2P" : "LAN CLIENT";
+                string targetName = string.IsNullOrEmpty(net.ConnectedTargetLabel) ? net.networkAddress : net.ConnectedTargetLabel;
+                GUILayout.Label($"{transportTag} | ĐÃ VÀO PHÒNG ({targetName}) • VỊ TRÍ: {roleText} • PING: {net.RoundTripTime:F0}ms", EditorBoldLabel(), GUILayout.ExpandWidth(true));
                 GUI.color = Color.white;
+
+                if (isSteamMode && lobby != null && lobby.InLobby)
+                {
+                    GUI.backgroundColor = new Color(0.18f, 0.78f, 0.45f);
+                    if (GUILayout.Button("  MỜI BẠN", GUILayout.Height(30), GUILayout.Width(110)))
+                    {
+                        ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                        lobby.OpenInviteOverlay();
+                    }
+                }
 
                 GUI.backgroundColor = new Color(0.9f, 0.25f, 0.25f);
                 if (GUILayout.Button(new GUIContent("  RỜI PHÒNG", CustomGameIcons.CloseIcon), GUILayout.Height(30), GUILayout.Width(130)))
@@ -1186,6 +1379,99 @@ namespace ShadowFight2D.UI
             }
 
             GUILayout.EndHorizontal();
+            GUILayout.EndArea();
+        }
+
+        private void DrawSteamLobbyBrowserModal()
+        {
+            var lobby = SteamLobbyManager.Instance;
+            if (lobby == null) return;
+
+            float w = Screen.width;
+            float h = Screen.height;
+            float modalW = Mathf.Min(w * 0.74f, 760f);
+            float modalH = Mathf.Min(h * 0.72f, 460f);
+            Rect modalRect = new Rect((w - modalW) * 0.5f, (h - modalH) * 0.48f, modalW, modalH);
+
+            GUI.DrawTexture(modalRect, _guideBgTex);
+            DrawNeonBorder(modalRect, new Color(0.24f, 0.88f, 0.58f, 0.95f), 2.5f);
+
+            GUIStyle headerStyle = new GUIStyle(_titleStyle)
+            {
+                fontSize = 19,
+                fontStyle = FontStyle.BoldAndItalic,
+                normal = { textColor = new Color(0.35f, 1f, 0.65f) }
+            };
+            GUI.Label(new Rect(modalRect.x + 16f, modalRect.y + 10f, modalRect.width - 240f, 30f), "DANH SÁCH PHÒNG STEAM (FIZZYSTEAMWORKS)", headerStyle);
+
+            GUI.backgroundColor = new Color(0.2f, 0.68f, 0.95f);
+            if (GUI.Button(new Rect(modalRect.x + modalRect.width - 210f, modalRect.y + 10f, 108f, 28f), "LÀM MỚI", new GUIStyle(_buttonStyle) { fontSize = 12 }))
+            {
+                ProceduralAudio.Play(SoundType.MenuClick, 0.75f);
+                lobby.RefreshLobbyList();
+            }
+
+            GUI.backgroundColor = new Color(0.9f, 0.25f, 0.25f);
+            if (GUI.Button(new Rect(modalRect.x + modalRect.width - 96f, modalRect.y + 10f, 82f, 28f), new GUIContent("  ĐÓNG", CustomGameIcons.CloseIcon), new GUIStyle(_buttonStyle) { fontSize = 12 }))
+            {
+                ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
+                lobby.showLobbyBrowserModal = false;
+            }
+            GUI.backgroundColor = Color.white;
+
+            GUI.Label(new Rect(modalRect.x + 16f, modalRect.y + 42f, modalRect.width - 32f, 20f),
+                $"Trạng thái: {lobby.LastStatusMessage}  |  Hoặc dán trực tiếp SteamID64 của bạn bè để vào ngay.",
+                new GUIStyle(_subStyle) { alignment = TextAnchor.MiddleLeft, fontSize = 12, normal = { textColor = new Color(0.75f, 0.9f, 1f) } });
+
+            Rect listRect = new Rect(modalRect.x + 16f, modalRect.y + 70f, modalRect.width - 32f, modalRect.height - 86f);
+            GUI.DrawTexture(listRect, _darkTex);
+            DrawNeonBorder(listRect, new Color(1f, 1f, 1f, 0.14f), 1f);
+
+            GUILayout.BeginArea(new Rect(listRect.x + 8f, listRect.y + 8f, listRect.width - 16f, listRect.height - 16f));
+            _lobbyScrollPos = GUILayout.BeginScrollView(_lobbyScrollPos, false, true);
+
+            if (!lobby.IsSteamInitialized)
+            {
+                GUILayout.Space(30);
+                GUILayout.Label("Chưa kết nối được với Steam Client! Hãy bật Steam trước khi mở game.", new GUIStyle(_subStyle) { fontSize = 15, normal = { textColor = new Color(1f, 0.55f, 0.35f) } });
+            }
+            else if (lobby.IsSearchingLobbies)
+            {
+                GUILayout.Space(30);
+                GUILayout.Label("Đang quét danh sách phòng trên máy chủ Steam...", new GUIStyle(_subStyle) { fontSize = 15, normal = { textColor = Color.cyan } });
+            }
+            else if (lobby.FoundLobbies.Count == 0)
+            {
+                GUILayout.Space(28);
+                GUILayout.Label("Chưa tìm thấy phòng công khai nào đang mở.\nHãy nhấn 'TẠO PHÒNG STEAM (P1)' để mở phòng và mời bạn bè qua Steam Overlay!", new GUIStyle(_subStyle) { fontSize = 14, wordWrap = true, normal = { textColor = new Color(0.82f, 0.88f, 0.95f) } });
+            }
+            else
+            {
+                for (int i = 0; i < lobby.FoundLobbies.Count; i++)
+                {
+                    SteamLobbyInfo info = lobby.FoundLobbies[i];
+                    Rect rowRect = GUILayoutUtility.GetRect(listRect.width - 42f, 44f);
+                    GUI.DrawTexture(rowRect, _lolSlotBgTex);
+                    DrawNeonBorder(rowRect, new Color(0.22f, 0.85f, 0.62f, 0.45f), 1f);
+
+                    GUI.Label(new Rect(rowRect.x + 12f, rowRect.y + 4f, rowRect.width - 230f, 20f), info.lobbyName, new GUIStyle(EditorBoldLabel()) { fontSize = 14, normal = { textColor = Color.white } });
+                    GUI.Label(new Rect(rowRect.x + 12f, rowRect.y + 22f, rowRect.width - 230f, 18f), $"Chủ phòng: {info.hostName}  |  SteamID: {info.hostSteamId}", new GUIStyle(GUI.skin.label) { fontSize = 11, normal = { textColor = new Color(0.68f, 0.85f, 0.95f) } });
+
+                    GUI.Label(new Rect(rowRect.xMax - 205f, rowRect.y, 70f, rowRect.height), $"{info.memberCount}/{info.maxMembers}", new GUIStyle(EditorBoldLabel()) { alignment = TextAnchor.MiddleCenter, fontSize = 13, normal = { textColor = Color.yellow } });
+
+                    GUI.backgroundColor = new Color(0.16f, 0.82f, 0.48f);
+                    if (GUI.Button(new Rect(rowRect.xMax - 125f, rowRect.y + 7f, 115f, 30f), "VÀO PHÒNG", new GUIStyle(_buttonStyle) { fontSize = 12 }))
+                    {
+                        ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                        lobby.JoinLobby(info.lobbyId);
+                    }
+                    GUI.backgroundColor = Color.white;
+
+                    GUILayout.Space(6);
+                }
+            }
+
+            GUILayout.EndScrollView();
             GUILayout.EndArea();
         }
 
