@@ -321,3 +321,129 @@ Gom toàn bộ sức mạnh địa chấn và mạch nham thạch của Chương
 - **`BossController / DamagePipeline`**:
   - Gắn `PASSIVE_TEMPERED_ARMOR` cho `ELITE_CH3_FORGE_MASTER` tại hook `OnBeforeTakeDamage(DamageInfo info)`.
   - Kiểm tra `info.SourceType == DamageSource.Weapon` và `!isOverheatVulnerable` trước khi roll `DeflectChance`; áp dụng bộ đếm `consecutiveProcs < 2` và `internalCooldown` để tránh RNG xấu.
+
+
+================================================================================
+PHẦN 6: THIẾT KẾ CHI TIẾT BOSS ELITE CHƯƠNG 4 (DEV SPEC)
+================================================================================
+
+Boss: Thống Lĩnh Cận Vệ Cyber — Màn 16: Đô Thị Công Nghệ (`ArenaType.CyberCity`)
+Mục tiêu thiết kế: Thể hiện rõ bản chất cơ giới hóa lạnh lẽo của Thành Trì Công Nghệ (số hóa võ học, kiểm soát chiến trường bằng đội hình công nghệ và thích nghi phản công), hoàn toàn tách biệt với bộ vũ khí/kỹ năng gốc (`WeaponDef.cs`, `SkillDef.cs`) và Boss Elite Chương 1.
+
+0. TƯ DUY THIẾT KẾ & KHÁC BIỆT HÓA (DESIGN RATIONALE)
+- **Khác biệt về Vũ khí (so với `Unarmed`, `Katana`, `Spear`, `Ranged` & `Sách Huyền Phong`)**:
+  + `Katana` đánh 3 nhịp tầm cố định `3.2f` với đòn nặng lao xuyên người (Iaijutsu). Để "Kiếm Ánh Sáng Cơ Giới Hóa" không bị thành bản reskin của `Katana`, vũ khí mới dùng cơ chế **chuôi phát xung biến hình 4 nhịp (`comboHits = 4`)** với lưỡi kiếm năng lượng tự thay đổi độ dài/hình dạng theo từng nhát chém, kết hợp đòn nặng **phóng sóng kiếm ánh sáng tầm trung phát nổ trễ** (không lao thân xuyên mục tiêu như `Katana` và cũng không bắn phi tiêu liên tục như `Ranged`).
+- **Khác biệt về Skill (so với 6 Skill gốc & `Huyền Phong Liên Trảm`)**:
+  + 6 skill gốc tập trung vào dịch chuyển đơn lẻ (`ShadowStep`), chưởng ngang (`DarkSurge`), hút xoay (`CycloneSpin`), dậm đất (`MeteorSlam`), phản đòn (`ShadowCounter`) và laser toàn màn hình (`ExecutionLaser`).
+  + Để chuyển tải ý tưởng **"Thống Lĩnh Cận Vệ Cyber"** vào **1 Skill duy nhất** tương thích cả Story Mode lẫn 1v1 PvP/Co-op (không sinh ra bot lính có thanh máu gây rối combat), skill được thiết kế thành **kỹ năng chỉ huy đội hình Gọng Kìm Hologram**: triệu hồi 2 Drone Cận Vệ xuất hiện hai bên sườn mục tiêu, khóa vị trí, lao chéo ép góc rồi đồng bộ kích nổ lưới laser. Người thi triển chỉ mất `0.40s` phát lệnh rồi tự do di chuyển phối hợp cùng đòn đánh của Cận Vệ.
+- **Khác biệt về Cơ chế Boss (tương thích lore Chương 4 & Map `CyberCity`)**:
+  + Lore Chương 4 nhấn mạnh Thành Trì Công Nghệ thu thập dữ liệu kiếm pháp để mô phỏng võ học. Vì vậy cơ chế **Sao Chép Skill Người Chơi** là cầu nối trực tiếp giữa cốt truyện và gameplay.
+  + Kết hợp thêm **Hóa Hình Tăng Giáp (Cyber Titan Morph)** tạo nhịp trận đấu hai pha rõ rệt: khi Boss hóa giáp to lớn, chậm lại nhưng có Siêu Giáp (Super Armor), người chơi không thể spam đánh thường để ngắt chiêu mà phải tận dụng đệm nhảy phản trọng lực của map `CyberCity`, dùng Parry hoặc dồn đòn Nặng/Skill (nhưng dùng Skill lại có rủi ro bị Boss Copy) để phá vỡ thanh Giáp Ảo và kích hoạt trạng thái Quá Nhiệt phản công.
+
+1. ĐỒ HỌA & PHONG CÁCH (VISUAL STYLE — KIM LOẠI NEON LẠNH LẼO)
+- **Tông màu chủ đạo**: Lạnh lẽo, công nghiệp và sắc bén:
+  + Thép Titan tối: `#1F2937` (`new Color(0.12f, 0.16f, 0.22f)`)
+  + Bạc Hợp Kim lạnh: `#8FA3B8` (`new Color(0.56f, 0.64f, 0.72f)`)
+  + Neon Xanh Băng (Màu chủ đạo): `#00E5FF` (`new Color(0.0f, 0.90f, 1.0f)`)
+  + Plasma Tím Lạnh (Phụ/Quá tải): `#6C5CE7` (`new Color(0.42f, 0.36f, 0.91f)`)
+  + Hồ Quang Trắng Điện: `#E6FBFF`
+- **Tạo hình nhân vật (Nâng cấp từ `SkinType.Cyber`)**:
+  + Khối cầu bọc giáp titan ghép mảnh đa giác sắc cạnh, vòng giáp ngoài (`ProceduralSprites.GetBaguaRing`) chuyển thành khung thép tối phát sáng đường mạch neon `#00E5FF`.
+  + Tấm kính cảm biến đơn sắc (`CyberVisor`) có vệt tia quét (scanline) di chuyển ngang liên tục; lõi lò phản ứng ngực (`CyberCoreReactor`) đổi màu theo trạng thái Boss: Xanh Băng `#00E5FF` (Bình thường) -> Vàng Điện `#FFD166` (Đang quét Copy Skill) -> Tím/Trắng `#6C5CE7` (Đang Hóa Hình Giáp Titan).
+  + Đôi cánh cơ khí (`MechaWing`) tách rời 2 tầng sắc cạnh, phụt vệt ion mảnh khi Dash thay cho khói bóng tối.
+  + 4 Node vệ tinh (`CyberNodes`) xoay quỹ đạo quanh Boss; khi Hóa Hình Giáp, 4 node này phóng to và ghép thành khiên lục giác bao quanh thân.
+- **Hiệu ứng đòn đánh (VFX)**:
+  + Tuyệt đối không dùng vệt lửa, gió hay tà khí đỏ. Toàn bộ vết chém sử dụng **lưỡi cung ánh sáng laser góc cạnh**, tia hồ quang điện tử, vòng quét radar lục giác dưới chân khi tụ chiêu và hiệu ứng vỡ mảnh pixel/đa giác kim loại (digital shards) khi va chạm.
+
+2. VŨ KHÍ RIÊNG: QUANG KIẾM CƠ GIỚI (`Photon Modular Sabre`) — Mở khóa khi thắng Màn 16
+- **Cơ chế hiển thị**: Chuôi kiếm phát xung cơ giới lơ lửng cạnh tay/thân nhân vật; khi xuất chiêu mới phóng ra lưỡi kiếm thuần ánh sáng (`#00E5FF` lõi `#E6FBFF`) có độ dài và cấu trúc biến đổi theo từng nhịp combo.
+- **Cơ chế biến hình 4 nhịp (`comboHits = 4`)**:
+  + **Nhịp 1 (`24` dmg, tầm `3.0f`)**: Lưỡi kiếm ánh sáng dạng đơn ngắn, chém ngang tốc độ cao.
+  + **Nhịp 2 (`28` dmg, tầm `3.2f`)**: Chuôi cơ giới tách đôi thành song đoản kiếm quang tử, chém cắt chữ X cận chiến.
+  + **Nhịp 3 (`34` dmg, tầm `3.8f`)**: Hợp nhất và phóng dài tia plasma đâm xuyên thẳng về phía trước (vươn tầm xa hơn Katana).
+  + **Nhịp 4 (`58` dmg, tầm `4.4f`)**: Quá tải tụ năng lượng vào chuôi, quét cung kiếm ánh sáng bán nguyệt cực rộng đẩy lùi mục tiêu (`knockback = (facing * 8f, 3.5f)`).
+- **Đòn Nặng (`HeavyAttack`) — Quang Trảm Tách Mạch**:
+  + Không lao xuyên mục tiêu như Katana; nhân vật trụ vững tại chỗ (hoặc lùi nhẹ `0.4f`), vung Quang Kiếm phóng ra **1 sóng kiếm ánh sáng bán nguyệt** bay tầm trung (`waveSpeed = 16f`, `waveMaxDistance = 5.5f`).
+  + Sóng chém gây `72` sát thương trực tiếp ngay khi chạm mục tiêu và gắn lõi điện từ phát nổ trễ sau `0.22s` tại điểm va chạm gây thêm `30` sát thương (`AoE radius = 1.6f`, tổng `102` sát thương).
+- **Thông số chuẩn `WeaponData` cho Dev (`Assets/Scripts/Weapons/WeaponDef.cs`)**:
+  + `type`: `WeaponType.CyberLightblade` *(thêm enum mới vào `CombatEnums.cs`)*
+  + `weaponName`: `"Photon Modular Sabre"`
+  + `vietnameseTitle`: `"Công Nghệ: Quang Kiếm Cơ Giới"`
+  + `description`: `"Chuôi cơ giới phóng lưỡi kiếm ánh sáng biến hình 4 nhịp tầm linh hoạt; đòn nặng bắn sóng quang trảm phát nổ trễ tầm trung."`
+  + `attackRange`: `3.8f` *(dài hơn Katana `3.2f`, ngắn hơn Spear `4.8f`; có thể tùy biến mảng `perHitRanges = [3.0f, 3.2f, 3.8f, 4.4f]` trong `FighterController`)*
+  + `attackSpeed`: `0.16f` *(nhanh hơn Katana `0.22f`, chậm hơn Unarmed `0.11f`)*
+  + `comboHits`: `4`
+  + `comboDamage`: `new int[] { 24, 28, 34, 58 }` *(Tổng 4 nhịp = 144 dmg)*
+  + `heavyDamage`: `102` *(72 sát thương sóng kiếm + 30 sát thương kích nổ trễ sau 0.22s)*
+  + `heavyCooldown`: `0.40f`
+  + `manaGainOnHit`: `13`
+  + `normalStaminaCost`: `10f`
+  + `heavyStaminaCost`: `28f`
+
+3. SKILL ĐẶC BIỆT (1 SKILL DUY NHẤT): LỆNH TRIỆU HỒI CẬN VỆ CYBER (`Cyber Vanguard Protocol`) — Mở khóa khi thắng Màn 16
+Biến tấu từ hình tượng **"Thống Lĩnh Cận Vệ Cyber"** thành **1 kỹ năng chỉ huy chiến thuật duy nhất (`SkillData`)** vận hành trọn vẹn theo quy trình 3 pha tự động sau 1 lần kích hoạt (không tạo minion có thanh máu làm phá vỡ cân bằng 1v1 PvP):
+- **Cơ chế vận hành (Tổng chu trình `1.15s`, `castTime = 0.40f`)**:
+  + **Pha 1 — Triệu Hồi & Khóa Mục Tiêu (`0.00s - 0.40s`, thuộc `castTime`)**: Người thi triển giơ Quang Kiếm phát xung chỉ huy. Lập tức triệu hồi **2 Cận Vệ Drone Quang Ảnh** lơ lửng hai bên sườn đối thủ (`offsetX = ±3.4f`, `offsetY = +1.2f` tính từ vị trí đối thủ; kẹp trong biên đấu trường), chiếu lưới khóa tọa độ bán kính `2.2f` dưới chân mục tiêu và gây **Làm Chậm `35%`** trong `0.50s`. Sau `0.40s`, người thi triển được tự do di chuyển/tấn công bình thường.
+  + **Pha 2 — Gọng Kìm Cận Vệ (`0.40s - 0.80s`)**: Hai Drone đồng loạt kích hoạt lưỡi kiếm ánh sáng lao chéo từ hai phía vào tâm điểm khóa với tốc độ `18f` (tạo thế gọng kìm ép đối thủ về tâm), mỗi Drone gây `50` sát thương (`100` sát thương nếu trúng cả 2; `canBeParried = true`).
+  + **Pha 3 — Pháo Kích Đồng Bộ (`0.80s - 1.15s`)**: Hai Drone chập vào nhau tại điểm khóa và kích nổ **Lưới Laser Đồng Bộ** bán kính `2.4f`, gây `95` sát thương (`canBeParried = false`) và hất văng đối thủ (`knockback = (dirToTarget * 9f, 7f)`), sau đó tan biến thành hạt số hóa.
+- **Thông số chuẩn `SkillData` cho Dev (`Assets/Scripts/Skills/SkillDef.cs`)**:
+  + `id`: `SkillId.CyberVanguard` *(thêm enum mới vào `CombatEnums.cs`)*
+  + `skillName`: `"Cyber Vanguard Protocol"`
+  + `vietnameseTitle`: `"Lệnh Triệu Hồi Cận Vệ Cyber"`
+  + `description`: `"Triệu hồi 2 Cận Vệ Drone quang ảnh khóa mục tiêu hai bên sườn, lao gọng kìm áp sát rồi kích nổ lưới laser đồng bộ."`
+  + `manaCost`: `50`
+  + `cooldown`: `7.0f`
+  + `damage`: `195` *(Tổng tối đa 3 pha: 50 + 50 + 95)*
+  + `castTime`: `0.40f` *(Thời gian nhân vật ra lệnh trước khi tự do hành động trong lúc Drone tiếp tục thực thi Pha 2-3)*
+- **Thông số phụ trợ kỹ thuật & Counter-play**:
+  + `droneSpawnOffset`: `new Vector2(3.4f, 1.2f)` (trái/phải mục tiêu)
+  + `lockZoneRadius`: `2.2f` | `slowFactor`: `0.35f` (`0.50s`)
+  + `pincerDashSpeed`: `18f` | `pincerDamagePerDrone`: `50`
+  + `syncBlastRadius`: `2.4f` | `syncBlastDamage`: `95`
+  + **Khắc chế**: Đối thủ có `0.40s` nhìn thấy vòng khóa radar dưới chân để **Dash** thoát khỏi vùng `2.2f` (hoặc tận dụng đệm nhảy phản trọng lực giữa sân `CyberCity`), hoặc dùng **Parry** chuẩn lúc `0.40s - 0.65s` để hóa giải đòn gọng kìm của Drone.
+
+4. CƠ CHẾ RIÊNG CỦA BOSS ELITE 4: GIAO THỨC SAO CHÉP & HÓA HÌNH GIÁP TITAN (`Mimic Protocol & Titan Shell Morph`)
+Boss sở hữu bộ cơ chế kép kết nối trực tiếp với cốt truyện Thành Trì Công Nghệ: vừa **quét và sao chép Skill của người chơi**, vừa **hóa hình bọc giáp cơ giới hạng nặng**.
+
+- **Cơ chế A — Quét Dữ Liệu & Copy Skill Người Chơi (`Skill Mimicry`)**:
+  + **Kích hoạt quét**: Bất cứ khi nào người chơi thi triển một kỹ năng (`TryCastSkill`) trong phạm vi `scanRange = 14.0f`, Boss lập tức phóng tia quét số hóa từ `CyberVisor` trong `scanVisualTime = 0.35s` và lưu `SkillId` đó vào biến `mimickedSkillId` (hiển thị text `"ĐÃ SAO CHÉP: [Tên Skill]"`). Nếu người chơi đổi sang dùng Skill khác, bộ nhớ tự ghi đè Skill mới nhất.
+  + **Quy tắc Co-op (Màn Boss nhiều người)**: Boss ưu tiên quét Skill của người chơi **gây sát thương cao nhất trong 5s gần nhất** (hoặc người chơi gần nhất nếu chưa có sát thương).
+  + **Thi triển Skill đã Copy**: Boss dùng lại chính `SkillId` đang lưu trong `mimickedSkillId` với hiệu ứng đổi sang màu xanh neon lạnh `#00E5FF`, sát thương bằng `0.85x` sát thương gốc của Skill đó để giữ cân bằng.
+  + **Thông số Copy Skill**:
+    - `scanRange`: `14.0f`
+    - `mimicCooldown`: `10.0f` *(tách riêng với cooldown của `CyberVanguard`)*
+    - `mimicManaCost`: `25f` *(hoặc miễn phí mana nếu ưu tiên tần suất boss dùng chiêu)*
+    - `mimicDamageMultiplier`: `0.85f`
+
+- **Cơ chế B — Hóa Hình Tăng Giáp (`Cyber Titan Morph`)**:
+  + **Điều kiện kích hoạt**: Tự động kích hoạt lần đầu khi HP Boss ≤ `75%`, sau đó hồi lại theo chu kỳ `morphCooldown = 15.0f` (tính từ khi kết thúc giáp). Ưu tiên kích hoạt ngay sau khi vừa quét thành công Skill lần đầu.
+  + **Dấu hiệu báo trước (Telegraph)**: Boss khựng nạp năng lượng `morphCastTime = 0.55s`, 4 Node vệ tinh bay vào ghép thành khung giáp lục giác, lõi ngực chuyển màu Tím Quá Tải `#6C5CE7`.
+  + **Thông số Vật lý & Phòng thủ khi Hóa Hình (`isArmoredMorph == true`)**:
+    - `morphDuration`: `6.5s` *(Thời gian duy trì tối đa)*
+    - `morphScaleMultiplier`: `1.28f` *(Phóng to khối cầu + giáp Titan)*
+    - `morphMassMultiplier`: `1.70f` *(Tăng `_rb.mass` để trụ vững hơn)*
+    - `morphMoveSpeedMultiplier`: `0.82f` *(Giảm nhẹ 18% tốc độ chạy do mang giáp nặng)*
+    - `armorShieldMax`: `240` *(Thanh Giáp Ảo riêng hiển thị trên HUD/đầu Boss)*
+    - `armorDamageReduction`: `0.45f` *(Giảm 45% sát thương HP trực tiếp khi giáp còn; toàn bộ sát thương trước giảm vẫn trừ vào `armorShieldCurrent`)*
+    - `knockbackResistance`: `0.80f` *(Giảm 80% lực đẩy lùi)*
+    - `superArmorOnNormalHits`: `true` *(Miễn nhiễm `HitStun` từ đòn đánh thường; chỉ bị ngắt/khựng bởi `HeavyAttack`, `Parry`, hoặc `Skill`)*
+  + **Điểm yếu & Khắc chế (Armor Break / Overheat)**:
+    - Nếu người chơi phá vỡ `armorShieldCurrent <= 0` trước khi hết `6.5s` -> Kích hoạt **QUÁ TẢI HỆ THỐNG (ARMOR BREAK)**: phát nổ vòng xung điện, Boss bị **Choáng (`HitStun`) `1.10s`**, rơi vào trạng thái **Quá Nhiệt (`overheatDuration = 2.5s`)** chịu `1.25x` sát thương (`+25%`) và tạm khóa `mimicSkill` trong `2.5s`.
+    - Nếu hết `6.5s` mà giáp chưa vỡ -> Boss tự thu giáp với `deMorphRecovery = 0.50s` khựng hạ nhiệt.
+
+- **Thông số AI & Physics Tổng Hợp của Boss Elite 4 (`FighterController` + `FighterAI`)**:
+  + **Chỉ số cơ bản (`FighterController` Override cho Màn 16)**:
+    - `maxHealth`: `1850` *(Story Solo; Co-op scale `1850 + 650 * (playerCount - 1)`)*
+    - `moveSpeed`: `8.8f` | `jumpForce`: `15.8f` | `gravityScale`: `3.5f` *(mặc định của `FighterController`, tương tác tự nhiên với đệm nhảy +48% và ống phóng của `CyberCity`)*
+    - `maxMana`: `120f` | `manaRegenRate`: `5.5f` *(chưa tính +7.5/s nếu Boss đứng trên Lõi Dữ Liệu đỉnh đài)*
+    - `maxStamina`: `120f` | `staminaRegenRate`: `26f`
+    - `dashSpeed`: `23.0f` | `dashDuration`: `0.22f` | `dashCooldown`: `1.25f`
+  + **Thông số Hành vi AI (`FighterAI` Profile: `Elite4_CyberCommander`)**:
+    - `decisionInterval`: `0.08f`
+    - `preferredRange`: `3.5f` *(giữ cự ly phát huy Quang Kiếm nhịp 3-4 và sóng Heavy)*
+    - `normalHeavyRatio`: `0.28f` (Bình thường) -> `0.48f` (Khi đang **Hóa Hình Giáp** để ép giao tranh trực diện bằng Super Armor)
+    - `parryChance`: `0.60f` | `dashEvadeChance`: `0.75f`
+    - **Logic ra chiêu ưu tiên của AI**:
+      1. Nếu vừa Copy được `ShadowCounter` và người chơi đang vung đòn -> ưu tiên kích hoạt `ShadowCounter` (`0.55f` tỷ lệ).
+      2. Nếu người chơi đang hồi chiêu Dash hoặc đứng ở khu vực giữa sân -> ưu tiên tung `CyberVanguard` (Skill riêng) để khóa gọng kìm, sau đó dùng Skill đã Copy để nối combo.
+      3. Khi đang ở trạng thái **Quá Nhiệt (Armor Break)** -> AI tự động chuyển sang phòng thủ/Dash lùi về rìa sân chờ hồi lại `morphCooldown`.
