@@ -137,6 +137,8 @@ namespace ShadowFight2D.Core
         public void TogglePause()
         {
             if (hud == null) return;
+            if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.isNetworkPausedForReplacement)
+                return;
 
             if (hud.matchState == MatchState.Paused)
             {

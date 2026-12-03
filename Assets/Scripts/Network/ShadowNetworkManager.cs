@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using Mirror;
 using kcp2k;
@@ -59,6 +60,27 @@ namespace ShadowFight2D.Network
         public int assignedLocalPlayerId = 1; // 1 = P1 (Cyan), 2 = P2 (Crimson), 0 = Spectator
         public int p1ConnectionId = -1;
         public int p2ConnectionId = -1;
+        public bool desiredJoinAsSpectator = false;
+        public bool hostAsSpectator = false;
+        public int ActivePlayerCount => (p1ConnectionId != -1 ? 1 : 0) + (p2ConnectionId != -1 ? 1 : 0);
+        public int SpectatorCount => _spectatorOrder.Count;
+
+        // Spectator queue & replacement flow
+        public bool isNetworkPausedForReplacement { get; private set; } = false;
+        public string networkPauseReason { get; private set; } = "";
+        public bool hasPendingReplacementOffer { get; private set; } = false;
+        public int offeredVacatedSlot { get; private set; } = 0;
+        public string offeredLeftPlayerName { get; private set; } = "";
+        public float offerRemainingSeconds { get; private set; } = 0f;
+
+        private readonly List<int> _spectatorOrder = new List<int>();
+        private readonly Dictionary<int, string> _connectionNames = new Dictionary<int, string>();
+        private readonly HashSet<int> _pendingRoleConnections = new HashSet<int>();
+        private Coroutine _replacementCoroutine;
+        private bool _waitingForSpectatorResponse = false;
+        private int _currentOfferedConnId = -1;
+        private bool _currentOfferResponded = false;
+        private bool _currentOfferAccepted = false;
 
         private KcpTransport _kcpTransport;
 #if !DISABLESTEAMWORKS
@@ -251,7 +273,7 @@ namespace ShadowFight2D.Network
         }
 
         // --- STEAM HOST / CLIENT COMMANDS (FIZZYSTEAMWORKS) ---
-        public void StartSteamHostMatch()
+        public void StartSteamHostMatch(bool asSpectator = false)
         {
             if (IsNetworkActive)
             {
@@ -263,34 +285,66 @@ namespace ShadowFight2D.Network
                 return;
             }
 
-            p1ConnectionId = 0; // Host is Player 1
-            p2ConnectionId = -1;
-            assignedLocalPlayerId = 1;
+            ClearSpectatorAndReplacementState();
+            hostAsSpectator = asSpectator;
+            desiredJoinAsSpectator = asSpectator;
+
+            if (asSpectator)
+            {
+                p1ConnectionId = -1;
+                p2ConnectionId = -1;
+                assignedLocalPlayerId = 0;
+                _spectatorOrder.Add(0);
+            }
+            else
+            {
+                p1ConnectionId = 0; // Host is Player 1
+                p2ConnectionId = -1;
+                assignedLocalPlayerId = 1;
+            }
             ConnectedClientsCount = 0;
 
 #if !DISABLESTEAMWORKS
-            ConnectedTargetLabel = SteamManager.Initialized ? SteamFriends.GetPersonaName() : "Steam Host";
+            string localName = SteamManager.Initialized ? SteamFriends.GetPersonaName() : "Steam Host";
 #else
-            ConnectedTargetLabel = "Steam Host";
+            string localName = "Steam Host";
 #endif
+            ConnectedTargetLabel = localName;
+            _connectionNames[0] = localName;
 
-            Debug.Log("[ShadowNetwork] Starting Steam Host via FizzySteamworks...");
+            Debug.Log($"[ShadowNetwork] Starting Steam Host via FizzySteamworks (asSpectator={asSpectator})...");
             StartHost();
+
+            if (SteamLobbyManager.Instance != null)
+            {
+                SteamLobbyManager.Instance.UpdateLobbyPlayerCount(ActivePlayerCount);
+            }
 
             if (GameManager.Instance != null)
             {
-                if (GameManager.Instance.player1 != null) GameManager.Instance.player1.controlType = ControlType.Human;
-                if (GameManager.Instance.player2 != null && FightHUD.Instance != null)
-                    GameManager.Instance.player2.controlType = FightHUD.Instance.p2ControlType;
+                if (asSpectator)
+                {
+                    if (GameManager.Instance.player1 != null) GameManager.Instance.player1.controlType = ControlType.NetworkRemote;
+                    if (GameManager.Instance.player2 != null) GameManager.Instance.player2.controlType = ControlType.NetworkRemote;
+                }
+                else
+                {
+                    if (GameManager.Instance.player1 != null) GameManager.Instance.player1.controlType = ControlType.Human;
+                    if (GameManager.Instance.player2 != null && FightHUD.Instance != null)
+                        GameManager.Instance.player2.controlType = FightHUD.Instance.p2ControlType;
+                }
             }
 
             if (FightHUD.Instance != null)
             {
-                FightHUD.Instance.ShowBanner("[STEAM HOST] PHÒNG STEAM ĐÃ MỞ! BẤM 'MỜI BẠN STEAM' HOẶC GỬI STEAM ID.", 5f);
+                string msg = asSpectator
+                    ? "[STEAM HOST] PHÒNG STEAM ĐÃ MỞ (BẠN LÀ KHÁN GIẢ)! ĐANG CHỜ 2 NGƯỜI CHƠI."
+                    : "[STEAM HOST] PHÒNG STEAM ĐÃ MỞ! BẤM 'MỜI BẠN STEAM' HOẶC GỬI STEAM ID.";
+                FightHUD.Instance.ShowBanner(msg, 5f);
             }
         }
 
-        public void JoinSteamMatch(string hostSteamId64, string hostDisplayName = null)
+        public void JoinSteamMatch(string hostSteamId64, string hostDisplayName = null, bool asSpectator = false)
         {
             if (string.IsNullOrWhiteSpace(hostSteamId64) || !ulong.TryParse(hostSteamId64.Trim(), out ulong parsedSteamId) || parsedSteamId == 0)
             {
@@ -333,6 +387,7 @@ namespace ShadowFight2D.Network
                 return;
             }
 
+            desiredJoinAsSpectator = asSpectator;
             networkAddress = parsedSteamId.ToString();
             ConnectedTargetLabel = string.IsNullOrEmpty(hostDisplayName) ? networkAddress : hostDisplayName;
 
@@ -355,6 +410,9 @@ namespace ShadowFight2D.Network
 
             SetTransportMode(NetworkTransportMode.LanIP);
 
+            ClearSpectatorAndReplacementState();
+            hostAsSpectator = false;
+            desiredJoinAsSpectator = false;
             p1ConnectionId = 0; // Host is Player 1
             p2ConnectionId = -1;
             assignedLocalPlayerId = 1;
@@ -387,6 +445,9 @@ namespace ShadowFight2D.Network
 
             SetTransportMode(NetworkTransportMode.LanIP);
 
+            ClearSpectatorAndReplacementState();
+            hostAsSpectator = false;
+            desiredJoinAsSpectator = false;
             p1ConnectionId = -1;
             p2ConnectionId = -1;
             ConnectedClientsCount = 0;
@@ -417,6 +478,7 @@ namespace ShadowFight2D.Network
 
             SetTransportMode(NetworkTransportMode.LanIP);
 
+            desiredJoinAsSpectator = false;
             if (string.IsNullOrWhiteSpace(ip)) ip = "127.0.0.1";
             networkAddress = ip.Trim();
             ConnectedTargetLabel = $"{networkAddress}:7777";
@@ -454,12 +516,50 @@ namespace ShadowFight2D.Network
             p2ConnectionId = -1;
             ConnectedClientsCount = 0;
             assignedLocalPlayerId = 1;
+            hostAsSpectator = false;
+            desiredJoinAsSpectator = false;
             ConnectedTargetLabel = "";
+            ClearSpectatorAndReplacementState();
+            if (GameManager.Instance != null && GameManager.Instance.IsPaused)
+            {
+                GameManager.Instance.ResumeGame();
+            }
             ResetFighterControlTypes(false);
 
             if (leaveSteamLobby && FightHUD.Instance != null)
             {
                 FightHUD.Instance.ShowBanner("[OFFLINE] ĐÃ NGẮT KẾT NỐI MẠNG - TRỞ VỀ OFFLINE", 2.5f);
+            }
+        }
+
+        private void ClearSpectatorAndReplacementState()
+        {
+            if (_replacementCoroutine != null)
+            {
+                StopCoroutine(_replacementCoroutine);
+                _replacementCoroutine = null;
+            }
+            _spectatorOrder.Clear();
+            _connectionNames.Clear();
+            _pendingRoleConnections.Clear();
+            _waitingForSpectatorResponse = false;
+            _currentOfferedConnId = -1;
+            _currentOfferResponded = false;
+            _currentOfferAccepted = false;
+            isNetworkPausedForReplacement = false;
+            networkPauseReason = "";
+            hasPendingReplacementOffer = false;
+            offeredVacatedSlot = 0;
+            offeredLeftPlayerName = "";
+            offerRemainingSeconds = 0f;
+        }
+
+        public override void Update()
+        {
+            base.Update();
+            if (hasPendingReplacementOffer && offerRemainingSeconds > 0f)
+            {
+                offerRemainingSeconds = Mathf.Max(0f, offerRemainingSeconds - Time.unscaledDeltaTime);
             }
         }
 
@@ -473,6 +573,8 @@ namespace ShadowFight2D.Network
             NetworkServer.RegisterHandler<FighterSyncMsg>(OnServerReceiveFighterSync);
             NetworkServer.RegisterHandler<CombatActionMsg>(OnServerReceiveCombatAction);
             NetworkServer.RegisterHandler<MatchStateMsg>(OnServerReceiveMatchState);
+            NetworkServer.RegisterHandler<RequestJoinRoleMsg>(OnServerReceiveJoinRole);
+            NetworkServer.RegisterHandler<ReplacementResponseMsg>(OnServerReceiveReplacementResponse);
         }
 
         public override void OnServerConnect(NetworkConnectionToClient conn)
@@ -480,9 +582,37 @@ namespace ShadowFight2D.Network
             base.OnServerConnect(conn);
 
             ConnectedClientsCount++;
-            int assignedId = 0;
 
-            if (CurrentRole == NetworkPlayRole.DedicatedServer)
+            if (CurrentRole == NetworkPlayRole.Host && conn.connectionId == 0)
+            {
+                int hostAssignedId = hostAsSpectator ? 0 : 1;
+                if (hostAssignedId == 1)
+                {
+                    p1ConnectionId = 0;
+                    if (GameManager.Instance != null && GameManager.Instance.player1 != null)
+                        GameManager.Instance.player1.controlType = ControlType.Human;
+                }
+                conn.Send(new PlayerAssignMsg
+                {
+                    assignedPlayerId = hostAssignedId,
+                    isDedicatedServer = false
+                });
+                return;
+            }
+
+            // Wait for client's RequestJoinRoleMsg to know whether they chose Player or Spectator
+            _pendingRoleConnections.Add(conn.connectionId);
+        }
+
+        private void OnServerReceiveJoinRole(NetworkConnectionToClient conn, RequestJoinRoleMsg msg)
+        {
+            _pendingRoleConnections.Remove(conn.connectionId);
+
+            string joinerName = string.IsNullOrEmpty(msg.playerName) ? $"Người chơi #{conn.connectionId}" : msg.playerName;
+            _connectionNames[conn.connectionId] = joinerName;
+
+            int assignedId = 0;
+            if (!msg.wantSpectator)
             {
                 if (p1ConnectionId == -1)
                 {
@@ -500,44 +630,43 @@ namespace ShadowFight2D.Network
                 }
                 else
                 {
-                    assignedId = 0; // Spectator
-                }
-            }
-            else // Host mode (Host is P1)
-            {
-                if (conn.connectionId == 0)
-                {
-                    p1ConnectionId = 0;
-                    assignedId = 1;
-                    if (GameManager.Instance != null && GameManager.Instance.player1 != null)
-                        GameManager.Instance.player1.controlType = ControlType.Human;
-                }
-                else if (p2ConnectionId == -1)
-                {
-                    p2ConnectionId = conn.connectionId;
-                    assignedId = 2;
-                    if (GameManager.Instance != null && GameManager.Instance.player2 != null)
-                        GameManager.Instance.player2.controlType = ControlType.NetworkRemote;
-                }
-                else
-                {
-                    assignedId = 0; // Spectator
+                    assignedId = 0; // Both slots full -> fallback to Spectator
                 }
             }
 
-            // Send slot assignment packet to connecting client
+            if (assignedId == 0 && !_spectatorOrder.Contains(conn.connectionId))
+            {
+                _spectatorOrder.Add(conn.connectionId);
+            }
+
             conn.Send(new PlayerAssignMsg
             {
                 assignedPlayerId = assignedId,
                 isDedicatedServer = CurrentRole == NetworkPlayRole.DedicatedServer
             });
 
-            if (FightHUD.Instance != null && !(CurrentRole == NetworkPlayRole.Host && conn.connectionId == 0))
+            if (SteamLobbyManager.Instance != null)
             {
-                string info = assignedId == 1 ? "PLAYER 1 (XANH) ĐÃ VÀO!" : (assignedId == 2 ? "PLAYER 2 (ĐỎ) ĐÃ VÀO!" : "KHÁN GIẢ ĐÃ VÀO PHÒNG!");
+                SteamLobbyManager.Instance.UpdateLobbyPlayerCount(ActivePlayerCount);
+            }
+
+            if (FightHUD.Instance != null)
+            {
+                string info = assignedId == 1 ? $"PLAYER 1 ({joinerName}) ĐÃ VÀO!"
+                    : (assignedId == 2 ? $"PLAYER 2 ({joinerName}) ĐÃ VÀO!" : $"KHÁN GIẢ ({joinerName}) ĐÃ VÀO PHÒNG!");
                 FightHUD.Instance.ShowBanner($"[ONLINE] {info}", 3.5f);
                 ProceduralAudio.Play(SoundType.Parry, 1f);
                 SendMatchStateToAll();
+            }
+
+            if (isNetworkPausedForReplacement)
+            {
+                conn.Send(new NetworkPauseMsg
+                {
+                    isPaused = true,
+                    isWaitingReplacement = true,
+                    reason = networkPauseReason
+                });
             }
         }
 
@@ -545,26 +674,232 @@ namespace ShadowFight2D.Network
         {
             base.OnServerDisconnect(conn);
             ConnectedClientsCount = Mathf.Max(0, ConnectedClientsCount - 1);
+            _pendingRoleConnections.Remove(conn.connectionId);
+            _spectatorOrder.Remove(conn.connectionId);
 
+            string leftName = _connectionNames.TryGetValue(conn.connectionId, out string n) ? n : $"Player #{conn.connectionId}";
+            _connectionNames.Remove(conn.connectionId);
+
+            if (_waitingForSpectatorResponse && conn.connectionId == _currentOfferedConnId)
+            {
+                _currentOfferAccepted = false;
+                _currentOfferResponded = true;
+            }
+
+            int vacatedSlot = 0;
             if (conn.connectionId == p1ConnectionId)
             {
                 p1ConnectionId = -1;
-                if (FightHUD.Instance != null) FightHUD.Instance.ShowBanner("[CANH BAO] PLAYER 1 ĐÃ RỜI PHÒNG", 3f);
+                vacatedSlot = 1;
+                if (FightHUD.Instance != null) FightHUD.Instance.ShowBanner($"[CANH BAO] PLAYER 1 ({leftName}) ĐÃ RỜI PHÒNG", 3f);
             }
             else if (conn.connectionId == p2ConnectionId)
             {
                 p2ConnectionId = -1;
-                if (FightHUD.Instance != null) FightHUD.Instance.ShowBanner("[CANH BAO] PLAYER 2 ĐÃ RỜI PHÒNG", 3f);
+                vacatedSlot = 2;
+                if (FightHUD.Instance != null) FightHUD.Instance.ShowBanner($"[CANH BAO] PLAYER 2 ({leftName}) ĐÃ RỜI PHÒNG", 3f);
             }
 
-            if ((ConnectedClientsCount == 0 && CurrentRole != NetworkPlayRole.DedicatedServer) ||
-                (p2ConnectionId == -1 && CurrentRole == NetworkPlayRole.Host))
+            if (SteamLobbyManager.Instance != null)
+            {
+                SteamLobbyManager.Instance.UpdateLobbyPlayerCount(ActivePlayerCount);
+            }
+
+            if (vacatedSlot != 0 && _spectatorOrder.Count > 0)
+            {
+                if (_replacementCoroutine != null)
+                {
+                    StopCoroutine(_replacementCoroutine);
+                }
+                _replacementCoroutine = StartCoroutine(SpectatorReplacementRoutine(vacatedSlot, leftName));
+                return;
+            }
+
+            if (vacatedSlot == 2 && CurrentRole == NetworkPlayRole.Host && !hostAsSpectator)
             {
                 if (GameManager.Instance != null && GameManager.Instance.player2 != null && FightHUD.Instance != null)
                 {
                     GameManager.Instance.player2.controlType = FightHUD.Instance.p2ControlType;
                 }
             }
+        }
+
+        private void SendToConnectionOrLocal<T>(int connId, T msg) where T : struct, NetworkMessage
+        {
+            if (connId == 0 && NetworkServer.localConnection != null)
+            {
+                NetworkServer.localConnection.Send(msg);
+            }
+            else if (NetworkServer.connections.TryGetValue(connId, out NetworkConnectionToClient targetConn) && targetConn != null)
+            {
+                targetConn.Send(msg);
+            }
+        }
+
+        private bool IsConnectionAlive(int connId)
+        {
+            if (connId == 0) return NetworkServer.active && NetworkServer.localConnection != null;
+            return NetworkServer.connections.ContainsKey(connId);
+        }
+
+        private IEnumerator SpectatorReplacementRoutine(int vacatedSlot, string leftName)
+        {
+            isNetworkPausedForReplacement = true;
+            networkPauseReason = $"PLAYER {vacatedSlot} ({leftName}) ĐÃ THOÁT! ĐANG TẠM DỪNG ĐỂ HỎI KHÁN GIẢ THAY THẾ...";
+
+            if (GameManager.Instance != null && FightHUD.Instance != null && FightHUD.Instance.matchState != MatchState.Selection)
+            {
+                GameManager.Instance.PauseGame();
+            }
+
+            NetworkServer.SendToAll(new NetworkPauseMsg
+            {
+                isPaused = true,
+                isWaitingReplacement = true,
+                reason = networkPauseReason
+            });
+
+            // Small frame yield to ensure pause state settles before sending offer
+            yield return null;
+
+            List<int> queueSnapshot = new List<int>(_spectatorOrder);
+            bool replaced = false;
+
+            for (int i = 0; i < queueSnapshot.Count; i++)
+            {
+                int specConnId = queueSnapshot[i];
+                if (!IsConnectionAlive(specConnId) || !_spectatorOrder.Contains(specConnId))
+                    continue;
+
+                _waitingForSpectatorResponse = true;
+                _currentOfferedConnId = specConnId;
+                _currentOfferResponded = false;
+                _currentOfferAccepted = false;
+
+                SendToConnectionOrLocal(specConnId, new ReplacementOfferMsg
+                {
+                    vacatedPlayerId = vacatedSlot,
+                    timeLimitSeconds = 15f,
+                    leftPlayerName = leftName
+                });
+
+                float deadline = Time.realtimeSinceStartup + 15f;
+                while (!_currentOfferResponded && Time.realtimeSinceStartup < deadline)
+                {
+                    if (!IsConnectionAlive(specConnId))
+                    {
+                        _currentOfferAccepted = false;
+                        _currentOfferResponded = true;
+                        break;
+                    }
+                    yield return null;
+                }
+
+                _waitingForSpectatorResponse = false;
+
+                if (_currentOfferResponded && _currentOfferAccepted && IsConnectionAlive(specConnId))
+                {
+                    _spectatorOrder.Remove(specConnId);
+                    if (vacatedSlot == 1) p1ConnectionId = specConnId;
+                    else p2ConnectionId = specConnId;
+
+                    if (specConnId == 0)
+                    {
+                        hostAsSpectator = false;
+                    }
+
+                    if (SteamLobbyManager.Instance != null)
+                    {
+                        SteamLobbyManager.Instance.UpdateLobbyPlayerCount(ActivePlayerCount);
+                    }
+
+                    SendToConnectionOrLocal(specConnId, new PlayerAssignMsg
+                    {
+                        assignedPlayerId = vacatedSlot,
+                        isDedicatedServer = CurrentRole == NetworkPlayRole.DedicatedServer
+                    });
+
+                    if (GameManager.Instance != null)
+                    {
+                        FighterController targetFighter = vacatedSlot == 1 ? GameManager.Instance.player1 : GameManager.Instance.player2;
+                        if (targetFighter != null)
+                        {
+                            targetFighter.controlType = specConnId == 0 ? ControlType.Human : ControlType.NetworkRemote;
+                        }
+                    }
+
+                    replaced = true;
+                    break;
+                }
+                else
+                {
+                    if (IsConnectionAlive(specConnId))
+                    {
+                        SendToConnectionOrLocal(specConnId, new ReplacementOfferCancelledMsg
+                        {
+                            reason = _currentOfferResponded ? "Bạn đã chọn Không." : "Hết 15 giây, mặc định Không tham gia."
+                        });
+                    }
+                }
+            }
+
+            _currentOfferedConnId = -1;
+            isNetworkPausedForReplacement = false;
+            networkPauseReason = "";
+
+            if (GameManager.Instance != null && GameManager.Instance.IsPaused)
+            {
+                GameManager.Instance.ResumeGame();
+            }
+
+            NetworkServer.SendToAll(new NetworkPauseMsg
+            {
+                isPaused = false,
+                isWaitingReplacement = false,
+                reason = ""
+            });
+
+            if (replaced)
+            {
+                if (FightHUD.Instance != null)
+                {
+                    FightHUD.Instance.ShowBanner($"[ONLINE] KHÁN GIẢ ĐÃ THAY THẾ VÀO VỊ TRÍ PLAYER {vacatedSlot}! BẮT ĐẦU LẠI TRẬN ĐẤU!", 4f);
+                    if (FightHUD.Instance.matchState != MatchState.Selection)
+                    {
+                        NetworkServer.SendToAll(new RestartMatchMsg());
+                        FightHUD.Instance.RestartMatch();
+                    }
+                    else
+                    {
+                        SendMatchStateToAll();
+                    }
+                }
+            }
+            else
+            {
+                if (FightHUD.Instance != null)
+                {
+                    FightHUD.Instance.ShowBanner($"[ONLINE] KHÔNG CÓ KHÁN GIẢ NÀO THAY THẾ PLAYER {vacatedSlot}.", 3.5f);
+                }
+                if (vacatedSlot == 2 && CurrentRole == NetworkPlayRole.Host && !hostAsSpectator)
+                {
+                    if (GameManager.Instance != null && GameManager.Instance.player2 != null && FightHUD.Instance != null)
+                    {
+                        GameManager.Instance.player2.controlType = FightHUD.Instance.p2ControlType;
+                    }
+                }
+            }
+
+            _replacementCoroutine = null;
+        }
+
+        private void OnServerReceiveReplacementResponse(NetworkConnectionToClient conn, ReplacementResponseMsg msg)
+        {
+            if (!_waitingForSpectatorResponse || conn.connectionId != _currentOfferedConnId)
+                return;
+
+            _currentOfferAccepted = msg.accepted;
+            _currentOfferResponded = true;
         }
 
         // --- CLIENT LIFECYCLE ---
@@ -577,20 +912,14 @@ namespace ShadowFight2D.Network
             NetworkClient.RegisterHandler<FighterSyncMsg>(OnClientReceiveFighterSync);
             NetworkClient.RegisterHandler<CombatActionMsg>(OnClientReceiveCombatAction);
             NetworkClient.RegisterHandler<MatchStateMsg>(OnClientReceiveMatchState);
+            NetworkClient.RegisterHandler<NetworkPauseMsg>(OnClientReceiveNetworkPause);
+            NetworkClient.RegisterHandler<ReplacementOfferMsg>(OnClientReceiveReplacementOffer);
+            NetworkClient.RegisterHandler<ReplacementOfferCancelledMsg>(OnClientReceiveReplacementOfferCancelled);
+            NetworkClient.RegisterHandler<RestartMatchMsg>(OnClientReceiveRestartMatch);
         }
 
         private void OnClientReceivePlayerAssign(PlayerAssignMsg msg)
         {
-            if (NetworkServer.active && !msg.isDedicatedServer)
-            {
-                assignedLocalPlayerId = 1;
-                if (GameManager.Instance != null && GameManager.Instance.player1 != null)
-                {
-                    GameManager.Instance.player1.controlType = ControlType.Human;
-                }
-                return;
-            }
-
             assignedLocalPlayerId = msg.assignedPlayerId;
 
             if (GameManager.Instance != null)
@@ -620,6 +949,85 @@ namespace ShadowFight2D.Network
         {
             base.OnClientConnect();
             Debug.Log("[ShadowNetwork] Successfully connected to Server.");
+
+            if (!NetworkServer.active)
+            {
+#if !DISABLESTEAMWORKS
+                string localName = SteamManager.Initialized ? SteamFriends.GetPersonaName() : "Client";
+#else
+                string localName = "Client";
+#endif
+                NetworkClient.Send(new RequestJoinRoleMsg
+                {
+                    wantSpectator = desiredJoinAsSpectator,
+                    playerName = localName
+                });
+            }
+        }
+
+        private void OnClientReceiveNetworkPause(NetworkPauseMsg msg)
+        {
+            if (NetworkServer.active) return;
+
+            isNetworkPausedForReplacement = msg.isWaitingReplacement;
+            networkPauseReason = msg.reason ?? "";
+
+            if (GameManager.Instance == null || FightHUD.Instance == null) return;
+
+            if (msg.isPaused)
+            {
+                if (FightHUD.Instance.matchState != MatchState.Selection && !GameManager.Instance.IsPaused)
+                {
+                    GameManager.Instance.PauseGame();
+                }
+            }
+            else
+            {
+                if (GameManager.Instance.IsPaused)
+                {
+                    GameManager.Instance.ResumeGame();
+                }
+            }
+        }
+
+        private void OnClientReceiveReplacementOffer(ReplacementOfferMsg msg)
+        {
+            hasPendingReplacementOffer = true;
+            offeredVacatedSlot = msg.vacatedPlayerId;
+            offeredLeftPlayerName = msg.leftPlayerName ?? "";
+            offerRemainingSeconds = msg.timeLimitSeconds;
+            ProceduralAudio.Play(SoundType.Parry, 0.9f);
+        }
+
+        private void OnClientReceiveReplacementOfferCancelled(ReplacementOfferCancelledMsg msg)
+        {
+            hasPendingReplacementOffer = false;
+            offerRemainingSeconds = 0f;
+            if (!string.IsNullOrEmpty(msg.reason) && FightHUD.Instance != null)
+            {
+                FightHUD.Instance.ShowBanner($"[THAY THẾ] {msg.reason}", 3f);
+            }
+        }
+
+        private void OnClientReceiveRestartMatch(RestartMatchMsg msg)
+        {
+            if (NetworkServer.active) return;
+            if (FightHUD.Instance != null)
+            {
+                FightHUD.Instance.RestartMatch();
+            }
+        }
+
+        public void RespondToReplacementOffer(bool accept)
+        {
+            if (!hasPendingReplacementOffer) return;
+            hasPendingReplacementOffer = false;
+            offerRemainingSeconds = 0f;
+
+            if (NetworkClient.isConnected)
+            {
+                NetworkClient.Send(new ReplacementResponseMsg { accepted = accept });
+            }
         }
 
         public override void OnClientDisconnect()
@@ -764,17 +1172,10 @@ namespace ShadowFight2D.Network
             if (GameManager.Instance == null) return;
 
             // Route input to P1 or P2 depending on connection
-            int targetId = msg.playerId;
-            if (CurrentRole == NetworkPlayRole.DedicatedServer)
-            {
-                if (conn.connectionId == p1ConnectionId) targetId = 1;
-                else if (conn.connectionId == p2ConnectionId) targetId = 2;
-                else return; // Spectator
-            }
-            else
-            {
-                targetId = 2; // Remote client is P2
-            }
+            int targetId;
+            if (conn.connectionId == p1ConnectionId) targetId = 1;
+            else if (conn.connectionId == p2ConnectionId) targetId = 2;
+            else return; // Spectator or unassigned connection cannot control fighters
 
             FighterController target = targetId == 1 ? GameManager.Instance.player1 : GameManager.Instance.player2;
             if (target != null)
@@ -807,7 +1208,7 @@ namespace ShadowFight2D.Network
         {
             if (FightHUD.Instance != null)
             {
-                if (CurrentRole == NetworkPlayRole.DedicatedServer && conn.connectionId == p1ConnectionId)
+                if (conn.connectionId == p1ConnectionId)
                 {
                     FightHUD.Instance.p1SelectedWeapon = (WeaponType)msg.p1Weapon;
                     FightHUD.Instance.p1SelectedSkill1 = (SkillId)msg.p1Skill1;
@@ -816,7 +1217,7 @@ namespace ShadowFight2D.Network
                     FightHUD.Instance.p1ColorIndex = FighterCustomization.GetNonDuplicateColorIndex(msg.p1ColorIndex, FightHUD.Instance.p2ColorIndex);
                     FightHUD.Instance.p1SelectedArena = (ArenaType)msg.p1Arena;
                 }
-                else
+                else if (conn.connectionId == p2ConnectionId)
                 {
                     FightHUD.Instance.p2SelectedWeapon = (WeaponType)msg.p2Weapon;
                     FightHUD.Instance.p2SelectedSkill1 = (SkillId)msg.p2Skill1;
@@ -824,6 +1225,10 @@ namespace ShadowFight2D.Network
                     FightHUD.Instance.p2SelectedSkin = (SkinType)msg.p2Skin;
                     FightHUD.Instance.p2ColorIndex = FighterCustomization.GetNonDuplicateColorIndex(msg.p2ColorIndex, FightHUD.Instance.p1ColorIndex);
                     FightHUD.Instance.p2SelectedArena = (ArenaType)msg.p2Arena;
+                }
+                else
+                {
+                    return; // Spectators cannot modify fighter loadouts
                 }
                 FightHUD.Instance.ApplyPreviewToFighters(false);
                 SendMatchStateToAll();

@@ -81,4 +81,38 @@ namespace ShadowFight2D.Network
         public int assignedPlayerId; // 1 = P1 (Cyan), 2 = P2 (Crimson), 0 = Spectator
         public bool isDedicatedServer;
     }
+
+    public struct RequestJoinRoleMsg : NetworkMessage
+    {
+        public bool wantSpectator;
+        public string playerName;
+    }
+
+    public struct NetworkPauseMsg : NetworkMessage
+    {
+        public bool isPaused;
+        public bool isWaitingReplacement;
+        public string reason;
+    }
+
+    public struct ReplacementOfferMsg : NetworkMessage
+    {
+        public int vacatedPlayerId; // 1 or 2
+        public float timeLimitSeconds;
+        public string leftPlayerName;
+    }
+
+    public struct ReplacementResponseMsg : NetworkMessage
+    {
+        public bool accepted;
+    }
+
+    public struct ReplacementOfferCancelledMsg : NetworkMessage
+    {
+        public string reason;
+    }
+
+    public struct RestartMatchMsg : NetworkMessage
+    {
+    }
 }

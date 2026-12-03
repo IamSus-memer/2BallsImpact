@@ -65,6 +65,8 @@ namespace ShadowFight2D.UI
         public string serverIpInput = "127.0.0.1";
         public string steamIdInput = "";
         private Vector2 _lobbyScrollPos = Vector2.zero;
+        private bool _showCreateSteamRoleModal = false;
+        private bool _showJoinSteamIdRoleModal = false;
 
         // Banner announcement
         private string _bannerText = "";
@@ -452,7 +454,9 @@ namespace ShadowFight2D.UI
 
             bool guidebookActive = showGuidebook && matchState != MatchState.Paused && matchState != MatchState.MatchOver;
             bool steamBrowserActive = SteamLobbyManager.Instance != null && SteamLobbyManager.Instance.showLobbyBrowserModal && matchState == MatchState.Selection && !guidebookActive;
-            bool blockBackground = guidebookActive || steamBrowserActive || matchState == MatchState.Paused || matchState == MatchState.MatchOver;
+            bool roleModalActive = (_showCreateSteamRoleModal || _showJoinSteamIdRoleModal) && matchState == MatchState.Selection && !guidebookActive;
+            bool replacementOfferActive = ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.hasPendingReplacementOffer;
+            bool blockBackground = guidebookActive || steamBrowserActive || roleModalActive || replacementOfferActive || matchState == MatchState.Paused || matchState == MatchState.MatchOver;
 
             Event curEvt = Event.current;
             Vector2 savedMouse = curEvt != null ? curEvt.mousePosition : Vector2.zero;
@@ -524,6 +528,26 @@ namespace ShadowFight2D.UI
             {
                 GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), _pauseBackdropTex);
                 DrawSteamLobbyBrowserModal();
+                if (curEvt != null && (curEvt.type == EventType.MouseDown || curEvt.type == EventType.ScrollWheel))
+                {
+                    curEvt.Use();
+                }
+            }
+            else if (roleModalActive)
+            {
+                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), _pauseBackdropTex);
+                if (_showCreateSteamRoleModal) DrawCreateSteamRoleModal();
+                else if (_showJoinSteamIdRoleModal) DrawJoinSteamIdRoleModal();
+                if (curEvt != null && (curEvt.type == EventType.MouseDown || curEvt.type == EventType.ScrollWheel))
+                {
+                    curEvt.Use();
+                }
+            }
+
+            if (replacementOfferActive)
+            {
+                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), _pauseBackdropTex);
+                DrawReplacementOfferModal();
                 if (curEvt != null && (curEvt.type == EventType.MouseDown || curEvt.type == EventType.ScrollWheel))
                 {
                     curEvt.Use();
@@ -1167,13 +1191,13 @@ namespace ShadowFight2D.UI
                     GUILayout.Label("[STEAM]", EditorBoldLabel(), GUILayout.Width(64));
                     GUI.color = Color.white;
 
-                    // Create Steam Lobby + Start FizzySteamworks Host
+                    // Create Steam Lobby + choose Player or Spectator
                     GUI.backgroundColor = new Color(0.18f, 0.82f, 0.45f);
-                    string createLabel = (lobby != null && lobby.IsCreatingLobby) ? "  ĐANG TẠO PHÒNG..." : "  TẠO PHÒNG STEAM (P1)";
-                    if (GUILayout.Button(new GUIContent(createLabel, CustomGameIcons.ServerIcon), GUILayout.Height(30), GUILayout.Width(195)))
+                    string createLabel = (lobby != null && lobby.IsCreatingLobby) ? "  ĐANG TẠO PHÒNG..." : "  TẠO PHÒNG STEAM";
+                    if (GUILayout.Button(new GUIContent(createLabel, CustomGameIcons.ServerIcon), GUILayout.Height(30), GUILayout.Width(175)))
                     {
                         ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
-                        if (lobby != null) lobby.CreateLobby();
+                        _showCreateSteamRoleModal = true;
                     }
 
                     // Open Steam Lobby Browser
@@ -1205,7 +1229,14 @@ namespace ShadowFight2D.UI
                     if (GUILayout.Button(new GUIContent("  VÀO BẰNG ID", CustomGameIcons.JoinIcon), GUILayout.Height(30), GUILayout.Width(140)))
                     {
                         ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
-                        net.JoinSteamMatch(steamIdInput);
+                        if (string.IsNullOrWhiteSpace(steamIdInput))
+                        {
+                            net.JoinSteamMatch(steamIdInput);
+                        }
+                        else
+                        {
+                            _showJoinSteamIdRoleModal = true;
+                        }
                     }
 
                     GUI.backgroundColor = Color.white;
@@ -1291,9 +1322,19 @@ namespace ShadowFight2D.UI
                 if (isSteamMode)
                 {
                     GUI.color = new Color(0.42f, 1f, 0.68f);
-                    string statusText = net.ConnectedClientsCount > 1
-                        ? $"STEAM HOST P1 ({lobby?.LocalSteamName}) | ĐỐI THỦ P2 ĐÃ VÀO PHÒNG! | PING: {net.RoundTripTime:F0}ms"
-                        : $"STEAM HOST P1 ({lobby?.LocalSteamName}) | ĐANG CHỜ ĐỐI THỦ P2 — MỜI BẠN HOẶC GỬI STEAM ID";
+                    string statusText;
+                    if (net.hostAsSpectator)
+                    {
+                        string p1S = net.p1ConnectionId != -1 ? "P1: Đã vào" : "P1: Chờ";
+                        string p2S = net.p2ConnectionId != -1 ? "P2: Đã vào" : "P2: Chờ";
+                        statusText = $"STEAM HOST (KHÁN GIẢ) ({lobby?.LocalSteamName}) | {p1S} | {p2S} | Khán giả: {net.SpectatorCount}";
+                    }
+                    else
+                    {
+                        statusText = net.ConnectedClientsCount > 1
+                            ? $"STEAM HOST P1 ({lobby?.LocalSteamName}) | ĐỐI THỦ P2 ĐÃ VÀO PHÒNG! | PING: {net.RoundTripTime:F0}ms"
+                            : $"STEAM HOST P1 ({lobby?.LocalSteamName}) | ĐANG CHỜ ĐỐI THỦ P2 — MỜI BẠN HOẶC GỬI STEAM ID";
+                    }
                     GUILayout.Label(statusText, EditorBoldLabel(), GUILayout.ExpandWidth(true));
                     GUI.color = Color.white;
 
@@ -1454,16 +1495,28 @@ namespace ShadowFight2D.UI
                     GUI.DrawTexture(rowRect, _lolSlotBgTex);
                     DrawNeonBorder(rowRect, new Color(0.22f, 0.85f, 0.62f, 0.45f), 1f);
 
-                    GUI.Label(new Rect(rowRect.x + 12f, rowRect.y + 4f, rowRect.width - 230f, 20f), info.lobbyName, new GUIStyle(EditorBoldLabel()) { fontSize = 14, normal = { textColor = Color.white } });
-                    GUI.Label(new Rect(rowRect.x + 12f, rowRect.y + 22f, rowRect.width - 230f, 18f), $"Chủ phòng: {info.hostName}  |  SteamID: {info.hostSteamId}", new GUIStyle(GUI.skin.label) { fontSize = 11, normal = { textColor = new Color(0.68f, 0.85f, 0.95f) } });
+                    GUI.Label(new Rect(rowRect.x + 12f, rowRect.y + 4f, rowRect.width - 330f, 20f), info.lobbyName, new GUIStyle(EditorBoldLabel()) { fontSize = 14, normal = { textColor = Color.white } });
+                    GUI.Label(new Rect(rowRect.x + 12f, rowRect.y + 22f, rowRect.width - 330f, 18f), $"Chủ phòng: {info.hostName}  |  Người chơi: {info.playerCount}/2  |  Phòng: {info.memberCount}/{info.maxMembers}", new GUIStyle(GUI.skin.label) { fontSize = 11, normal = { textColor = new Color(0.68f, 0.85f, 0.95f) } });
 
-                    GUI.Label(new Rect(rowRect.xMax - 205f, rowRect.y, 70f, rowRect.height), $"{info.memberCount}/{info.maxMembers}", new GUIStyle(EditorBoldLabel()) { alignment = TextAnchor.MiddleCenter, fontSize = 13, normal = { textColor = Color.yellow } });
+                    if (info.playerCount < 2)
+                    {
+                        GUI.backgroundColor = new Color(0.16f, 0.82f, 0.48f);
+                        if (GUI.Button(new Rect(rowRect.xMax - 238f, rowRect.y + 7f, 114f, 30f), "NGƯỜI CHƠI", new GUIStyle(_buttonStyle) { fontSize = 11 }))
+                        {
+                            ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                            lobby.JoinLobby(info.lobbyId, asSpectator: false);
+                        }
+                    }
+                    else
+                    {
+                        GUI.Label(new Rect(rowRect.xMax - 242f, rowRect.y, 118f, rowRect.height), "ĐỦ 2 NGƯỜI", new GUIStyle(EditorBoldLabel()) { alignment = TextAnchor.MiddleCenter, fontSize = 11, normal = { textColor = new Color(1f, 0.72f, 0.28f) } });
+                    }
 
-                    GUI.backgroundColor = new Color(0.16f, 0.82f, 0.48f);
-                    if (GUI.Button(new Rect(rowRect.xMax - 125f, rowRect.y + 7f, 115f, 30f), "VÀO PHÒNG", new GUIStyle(_buttonStyle) { fontSize = 12 }))
+                    GUI.backgroundColor = new Color(0.22f, 0.65f, 0.95f);
+                    if (GUI.Button(new Rect(rowRect.xMax - 118f, rowRect.y + 7f, 108f, 30f), "KHÁN GIẢ", new GUIStyle(_buttonStyle) { fontSize = 11 }))
                     {
                         ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
-                        lobby.JoinLobby(info.lobbyId);
+                        lobby.JoinLobby(info.lobbyId, asSpectator: true);
                     }
                     GUI.backgroundColor = Color.white;
 
@@ -1473,6 +1526,156 @@ namespace ShadowFight2D.UI
 
             GUILayout.EndScrollView();
             GUILayout.EndArea();
+        }
+
+        private void DrawCreateSteamRoleModal()
+        {
+            var lobby = SteamLobbyManager.Instance;
+            float w = Screen.width;
+            float h = Screen.height;
+            float modalW = Mathf.Min(w * 0.62f, 520f);
+            float modalH = 230f;
+            Rect modalRect = new Rect((w - modalW) * 0.5f, (h - modalH) * 0.48f, modalW, modalH);
+
+            GUI.DrawTexture(modalRect, _guideBgTex);
+            DrawNeonBorder(modalRect, new Color(0.24f, 0.88f, 0.58f, 0.95f), 2.5f);
+
+            GUI.Label(new Rect(modalRect.x + 16f, modalRect.y + 16f, modalRect.width - 32f, 30f),
+                "MỞ PHÒNG STEAM — CHỌN VAI TRÒ",
+                new GUIStyle(_titleStyle) { fontSize = 18, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.35f, 1f, 0.65f) } });
+
+            GUI.Label(new Rect(modalRect.x + 20f, modalRect.y + 52f, modalRect.width - 40f, 44f),
+                "Bạn muốn mở phòng với tư cách Người chơi (P1) hay Khán giả?\n(Nếu làm Khán giả, phòng sẽ chờ 2 người chơi khác vào đấu.)",
+                new GUIStyle(_subStyle) { fontSize = 13, wordWrap = true, normal = { textColor = new Color(0.84f, 0.92f, 1f) } });
+
+            float btnW = (modalRect.width - 56f) * 0.5f;
+            float btnY = modalRect.y + 114f;
+
+            GUI.backgroundColor = new Color(0.16f, 0.82f, 0.48f);
+            if (GUI.Button(new Rect(modalRect.x + 20f, btnY, btnW, 44f), "LÀM NGƯỜI CHƠI (P1)", new GUIStyle(_buttonStyle) { fontSize = 13, fontStyle = FontStyle.Bold }))
+            {
+                ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                _showCreateSteamRoleModal = false;
+                if (lobby != null) lobby.CreateLobby(asSpectator: false);
+            }
+
+            GUI.backgroundColor = new Color(0.22f, 0.65f, 0.95f);
+            if (GUI.Button(new Rect(modalRect.x + 36f + btnW, btnY, btnW, 44f), "LÀM KHÁN GIẢ", new GUIStyle(_buttonStyle) { fontSize = 13, fontStyle = FontStyle.Bold }))
+            {
+                ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                _showCreateSteamRoleModal = false;
+                if (lobby != null) lobby.CreateLobby(asSpectator: true);
+            }
+
+            GUI.backgroundColor = new Color(0.45f, 0.48f, 0.55f);
+            if (GUI.Button(new Rect(modalRect.x + (modalRect.width - 130f) * 0.5f, modalRect.y + 172f, 130f, 34f), "HỦY", new GUIStyle(_buttonStyle) { fontSize = 12 }))
+            {
+                ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
+                _showCreateSteamRoleModal = false;
+            }
+            GUI.backgroundColor = Color.white;
+        }
+
+        private void DrawJoinSteamIdRoleModal()
+        {
+            var net = ShadowNetworkManager.Instance;
+            float w = Screen.width;
+            float h = Screen.height;
+            float modalW = Mathf.Min(w * 0.62f, 520f);
+            float modalH = 225f;
+            Rect modalRect = new Rect((w - modalW) * 0.5f, (h - modalH) * 0.48f, modalW, modalH);
+
+            GUI.DrawTexture(modalRect, _guideBgTex);
+            DrawNeonBorder(modalRect, new Color(0.32f, 0.82f, 1f, 0.95f), 2.5f);
+
+            GUI.Label(new Rect(modalRect.x + 16f, modalRect.y + 16f, modalRect.width - 32f, 30f),
+                "VÀO PHÒNG STEAM BẰNG ID — CHỌN VAI TRÒ",
+                new GUIStyle(_titleStyle) { fontSize = 17, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.35f, 0.92f, 1f) } });
+
+            GUI.Label(new Rect(modalRect.x + 20f, modalRect.y + 52f, modalRect.width - 40f, 42f),
+                $"Kết nối tới SteamID: {steamIdInput}\n(Nếu phòng đã đủ 2 người chơi, bạn sẽ tự động vào làm Khán giả.)",
+                new GUIStyle(_subStyle) { fontSize = 13, wordWrap = true, normal = { textColor = new Color(0.84f, 0.92f, 1f) } });
+
+            float btnW = (modalRect.width - 56f) * 0.5f;
+            float btnY = modalRect.y + 110f;
+
+            GUI.backgroundColor = new Color(0.16f, 0.82f, 0.48f);
+            if (GUI.Button(new Rect(modalRect.x + 20f, btnY, btnW, 44f), "LÀM NGƯỜI CHƠI", new GUIStyle(_buttonStyle) { fontSize = 13, fontStyle = FontStyle.Bold }))
+            {
+                ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                _showJoinSteamIdRoleModal = false;
+                if (net != null) net.JoinSteamMatch(steamIdInput, null, asSpectator: false);
+            }
+
+            GUI.backgroundColor = new Color(0.22f, 0.65f, 0.95f);
+            if (GUI.Button(new Rect(modalRect.x + 36f + btnW, btnY, btnW, 44f), "LÀM KHÁN GIẢ", new GUIStyle(_buttonStyle) { fontSize = 13, fontStyle = FontStyle.Bold }))
+            {
+                ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
+                _showJoinSteamIdRoleModal = false;
+                if (net != null) net.JoinSteamMatch(steamIdInput, null, asSpectator: true);
+            }
+
+            GUI.backgroundColor = new Color(0.45f, 0.48f, 0.55f);
+            if (GUI.Button(new Rect(modalRect.x + (modalRect.width - 130f) * 0.5f, modalRect.y + 168f, 130f, 34f), "HỦY", new GUIStyle(_buttonStyle) { fontSize = 12 }))
+            {
+                ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
+                _showJoinSteamIdRoleModal = false;
+            }
+            GUI.backgroundColor = Color.white;
+        }
+
+        private void DrawReplacementOfferModal()
+        {
+            var net = ShadowNetworkManager.Instance;
+            if (net == null || !net.hasPendingReplacementOffer) return;
+
+            float w = Screen.width;
+            float h = Screen.height;
+            float modalW = Mathf.Min(w * 0.66f, 560f);
+            float modalH = 260f;
+            Rect modalRect = new Rect((w - modalW) * 0.5f, (h - modalH) * 0.46f, modalW, modalH);
+
+            GUI.DrawTexture(modalRect, _guideBgTex);
+            DrawNeonBorder(modalRect, new Color(1f, 0.78f, 0.2f, 0.98f), 3f);
+
+            GUI.Label(new Rect(modalRect.x + 16f, modalRect.y + 16f, modalRect.width - 32f, 32f),
+                "CÓ NGƯỜI CHƠI VỪA THOÁT KHỎI PHÒNG!",
+                new GUIStyle(_titleStyle) { fontSize = 19, fontStyle = FontStyle.Bold, normal = { textColor = new Color(1f, 0.85f, 0.25f) } });
+
+            string slotColor = net.offeredVacatedSlot == 1 ? "PLAYER 1 (XANH)" : "PLAYER 2 (ĐỎ)";
+            GUI.Label(new Rect(modalRect.x + 24f, modalRect.y + 56f, modalRect.width - 48f, 54f),
+                $"{net.offeredLeftPlayerName} ({slotColor}) vừa rời trận.\nBạn có muốn thay thế người chơi vừa thoát để trở thành {slotColor} không?",
+                new GUIStyle(_subStyle) { fontSize = 14, wordWrap = true, normal = { textColor = Color.white } });
+
+            int secsLeft = Mathf.CeilToInt(net.offerRemainingSeconds);
+            GUI.Label(new Rect(modalRect.x + 24f, modalRect.y + 116f, modalRect.width - 48f, 24f),
+                $"Tự động chọn KHÔNG sau: {secsLeft} giây",
+                new GUIStyle(EditorBoldLabel()) { alignment = TextAnchor.MiddleCenter, fontSize = 13, normal = { textColor = new Color(1f, 0.52f, 0.32f) } });
+
+            Rect barBg = new Rect(modalRect.x + 40f, modalRect.y + 144f, modalRect.width - 80f, 10f);
+            GUI.DrawTexture(barBg, _darkTex);
+            float ratio = Mathf.Clamp01(net.offerRemainingSeconds / 15f);
+            GUI.color = new Color(1f, 0.78f, 0.2f);
+            GUI.DrawTexture(new Rect(barBg.x, barBg.y, barBg.width * ratio, barBg.height), _whiteTex);
+            GUI.color = Color.white;
+
+            float btnW = (modalRect.width - 64f) * 0.5f;
+            float btnY = modalRect.y + 174f;
+
+            GUI.backgroundColor = new Color(0.16f, 0.85f, 0.45f);
+            if (GUI.Button(new Rect(modalRect.x + 24f, btnY, btnW, 48f), "CÓ (LÀM NGƯỜI CHƠI)", new GUIStyle(_buttonStyle) { fontSize = 14, fontStyle = FontStyle.Bold }))
+            {
+                ProceduralAudio.Play(SoundType.MenuClick, 0.85f);
+                net.RespondToReplacementOffer(true);
+            }
+
+            GUI.backgroundColor = new Color(0.88f, 0.3f, 0.3f);
+            if (GUI.Button(new Rect(modalRect.x + 40f + btnW, btnY, btnW, 48f), "KHÔNG (TIẾP TỤC XEM)", new GUIStyle(_buttonStyle) { fontSize = 14, fontStyle = FontStyle.Bold }))
+            {
+                ProceduralAudio.Play(SoundType.MenuClick, 0.75f);
+                net.RespondToReplacementOffer(false);
+            }
+            GUI.backgroundColor = Color.white;
         }
 
         private void DrawSectionHeader(string title, Color accentColor, float width)
@@ -2058,9 +2261,12 @@ namespace ShadowFight2D.UI
 
             if (p1 != null)
             {
-                if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.CurrentRole == NetworkPlayRole.Client)
+                if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.IsNetworkActive)
                 {
-                    p1.controlType = ControlType.NetworkRemote;
+                    if (ShadowNetworkManager.Instance.assignedLocalPlayerId == 1)
+                        p1.controlType = ControlType.Human;
+                    else
+                        p1.controlType = ControlType.NetworkRemote;
                 }
                 else
                 {
@@ -2078,15 +2284,19 @@ namespace ShadowFight2D.UI
             {
                 if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.IsNetworkActive)
                 {
-                    if (ShadowNetworkManager.Instance.CurrentRole == NetworkPlayRole.Host)
-                    {
-                        p2.controlType = ShadowNetworkManager.Instance.ConnectedClientsCount > 1
-                            ? ControlType.NetworkRemote
-                            : p2ControlType;
-                    }
-                    else if (ShadowNetworkManager.Instance.CurrentRole == NetworkPlayRole.Client)
+                    if (ShadowNetworkManager.Instance.assignedLocalPlayerId == 2)
                     {
                         p2.controlType = ControlType.Human;
+                    }
+                    else if (ShadowNetworkManager.Instance.CurrentRole == NetworkPlayRole.Host &&
+                             !ShadowNetworkManager.Instance.hostAsSpectator &&
+                             ShadowNetworkManager.Instance.p2ConnectionId == -1)
+                    {
+                        p2.controlType = p2ControlType;
+                    }
+                    else
+                    {
+                        p2.controlType = ControlType.NetworkRemote;
                     }
                 }
                 else
@@ -3004,9 +3214,13 @@ namespace ShadowFight2D.UI
             GUI.color = Color.white;
 
             float curY = modalRect.y + 18f;
+            bool waitingReplacement = ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.isNetworkPausedForReplacement;
             GUI.Label(new Rect(modalRect.x, curY, modalRect.width, 34f), "⏸️ TRẬN ĐẤU ĐANG TẠM DỪNG (PAUSED)", new GUIStyle(_titleStyle) { fontSize = 22, fontStyle = FontStyle.Bold, normal = { textColor = new Color(1f, 0.85f, 0.2f) } });
             curY += 32f;
-            GUI.Label(new Rect(modalRect.x, curY, modalRect.width, 20f), "MỌI HOẠT ĐỘNG VÀ ĐÒN ĐÁNH ĐÃ ĐỨNG YÊN", new GUIStyle(_subStyle) { fontSize = 11, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.7f, 0.88f, 1f) } });
+            string pauseSub = waitingReplacement && !string.IsNullOrEmpty(ShadowNetworkManager.Instance.networkPauseReason)
+                ? ShadowNetworkManager.Instance.networkPauseReason
+                : "MỌI HOẠT ĐỘNG VÀ ĐÒN ĐÁNH ĐÃ ĐỨNG YÊN";
+            GUI.Label(new Rect(modalRect.x + 12f, curY, modalRect.width - 24f, 24f), pauseSub, new GUIStyle(_subStyle) { fontSize = 11, fontStyle = FontStyle.Bold, normal = { textColor = waitingReplacement ? new Color(1f, 0.72f, 0.28f) : new Color(0.7f, 0.88f, 1f) } });
 
             curY += 26f;
 
@@ -3059,6 +3273,7 @@ namespace ShadowFight2D.UI
             float btnH = 40f;
             float btnX = modalRect.x + 35f;
 
+            GUI.enabled = !waitingReplacement;
             GUI.backgroundColor = new Color(0.2f, 0.85f, 0.45f);
             if (GUI.Button(new Rect(btnX, curY, btnW, btnH), new GUIContent("  TIẾP TỤC CHIẾN ĐẤU (RESUME)", CustomGameIcons.PlayIcon), _buttonStyle))
             {
@@ -3093,6 +3308,7 @@ namespace ShadowFight2D.UI
                 ReturnToMainMenu();
             }
 
+            GUI.enabled = true;
             GUI.backgroundColor = Color.white;
 
             GUI.Label(new Rect(modalRect.x, modalRect.y + modalRect.height - 26f, modalRect.width, 22f), "Nhấn phím [ESC] hoặc [P] trên bàn phím để tiếp tục ngay", new GUIStyle(_subStyle) { fontSize = 11, normal = { textColor = new Color(0.7f, 0.7f, 0.7f) } });

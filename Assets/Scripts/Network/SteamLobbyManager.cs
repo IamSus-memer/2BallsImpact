@@ -23,6 +23,7 @@ namespace ShadowFight2D.Network
         public string hostSteamId;
         public int memberCount;
         public int maxMembers;
+        public int playerCount;
     }
 
     public class SteamLobbyManager : MonoBehaviour
@@ -34,11 +35,14 @@ namespace ShadowFight2D.Network
         private const string KEY_HOST_ADDR = "HostAddress";
         private const string KEY_HOST_NAME = "HostName";
         private const string KEY_LOBBY_NAME = "LobbyName";
+        private const string KEY_PLAYER_COUNT = "PlayerCount";
 
         public bool IsCreatingLobby { get; private set; }
         public bool IsSearchingLobbies { get; private set; }
         public bool IsJoiningLobby { get; private set; }
         public bool showLobbyBrowserModal = false;
+        public bool pendingHostAsSpectator { get; private set; } = false;
+        public bool pendingJoinAsSpectator { get; private set; } = false;
         public string LastStatusMessage { get; private set; } = "";
         public readonly List<SteamLobbyInfo> FoundLobbies = new List<SteamLobbyInfo>();
 
@@ -207,7 +211,7 @@ namespace ShadowFight2D.Network
             }
         }
 
-        public void CreateLobby(ELobbyType lobbyType = ELobbyType.k_ELobbyTypePublic, int maxMembers = 4)
+        public void CreateLobby(bool asSpectator = false, ELobbyType lobbyType = ELobbyType.k_ELobbyTypePublic, int maxMembers = 10)
         {
             TryInitializeSteamCallbacks();
             if (!IsSteamInitialized)
@@ -225,6 +229,7 @@ namespace ShadowFight2D.Network
 
             LeaveLobby();
 
+            pendingHostAsSpectator = asSpectator;
             IsCreatingLobby = true;
             LastStatusMessage = "Đang tạo phòng trên Steam...";
             ShowStatusBanner("[STEAM] ĐANG TẠO PHÒNG TRÊN STEAM...", 2.5f);
@@ -254,12 +259,12 @@ namespace ShadowFight2D.Network
             _crLobbyMatchList.Set(apiCall);
         }
 
-        public void JoinLobby(ulong lobbyId)
+        public void JoinLobby(ulong lobbyId, bool asSpectator = false)
         {
-            JoinLobby(new CSteamID(lobbyId));
+            JoinLobby(new CSteamID(lobbyId), asSpectator);
         }
 
-        public void JoinLobby(CSteamID lobbyId)
+        public void JoinLobby(CSteamID lobbyId, bool asSpectator = false)
         {
             TryInitializeSteamCallbacks();
             if (!IsSteamInitialized)
@@ -281,12 +286,21 @@ namespace ShadowFight2D.Network
 
             LeaveLobby();
 
+            pendingJoinAsSpectator = asSpectator;
             IsJoiningLobby = true;
             LastStatusMessage = "Đang vào Lobby Steam...";
             ShowStatusBanner("[STEAM] ĐANG KẾT NỐI VÀO LOBBY STEAM...", 3f);
 
             SteamAPICall_t apiCall = SteamMatchmaking.JoinLobby(lobbyId);
             _crLobbyEntered.Set(apiCall);
+        }
+
+        public void UpdateLobbyPlayerCount(int playerCount)
+        {
+            if (InLobby && NetworkServer.active)
+            {
+                SteamMatchmaking.SetLobbyData(CurrentLobbyId, KEY_PLAYER_COUNT, Mathf.Clamp(playerCount, 0, 2).ToString());
+            }
         }
 
         public void OpenInviteOverlay()
@@ -337,13 +351,14 @@ namespace ShadowFight2D.Network
             SteamMatchmaking.SetLobbyData(CurrentLobbyId, KEY_HOST_ADDR, mySteamId);
             SteamMatchmaking.SetLobbyData(CurrentLobbyId, KEY_HOST_NAME, myName);
             SteamMatchmaking.SetLobbyData(CurrentLobbyId, KEY_LOBBY_NAME, $"Phòng của {myName}");
+            SteamMatchmaking.SetLobbyData(CurrentLobbyId, KEY_PLAYER_COUNT, pendingHostAsSpectator ? "0" : "1");
 
             LastStatusMessage = $"Đã mở phòng Steam ({myName})";
-            Debug.Log($"[SteamLobby] Lobby created: {CurrentLobbyId}, HostAddress={mySteamId}");
+            Debug.Log($"[SteamLobby] Lobby created: {CurrentLobbyId}, HostAddress={mySteamId}, HostAsSpectator={pendingHostAsSpectator}");
 
             if (ShadowNetworkManager.Instance != null)
             {
-                ShadowNetworkManager.Instance.StartSteamHostMatch();
+                ShadowNetworkManager.Instance.StartSteamHostMatch(pendingHostAsSpectator);
             }
         }
 
@@ -370,6 +385,9 @@ namespace ShadowFight2D.Network
 
                 string hostName = SteamMatchmaking.GetLobbyData(lobbyId, KEY_HOST_NAME);
                 string lobbyName = SteamMatchmaking.GetLobbyData(lobbyId, KEY_LOBBY_NAME);
+                int members = SteamMatchmaking.GetNumLobbyMembers(lobbyId);
+                string playerCountRaw = SteamMatchmaking.GetLobbyData(lobbyId, KEY_PLAYER_COUNT);
+                int parsedPlayers = int.TryParse(playerCountRaw, out int pc) ? Mathf.Clamp(pc, 0, 2) : Mathf.Min(2, members);
 
                 FoundLobbies.Add(new SteamLobbyInfo
                 {
@@ -377,8 +395,9 @@ namespace ShadowFight2D.Network
                     lobbyName = string.IsNullOrEmpty(lobbyName) ? $"Phòng #{lobbyId.m_SteamID % 10000}" : lobbyName,
                     hostName = string.IsNullOrEmpty(hostName) ? "Unknown" : hostName,
                     hostSteamId = hostAddr,
-                    memberCount = SteamMatchmaking.GetNumLobbyMembers(lobbyId),
-                    maxMembers = SteamMatchmaking.GetLobbyMemberLimit(lobbyId)
+                    memberCount = members,
+                    maxMembers = SteamMatchmaking.GetLobbyMemberLimit(lobbyId),
+                    playerCount = parsedPlayers
                 });
             }
 
@@ -423,7 +442,7 @@ namespace ShadowFight2D.Network
 
             if (ShadowNetworkManager.Instance != null)
             {
-                ShadowNetworkManager.Instance.JoinSteamMatch(hostAddress, hostName);
+                ShadowNetworkManager.Instance.JoinSteamMatch(hostAddress, hostName, pendingJoinAsSpectator);
             }
         }
 
@@ -459,13 +478,14 @@ namespace ShadowFight2D.Network
             }
         }
 #else
-        public void CreateLobby(int lobbyType = 2, int maxMembers = 4)
+        public void CreateLobby(bool asSpectator = false, int lobbyType = 2, int maxMembers = 10)
         {
             ShowStatusBanner("[STEAM] NỀN TẢNG HIỆN TẠI KHÔNG HỖ TRỢ STEAMWORKS!", 4f);
         }
 
         public void RefreshLobbyList() { }
-        public void JoinLobby(ulong lobbyId) { }
+        public void JoinLobby(ulong lobbyId, bool asSpectator = false) { }
+        public void UpdateLobbyPlayerCount(int playerCount) { }
         public void OpenInviteOverlay() { }
         public void LeaveLobby() { }
 #endif
