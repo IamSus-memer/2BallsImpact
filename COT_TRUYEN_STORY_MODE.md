@@ -153,15 +153,71 @@ QUY TẮC TRANG BỊ GIỮA CÁC CHẾ ĐỘ CHƠI
 3. Multiplayer Co-op Đánh Boss: Nhiều người chơi cùng hợp lực khiêu chiến lại 5 Elite hoặc Boss Cuối đã xây dựng trong cốt truyện, và chỉ được phép sử dụng các vũ khí, kỹ năng mặc định.
 
 
----
+================================================================================
+     PHẦN 5: THIẾT KẾ CHI TIẾT BOSS ELITE CHƯƠNG 1 (DEV SPEC)
+================================================================================
+
+Boss: Đại Sư Huynh (Anh Trai) — Màn 4: Bích Thủy Thác
+Mục tiêu thiết kế: Tạo một trận đấu mang tính "chính đạo", tốc độ cao, bay bổng và khác biệt hoàn toàn so với bộ vũ khí/kỹ năng mặc định (Unarmed, Katana, Spear, Ranged và 6 skill bóng tối).
+
+1. ĐỒ HỌA & PHONG CÁCH (VISUAL STYLE)
+- Tông màu chủ đạo: Sáng sủa, thanh khiết và lương thiện (Trắng ngà, Xanh ngọc bích #4EE2EC, Lam nhạt #A8F5FF, Vàng kim nhẹ #FFE89E).
+- Tạo hình nhân vật: Khối cầu khoác đạo bào trắng viền xanh ngọc của Thái Cổ Môn, dải lụa trắng bay phất phơ phía sau. Xung quanh có hiệu ứng luồng khí nhẹ (wind aura) trong suốt.
+- Hiệu ứng đòn đánh (VFX): Không dùng tia lửa tối hay tà khí đỏ. Toàn bộ đòn đánh dùng vệt gió trắng-xanh ngọc, cánh hoa/lá trúc bay theo quỹ đạo chém và vòng tròn khí động học khi tiếp đất.
+
+2. VŨ KHÍ RIÊNG: SÁCH HUYỀN PHONG (Vũ khí hệ Gió - Mở khóa khi thắng Màn 4)
+- Cơ chế hiển thị: Sách cổ bìa xanh ngọc viền vàng lơ lửng bên cạnh nhân vật (orbiting), tự động mở và lật trang khi xuất chiêu, bắn ra các lưỡi gió hình trăng khuyết (không cần vung tay cận chiến).
+- Thông số chuẩn `WeaponData` cho Dev:
+  + `weaponName`: "Mystic Wind Tome"
+  + `vietnameseTitle`: "Hệ Gió: Sách Huyền Phong"
+  + `attackRange`: 6.5f (Tầm trung - xa, ngắn hơn Ranged 10f nhưng dài hơn Spear 4.8f)
+  + `attackSpeed`: 0.25f
+  + `comboHits`: 3
+  + `comboDamage`: [30, 38, 55] (Đòn 1-2 bắn 1 lưỡi gió đơn; Đòn 3 bắn 2 lưỡi gió chéo tạo hình chữ X đẩy nhẹ đối thủ)
+  + `heavyDamage`: 90 (Tụ gió vào trang sách, bắn ra 1 luồng gió xoáy xuyên thẳng tầm xa)
+  + `heavyCooldown`: 0.45f
+  + `manaGainOnHit`: 15
+  + `normalStaminaCost`: 11f
+  + `heavyStaminaCost`: 24f
+
+3. SKILL ĐẶC BIỆT (1 SKILL DUY NHẤT): HUYỀN PHONG LIÊN TRẢM (Biến tấu từ Yasuo - Mở khóa khi thắng Màn 4)
+Vì cơ chế game lõi chỉ dùng 1 nút Skill duy nhất (`SkillData`), toàn bộ chuỗi combo của Yasuo được gom thành **1 kỹ năng liên hoàn 3 nhịp** chỉ với 1 lần kích hoạt:
+- **Cơ chế vận hành (3 nhịp tự động nối tiếp)**:
+  + **Nhịp 1 — Phong Trảm (0.0s - 0.25s)**: Phóng lưỡi gió sắc bén lướt tới trước, gây `45` sát thương.
+  + **Nhịp 2 — Cuồng Phong Đao (0.25s - 0.55s)**: Ngay lập tức tung cơn lốc xoáy xanh ngọc đẩy lên, gây `55` sát thương và **Hất Tung (Airborne)** đối thủ lên không trung trong `1.0s`.
+  + **Nhịp 3 — Bích Thủy Liên Trảm (0.55s - 1.10s)**: *Điều kiện nối chiêu:* Chỉ kích hoạt nếu Nhịp 2 hất tung trúng đối thủ. Nhân vật tức thì dịch chuyển lên không trung theo mục tiêu, chém 3 nhát gió liên hoàn rồi dập mạnh đối thủ xuống đất, gây thêm `115` sát thương. (Nếu Nhịp 2 đánh trượt, skill kết thúc ngay sau Nhịp 2).
+- **Thông số chuẩn `SkillData` cho Dev**:
+  + `skillName`: "Tempest Wind Combo"
+  + `vietnameseTitle`: "Huyền Phong Liên Trảm"
+  + `manaCost`: 45
+  + `cooldown`: 6.5f
+  + `damage`: 215 (Tổng 3 nhịp: 45 + 55 + 115)
+  + `castTime`: 1.1f (Tổng thời gian thực thi trọn bộ combo; 0.55f nếu trượt Nhịp 2)
+
+4. CƠ CHẾ RIÊNG CỦA BOSS ELITE 1: NGỰ PHONG PHI HÀNH (Bay khắp map)
+- Mô tả: Đại Sư Huynh vận khinh công Thái Cổ Môn kết hợp Sách Huyền Phong để bay lơ lửng tự do trên không trung, làm chủ hoàn toàn không gian của map Bích Thủy Thác.
+- Thông số vận hành cho AI & Physics:
+  + `flyDuration`: **3.5s** (Thời gian bay tối đa mỗi lần kích hoạt)
+  + `flyCooldown`: **8.0s** (Tính từ lúc Boss hạ cánh chạm đất)
+  + `flySpeedMultiplier`: **1.35x** so với tốc độ chạy mặt đất.
+  + `gravityScaleWhenFlying`: **0f** (Tắt trọng lực, di chuyển tự do 2 trục X/Y trong giới hạn biên của đấu trường).
+- Quy tắc tương tác & Khắc chế (Counter-play):
+  + Khi đang bay, Boss dễ dàng né các đòn đánh tầm thấp trên mặt đất và có thể xả đòn đánh thường của Sách Huyền Phong từ trên cao xuống theo góc chéo.
+  + **Dấu hiệu báo trước (Telegraph)**: Trước khi bay `0.4s`, dưới chân Boss xuất hiện vòng tròn gió xanh ngọc xoay tròn và phát tiếng chuông gió nhẹ.
+  + **Điểm yếu**: Khi hết `3.5s` (hoặc khi bị trúng đòn tầm cao/hất tung), Boss phải hạ cánh với `0.35s` khựng nhẹ (landing recovery) — đây là khoảng thời gian vàng để người chơi phản công.
 
 
-PHẦN 5: THIẾT KẾ CHI TIẾT BOSS CHƯƠNG 3 — TỔNG QUẢN LÒ RÈN (ELITE 3 - MÀN 12)
+================================================================================
+     PHẦN 6: THIẾT KẾ CHI TIẾT BOSS ELITE CHƯƠNG 3 (DEV SPEC — 1 PHASE)
+================================================================================
+
+Boss: Tổng Quản Lò Rèn — Màn 12: Cổ Nham Sơn Địa
 
 1. TƯ DUY THIẾT KẾ & ĐỊNH VỊ TRONG GAME (DESIGN INTENT)
 
 - **Vai trò bản lề cốt truyện**: Tổng Quản Lò Rèn đứng ngay giữa hành trình 5 chương — là cầu nối giữa võ học cổ truyền (Chương 1–2) và công nghệ cơ khí cấm (Chương 4). Vì vậy, thiết kế của Boss mang phong cách **"Cổ Rèn + Công Nghệ Thượng Cổ (Ancient Forge Tech)"**: nặng nề, nóng rực dung nham, nhưng có cấu trúc mạch khắc cổ ngữ dẫn nhiệt như phần vỏ sơ khai của khung chứa Ảnh Tâm Ngọc.
 - **Bản sắc lối chơi (Combat Identity)**: Khác với các Boss thiên về kiếm pháp nhanh hay tà khí rút máu, Tổng Quản Lò Rèn là mẫu **Juggernaut / Bruiser chịu đòn & kiểm soát không gian**. Boss đánh chậm hơn nhưng nặng đòn, có giáp tinh kim xác suất làm lệch sát thương vũ khí, và dùng 1 kỹ năng địa chấn dung nham gọn nhưng áp lực cao.
+- **Cấu trúc trận đấu: 1 PHASE DUY NHẤT**: Toàn bộ chỉ số được cố định từ đầu đến cuối trận (không có ngưỡng chuyển Phase, không đổi tốc độ/cooldown/xác suất theo máu). Độ khó đến từ nhịp đều, rõ ràng và cửa sổ phản công lặp lại — người chơi học được pattern ngay từ đầu và áp dụng xuyên suốt.
 - **Nguyên tắc thị giác cho combat cường độ cao**: Hiệu ứng lửa/lava phải **rực, nóng, tương phản cao nhưng gọn diện tích**, không dùng khói dày hay mưa tia lửa tràn màn hình gây che khuất hướng vũ khí và vòng né đòn của người chơi.
 - **Hệ quy chiếu cân bằng (Baseline Metrics)**:
   - Máu người chơi: `1,000 HP`
@@ -183,13 +239,13 @@ PHẦN 5: THIẾT KẾ CHI TIẾT BOSS CHƯƠNG 3 — TỔNG QUẢN LÒ RÈN (EL
 ### 2.2. Tạo hình Boss (Chỉ dùng cho Màn 12 & Co-op, không mở khóa cho Player)
 
 - **Thân thể / Sphere & Giáp**: Khối giáp tinh kim dày, ghép từ các mảng thép đen có khe nứt hẹp để lộ ánh đỏ sẫm nóng chảy bên trong. Trên thân khắc chìm hoa văn cổ ngữ hình học và nửa dấu ấn nhật nguyệt khuyết.
-- **Trạng thái Phase 2 (Máu <= 50%)**: Các khe nứt giáp mở rộng nhẹ và chuyển từ đỏ sẫm sang cam rực; tốc độ phát sáng nhịp tim của lõi nhanh hơn, kèm 3–5 hạt tro tàn bay nhẹ xung quanh (giữ mật độ thấp để không rối mắt).
+- **Hiệu ứng "Lò Nung Nóng Dần" (chỉ thị giác, KHÔNG đổi chỉ số)**: Khi máu Boss xuống dưới `50%`, các khe nứt giáp mở rộng nhẹ và chuyển từ đỏ sẫm sang cam rực; nhịp phát sáng của lõi nhanh hơn, kèm 3–5 hạt tro tàn bay nhẹ xung quanh (mật độ thấp, không rối mắt). Đây thuần túy là phản hồi tiến độ trận đấu cho người chơi — mọi thông số combat giữ nguyên.
 
 ### 2.3. Quy chuẩn VFX & SFX (Gọn — Sắc — Rực Lava)
 
 - **VFX đòn thường (Hệ Lửa)**: Vệt vung búa gọn màu cam đỏ đậm, khi va chạm tóe 4–6 tia lửa sắc nét (sparks) biến mất sau `0.2s`.
 - **VFX đòn Quá Nhiệt (Hệ Lava + Ancient)**: Đầu búa lóe vòng cổ ngữ vàng cam trong `0.25s`, cú đập tạo vòng lửa nóng chảy bán kính nhỏ sát điểm chạm (`0.3s`).
-- **VFX Skill Địa Chấn Lò Nung**: Vòng telegraph mảnh viền đỏ rực hiện rõ trên nền tro bụi (`0.35s`), tiếp theo là 1 xung chấn cam rực gọn + vùng nứt dung nham sát mặt đất sôi nhẹ (`3.0s`), sau đó nguội dần thành tro đen và biến mất.
+- **VFX Skill Địa Chấn Lò Nung**: Vòng telegraph mảnh viền đỏ rực hiện rõ trên nền tro bụi (`0.38s`), tiếp theo là 1 xung chấn cam rực gọn + vùng nứt dung nham sát mặt đất sôi nhẹ (`3.0s`), sau đó nguội dần thành tro đen và biến mất.
 - **SFX**: Tiếng đập búa trầm nặng (*thud + metallic ring*), tiếng xèo dung nham khi Burn/Lava kích hoạt, và tiếng *keng* sắt nặng đặc trưng mỗi khi Giáp Tinh Kim làm lệch đòn vũ khí của người chơi.
 
 3. THÔNG SỐ TỔNG QUAN BOSS (ELITE 3 — TỔNG QUẢN LÒ RÈN)
@@ -198,10 +254,10 @@ PHẦN 5: THIẾT KẾ CHI TIẾT BOSS CHƯƠNG 3 — TỔNG QUẢN LÒ RÈN (EL
 | :--- | :--- | :--- | :--- |
 | `BossId` | `ELITE_CH3_FORGE_MASTER` | Giữ nguyên | Map: Cổ Nham Sơn Địa |
 | `MaxHP` | `12,000` | `+7,500 HP / người chơi thêm` | 2 người: 19,500; 3 người: 27,000 |
+| `PhaseCount` | `1` (không có ngưỡng chuyển Phase) | Giữ nguyên | Chỉ số cố định suốt trận |
 | `MoveSpeed` | `88%` tốc độ chuẩn Player | Giữ nguyên | Di chuyển đầm, áp sát bằng xung lực |
 | `BodyRadius / Mass` | `1.20x` chuẩn / `1.40x` khối lượng | Giữ nguyên | Chống đẩy lùi (Knockback Resist `35%`) |
 | `CritChance / CritMult` | `10%` / `1.5x` | Giữ nguyên | Hạn chế crit đột tử người chơi `1,000 HP` |
-| `Phase2Threshold` | `50% HP` (`6,000 HP`) | `50% MaxHP` | Kích hoạt trạng thái *Lò Nung Quá Tải* |
 | Phần thưởng mở khóa | Vũ khí `Cổ Chùy Dung Nham` + Skill `Địa Chấn Lò Nung` | Không áp dụng (Co-op dùng đồ mặc định) | Tuân thủ Quy tắc Trang bị |
 
 4. VŨ KHÍ RIÊNG (`WeaponDef`): CỔ CHÙY DUNG NHAM (ANCIENT MOLTEN FORGEHAMMER)
@@ -211,7 +267,7 @@ PHẦN 5: THIẾT KẾ CHI TIẾT BOSS CHƯƠNG 3 — TỔNG QUẢN LÒ RÈN (EL
 Cổ Chùy Dung Nham là một cây búa rèn chiến trọng lượng lớn tích hợp **Lõi Cổ Ngữ Tích Nhiệt (Ancient Thermal Core)**, hoạt động theo cơ chế **Nhiệt Luyện 3 Tầng (Thermal Forge Stacks)** — tạo cảm giác nặng tay, rõ nhịp và khác biệt hoàn toàn với vũ khí kiếm/đao ở Chương 1–2:
 
 1. **Hệ 1 — Hỏa Cương (Đòn thường, Tầng 0 → 2)**:
-   - Mỗi lần đầu búa đánh trúng mục tiêu (hoặc va chạm mạnh với vũ khí địch), vũ khí tích **+1 tầng Nhiệt Luyện** (tối đa `3` tầng, tự reset nếu không đánh trúng trong `4.0s`).
+   - Mỗi lần đầu búa đánh trúng mục tiêu (hoặc va chạm mạnh với vũ khí địch), vũ khí tích **+1 tầng Nhiệt Luyện** (tối đa `3` tầng, tự reset nếu không đánh trúng trong thời gian `HeatDecayDuration`).
    - Lõi búa sáng dần theo số tầng (1 tầng: đỏ tối; 2 tầng: cam sáng; 3 tầng: vàng cam rực kèm vòng cổ ngữ).
 2. **Hệ 2 — Dung Nham Cổ Đại (Đòn Quá Nhiệt khi đủ 3 tầng)**:
    - Đòn đánh trúng tiếp theo tự động tiêu hao toàn bộ `3` tầng để kích nổ **Lõi Dung Nham**:
@@ -227,7 +283,7 @@ Cổ Chùy Dung Nham là một cây búa rèn chiến trọng lượng lớn tí
 | `DisplayName` | `Cổ Chùy Dung Nham` | `Cổ Chùy Dung Nham` | Song hệ Lửa + Lava / Ancient |
 | `BaseDamage` | `92` (dao động `85 – 100`) | `95` (dao động `90 – 100`) | Khớp ngưỡng sát thương thường `80 – 100` |
 | `CritDamageMult` | `2.05x` (~`185 – 200` crit) | `1.50x` (~`142` crit) | Player giữ crit `180 – 200`; Boss không one-shot |
-| `AttackSpeed / SpinSpeed` | `0.85x` chuẩn | `0.82x` (Phase 1) / `0.92x` (Phase 2) | Chậm hơn kiếm nhưng lực nặng hơn |
+| `AttackSpeed / SpinSpeed` | `0.85x` chuẩn | `0.86x` chuẩn (cố định cả trận) | Gộp từ 0.82x/0.92x cũ → mức trung bình |
 | `WeaponReach / HitRadius` | `1.10x` tầm trung / Đầu búa lớn | `1.20x` tầm trung | Dễ va chạm vũ khí |
 | `KnockbackForce` | `1.30x` chuẩn | `1.45x` chuẩn | Tạo cảm giác búa rèn nặng |
 | `MaxHeatStacks` | `3` | `3` | Đủ 3 tầng kích hoạt hệ Lava |
@@ -242,8 +298,8 @@ Cổ Chùy Dung Nham là một cây búa rèn chiến trọng lượng lớn tí
 
 Gom toàn bộ sức mạnh địa chấn và mạch nham thạch của Chương 3 vào **1 kỹ năng chủ động duy nhất**, thiết kế gọn trong **2 nhịp liên tiếp** để phù hợp combat tốc độ cao:
 
-- **Nhịp 1 — Nện Đe Địa Chấn (`Windup 0.35s → Impact 0.10s`)**:
-  - Người dùng tích nhiệt vào búa (vòng cảnh báo màu cam rực hiện dưới chân trong `0.35s`), sau đó nện thẳng xuống đất tạo **1 vòng sóng địa chấn lửa gọn** gây sát thương Burst + đẩy lùi nhẹ kẻ địch ở cự ly gần.
+- **Nhịp 1 — Nện Đe Địa Chấn (`Windup → Impact 0.10s`)**:
+  - Người dùng tích nhiệt vào búa (vòng cảnh báo màu cam rực hiện dưới chân trong thời gian `WindupTelegraphTime`), sau đó nện thẳng xuống đất tạo **1 vòng sóng địa chấn lửa gọn** gây sát thương Burst + đẩy lùi nhẹ kẻ địch ở cự ly gần.
 - **Nhịp 2 — Vũng Nham Thạch Đóng Rắn (`Duration 3.0s`)**:
   - Ngay sau cú nện, mặt đất tại tâm chiêu nứt ra tạo **1 vùng dung nham tròn gọn** tồn tại `3.0s`.
   - Kẻ địch đứng trong vùng chịu sát thương Thiêu Đốt theo nhịp mỗi `0.5s` và bị **Làm Chậm `15%` tốc độ di chuyển** (như bước vào nham thạch đặc).
@@ -255,31 +311,31 @@ Gom toàn bộ sức mạnh địa chấn và mạch nham thạch của Chương
 | :--- | :--- | :--- | :--- |
 | `SkillId` | `SKL_CH3_FORGE_QUAKE` | `SKL_CH3_FORGE_QUAKE_BOSS` | 1 Skill duy nhất |
 | `DisplayName` | `Địa Chấn Lò Nung` | `Địa Chấn Lò Nung` | Gọn, rõ telegraph, rực lava |
-| `Cooldown` | `9.0s` | `10.0s` (Phase 1) / `7.5s` (Phase 2) | Phase 2 ép góc nhanh hơn |
-| `WindupTelegraphTime` | `0.25s` | `0.40s` (Phase 1) / `0.35s` (Phase 2) | Player cast nhanh; Boss có cửa sổ né rõ |
+| `Cooldown` | `9.0s` | `9.0s` | Gộp từ 10.0s/7.5s cũ → mức trung bình |
+| `WindupTelegraphTime` | `0.25s` | `0.38s` | Player cast nhanh; Boss có cửa sổ né rõ |
 | `ImpactRadius` | `2.6` đơn vị | `3.2` đơn vị | Gọn trong phạm vi cận-trung, không phủ kín map |
-| `ImpactDamage` | `175` (tương đương ~1 đòn crit) | `145` (Phase 1) / `165` (Phase 2) | Tránh one-shot người chơi `1,000 HP` |
+| `ImpactDamage` | `175` (tương đương ~1 đòn crit) | `155` | Gộp từ 145/165 cũ; tránh one-shot `1,000 HP` |
 | `ImpactKnockback` | `1.20x` đẩy lùi nhẹ | `1.35x` đẩy lùi | Đẩy địch ra rìa vùng dung nham |
 | `LavaZoneRadius` | `2.4` đơn vị | `2.8` đơn vị | Nhỏ hơn nhẹ so với sóng chấn động |
-| `LavaZoneDuration` | `3.0s` | `3.0s` (Phase 1) / `3.5s` (Phase 2) | Tối đa chỉ tồn tại `1` vùng cùng lúc |
+| `LavaZoneDuration` | `3.0s` | `3.0s` | Tối đa chỉ tồn tại `1` vùng cùng lúc |
 | `LavaTickInterval` | `0.5s` | `0.5s` | Đều nhịp, dễ cảm nhận |
-| `LavaTickDamage` | `25 dmg/tick` (tổng tối đa `150`) | `18 dmg/tick` (tổng tối đa `108 – 126`) | Buộc người chơi di chuyển khỏi vùng nóng |
+| `LavaTickDamage` | `25 dmg/tick` (tổng tối đa `150`) | `18 dmg/tick` (tổng tối đa `108`) | Buộc người chơi di chuyển khỏi vùng nóng |
 | `LavaSlowPercent` | `15%` | `15%` | Chỉ có tác dụng khi đang đứng trong vùng |
 | `BonusInteraction` | Tặng ngay `+1` tầng Nhiệt Luyện nếu trúng | Tặng ngay `+1` tầng Nhiệt Luyện | Tạo liên kết mượt giữa Skill và Vũ khí |
 
 6. CƠ CHẾ RIÊNG CỦA BOSS (BOSS UNIQUE PASSIVE): GIÁP TINH KIM TÔI LUYỆN
 
-Đây là cơ chế độc quyền của Elite 3 (không mở khóa cho người chơi), bám sát yêu cầu **có xác suất làm giảm sát thương từ vũ khí của người chơi**, đồng thời có quy tắc chống ức chế RNG và điểm yếu khắc chế rõ ràng:
+Đây là cơ chế độc quyền của Elite 3 (không mở khóa cho người chơi): **có xác suất làm giảm sát thương từ vũ khí của người chơi**, kèm quy tắc chống ức chế RNG và điểm yếu khắc chế rõ ràng. Toàn bộ thông số cố định suốt trận.
 
-| Thuộc tính (`BossPassive`) | Phase 1 (`100% – 51% HP`) | Phase 2 (`<= 50% HP`) | Quy tắc vận hành |
-| :--- | :--- | :--- | :--- |
-| `PassiveId` | `PASSIVE_TEMPERED_ARMOR` | `PASSIVE_TEMPERED_ARMOR` | Chỉ kích hoạt với sát thương **Vũ khí** (Weapon) |
-| `DeflectChance` (Xác suất kích hoạt) | `25%` | `35%` | Roll mỗi khi Boss nhận sát thương từ đòn vũ khí |
-| `WeaponDamageReduction` (Mức giảm ST) | `45%` (nhận `55%` ST) | `45%` (nhận `55%` ST) | VD: Đòn `90` → `50`; Crit `190` → `105` |
-| `ApplyToSkillDamage` | `false` (`0%` giảm) | `false` (`0%` giảm) | **Khắc chế 1**: Skill của Player xuyên giáp hoàn toàn |
-| `MaxConsecutiveProcs` (Chống RNG xấu) | `2` lần liên tiếp | `2` lần liên tiếp | Nếu đã nổ 2 lần liền, đòn thứ 3 bắt buộc `0%` kích hoạt |
-| `InternalCooldown` | `0.5s` | `0.4s` | Tránh spam giảm sát thương với vũ khí đánh cực nhanh |
-| `OverheatVulnWindow` (Hở nhiệt sau Skill) | `2.5s` (`DeflectChance = 0%`) | `2.0s` (`DeflectChance = 0%`) | **Khắc chế 2**: Ngay khi Boss tung xong *Địa Chấn Lò Nung*, giáp bị hở nhiệt — Player lao vào dồn combo toàn sát thương |
+| Thuộc tính (`BossPassive`) | Giá trị (cả trận) | Quy tắc vận hành |
+| :--- | :--- | :--- |
+| `PassiveId` | `PASSIVE_TEMPERED_ARMOR` | Chỉ kích hoạt với sát thương **Vũ khí** (Weapon) |
+| `DeflectChance` (Xác suất kích hoạt) | `30%` | Gộp từ 25%/35% cũ; roll mỗi khi Boss nhận sát thương vũ khí |
+| `WeaponDamageReduction` (Mức giảm ST) | `45%` (nhận `55%` ST) | VD: Đòn `90` → `50`; Crit `190` → `105` |
+| `ApplyToSkillDamage` | `false` (`0%` giảm) | **Khắc chế 1**: Skill của Player xuyên giáp hoàn toàn |
+| `MaxConsecutiveProcs` (Chống RNG xấu) | `2` lần liên tiếp | Nếu đã nổ 2 lần liền, đòn thứ 3 bắt buộc không kích hoạt |
+| `InternalCooldown` | `0.45s` | Tránh spam giảm sát thương với vũ khí đánh cực nhanh |
+| `OverheatVulnWindow` (Hở nhiệt sau Skill) | `2.5s` (`DeflectChance = 0%`) | **Khắc chế 2**: Ngay khi Boss tung xong *Địa Chấn Lò Nung*, giáp bị hở nhiệt — Player lao vào dồn combo toàn sát thương |
 
 **Phản hồi cho người chơi (Feedback)**:
 - Khi kích hoạt: Phát âm thanh *keng* kim loại nặng + tóe tia lửa xám-cam tại điểm va chạm + hiện chữ sát thương nhỏ hơn màu xám-cam kèm nhãn gọn `Lệch` (hoặc icon khiên nứt).
@@ -287,44 +343,48 @@ Gom toàn bộ sức mạnh địa chấn và mạch nham thạch của Chương
 
 7. HÀNH VI AI & KIỂM CHỨNG CÂN BẰNG (AI LOOP & BALANCE CHECK)
 
-### 7.1. Nhịp hành vi AI (Combat Pattern)
+### 7.1. Nhịp hành vi AI (Combat Pattern — 1 Phase, `12,000 → 0 HP`)
 
-- **Phase 1 (`12,000 → 6,001 HP`)**:
-  - Boss áp sát đều, ưu tiên va chạm vũ khí để tích đủ `3` tầng Nhiệt Luyện rồi tung đòn Quá Nhiệt.
-  - Khi hồi chiêu Skill (`10s`) và người chơi ở tầm cận-trung, Boss kích hoạt *Địa Chấn Lò Nung* để ép người chơi lùi lại.
-- **Phase 2 (`6,000 → 0 HP` — "Lò Nung Quá Tải")**:
-  - Kích hoạt hiệu ứng gầm/tỏa sóng nhiệt nhẹ (không gây sát thương, chỉ đẩy nhẹ để báo chuyển Phase).
-  - Tốc độ đánh tăng từ `0.82x → 0.92x`, hồi chiêu Skill giảm còn `7.5s`, xác suất Giáp Tinh Kim tăng lên `35%`.
-  - AI chủ động dồn người chơi về phía vùng dung nham vừa tạo ra.
+Vòng lặp cố định (~`9s`/chu kỳ, khớp cooldown Skill):
+1. **Áp sát & Tích nhiệt (`~0 – 6s`)**: Boss tiến đều, ưu tiên va chạm vũ khí để tích đủ `3` tầng Nhiệt Luyện rồi tung đòn Quá Nhiệt.
+2. **Ép góc bằng Skill (`~6 – 9s`)**: Khi Skill hồi xong và người chơi ở tầm cận-trung (`<= 3.2` đơn vị), Boss kích hoạt *Địa Chấn Lò Nung* (telegraph `0.38s`), sau đó chủ động dồn người chơi về phía vùng dung nham vừa tạo.
+3. **Hở nhiệt (`2.5s` ngay sau Skill)**: Boss vẫn tấn công bình thường nhưng giáp không làm lệch đòn — cửa sổ phản công chính của người chơi.
+4. Lặp lại từ bước 1. Không có chuyển Phase, không có đòn gầm/đẩy báo Phase; chỉ có hiệu ứng thị giác "Lò Nung Nóng Dần" dưới `50%` máu (mục 2.2).
 
 ### 7.2. Kiểm chứng toán học cân bằng (Balance Verification)
 
 - **Hệ quy chiếu Player**: `1,000 HP`, đòn thường `80 – 100` (TB `90`), Crit `180 – 200` (TB `190`). Giả sử tỉ lệ Crit cơ bản `15%` → sát thương vũ khí thô trung bình `~105 dmg/hit`.
+- **Hệ số sát thương vũ khí thực tế lên Boss**:
+  - Ngoài cửa sổ hở nhiệt: `1 - (0.30 × 0.45) = 0.865`.
+  - Cửa sổ hở nhiệt `2.5s` mỗi chu kỳ `~9s` (≈ `28%` thời gian, hệ số `1.0`) → hệ số trung bình `≈ 0.72 × 0.865 + 0.28 × 1.0 ≈ 0.90`.
+  - → trung bình `~95 dmg/hit` vũ khí.
 - **Thời gian hạ Boss (TTK) ước tính**:
-  - **Phase 1 (`6,000 HP`)**: Với `25%` xác suất giảm `45%` ST vũ khí → hệ số sát thương trung bình `= 1 - (0.25 × 0.45) = 0.8875` → trung bình `~93 dmg/hit` (~`64` đòn vũ khí, giảm còn ~`50 – 55` đòn khi kết hợp Skill xuyên giáp).
-  - **Phase 2 (`6,000 HP`)**: Với `35%` xác suất giảm `45%` ST vũ khí (nhưng có cửa sổ `2.0s` hở nhiệt `0%` sau mỗi lần Boss dùng Skill) → hệ số thực tế `~0.86 – 0.88` → trung bình `~91 dmg/hit` (~`60 – 65` đòn kết hợp Skill).
-  - **Tổng cộng**: Khoảng `110 – 120` đòn đánh + Skill, tương ứng **65 – 95 giây** giao chiến căng thẳng — đạt chuẩn nhịp độ Boss Elite Chương 3.
+  - Skill Player (`175` xuyên giáp, cooldown `9s`) dùng ~`8 – 10` lần → `~1,400 – 1,750` sát thương.
+  - Phần còn lại `~10,250 – 10,600 HP` ÷ `95` ≈ **`108 – 112` đòn vũ khí**.
+  - Tương ứng **70 – 95 giây** giao chiến — giữ nguyên nhịp độ Boss Elite Chương 3 như bản 2 Phase trước đó, nhưng độ khó trải đều thay vì dồn về nửa sau.
 - **Khả năng sống sót của Player (`1,000 HP`)**:
   - Dính đòn thường của Boss (`95 dmg`): chịu được ~`10` đòn.
   - Dính trọn combo Quá Nhiệt (`135 + 45 Burn = 180 dmg`): mất `18% HP`.
-  - Dính trọn cú nện Skill (`145 – 165 dmg`) + 2 tick dung nham nếu phản xạ chậm (`36 dmg`): mất ~`18% – 20% HP`.
-  - Không có đòn nào gây one-shot, buộc người chơi phải đọc vòng telegraph `0.35s – 0.40s` và tận dụng cửa sổ hở nhiệt `2.0s – 2.5s` để chiến thắng.
+  - Dính trọn cú nện Skill (`155 dmg`) + 2 tick dung nham nếu phản xạ chậm (`36 dmg`): mất ~`19% HP`.
+  - Không có đòn nào gây one-shot; người chơi cần đọc telegraph `0.38s` và tận dụng cửa sổ hở nhiệt `2.5s` lặp lại đều đặn mỗi chu kỳ.
 
 8. CHECKLIST BÀN GIAO CHO ĐỘI DEV (IMPLEMENTATION NOTES)
 
 - **`Assets/Scripts/Weapons/WeaponDef.cs`**:
   - Thêm định nghĩa `WPN_CH3_FORGE_HAMMER` (và bản scale Boss hoặc `BossDamageMultiplier`).
-  - Bổ sung 4 trường tùy chọn cho cơ chế tích nhiệt (mặc định `0` với vũ khí cũ): `maxHeatStacks`, `heatDecayDuration`, `overdriveBonusDamage`, `burnDps` / `burnDuration`.
+  - Bổ sung các trường tùy chọn cho cơ chế tích nhiệt (mặc định `0` với vũ khí cũ): `maxHeatStacks`, `heatDecayDuration`, `overdriveBonusDamage`, `burnDps` / `burnDuration`.
 - **`Assets/Scripts/Skills/SkillDef.cs`**:
   - Thêm định nghĩa `SKL_CH3_FORGE_QUAKE` (1 skill duy nhất gồm `windupTime`, `impactRadius`, `impactDamage`, `zoneRadius`, `zoneDuration`, `zoneTickInterval`, `zoneTickDamage`, `zoneSlowPercent`).
   - Đảm bảo giới hạn tối đa `1` vùng dung nham hoạt động cùng lúc cho mỗi chủ thể (cast mới sẽ hủy vùng cũ) để giữ hiệu năng và độ gọn màn hình.
 - **`BossController / DamagePipeline`**:
+  - Boss chỉ có **1 Phase**: không cần state machine chuyển Phase hay bảng chỉ số theo Phase; dùng 1 bộ config cố định.
   - Gắn `PASSIVE_TEMPERED_ARMOR` cho `ELITE_CH3_FORGE_MASTER` tại hook `OnBeforeTakeDamage(DamageInfo info)`.
   - Kiểm tra `info.SourceType == DamageSource.Weapon` và `!isOverheatVulnerable` trước khi roll `DeflectChance`; áp dụng bộ đếm `consecutiveProcs < 2` và `internalCooldown` để tránh RNG xấu.
+  - Hiệu ứng "Lò Nung Nóng Dần" dưới `50%` máu chỉ là trigger VFX/material, không chạm vào bất kỳ chỉ số combat nào.
 
 
 ================================================================================
-PHẦN 6: THIẾT KẾ CHI TIẾT BOSS ELITE CHƯƠNG 4 (DEV SPEC)
+PHẦN 7: THIẾT KẾ CHI TIẾT BOSS ELITE CHƯƠNG 4 (DEV SPEC)
 ================================================================================
 
 Boss: Thống Lĩnh Cận Vệ Cyber — Màn 16: Đô Thị Công Nghệ (`ArenaType.CyberCity`)
