@@ -154,3 +154,21 @@ Khi cần build nhanh bản demo chạy trực tiếp trên Windows (không cầ
 > **Prompt mẫu cho thành viên nhóm khi nhờ AI build lại:**  
 > *"Dựa vào cách cài đặt trong README, hãy build game thành 1 file `.exe` (chung thư mục cha với README). Các file dùng để build game thì đặt vào 1 folder `Build` (chung thư mục cha với README). Nhớ đảm bảo folder `Build` đã có trong `.gitignore`."*
 
+---
+
+## 🤖 Hướng dẫn Prompt thiết kế Boss Elite (Story Mode) cho Cộng tác viên
+
+Khi cần dùng AI để thiết kế bộ khung **Boss chính (Elite)** cho các chương tiếp theo trong `COT_TRUYEN_STORY_MODE.md`, cộng tác viên cần đảm bảo các nguyên tắc sau:
+1. **Khác hoàn toàn** 4 vũ khí mặc định (`WeaponDef.cs`) và 6 skill mặc định (`SkillDef.cs`).
+2. **Chỉ thiết kế 1 Skill duy nhất** cho mỗi Boss/bộ trang bị mở khóa (khớp với cơ chế 1 nút skill `SkillData` của game lõi; nếu là combo nhiều nhịp thì gom vào 1 skill tự động nối chuỗi).
+3. **Đầy đủ thông số Dev**: Trả về đủ các trường của `WeaponData` (`attackRange`, `attackSpeed`, `comboHits`, `comboDamage[]`, `heavyDamage`, `heavyCooldown`, `manaGainOnHit`, `normalStaminaCost`, `heavyStaminaCost`), `SkillData` (`manaCost`, `cooldown`, `damage`, `castTime`), và thông số cơ chế riêng (thời gian duy trì, cooldown, dấu hiệu báo trước, điểm yếu khắc chế).
+
+> **Prompt mẫu cho cộng tác viên (copy & điền vào chỗ `[...]`):**  
+> *"Trong file `COT_TRUYEN_STORY_MODE.md` có cốt truyện của game, hãy suy nghĩ và thiết kế bộ khung (khác hoàn toàn các skill và weapon đã làm trong `Assets/Scripts/Weapons/WeaponDef.cs` và `Assets/Scripts/Skills/SkillDef.cs`) cho Chương `[Số Chương]` Boss chính (Elite) gồm:*
+> *- Đồ họa: `[ví dụ: tông đỏ sẫm ma mị / kim loại neon lạnh lẽo / ...]`*
+> *- Skill đặc biệt (gom thành 1 skill duy nhất theo cơ chế game lõi): `[ví dụ: lấy ý tưởng từ ..., biến tấu lại cho hợp lý với core gameplay]`*
+> *- Vũ khí riêng: `[Tên vũ khí & hệ nguyên tố/công nghệ]`*
+> *- Cơ chế riêng của Boss: `[ví dụ: tạo kết giới rút máu / triệu hồi tháp pháo / phân thân / ..., kèm cooldown hợp lý]`*
+> *Ghi các suy nghĩ và trả về đầy đủ thông số cần thiết (`WeaponData`, `SkillData`, thông số AI/Physics) để đội dev có thể dev dễ dàng và chính xác vào cuối file `COT_TRUYEN_STORY_MODE.md`."*
+
+
