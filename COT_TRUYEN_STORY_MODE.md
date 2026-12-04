@@ -382,7 +382,6 @@ Vòng lặp cố định (~`9s`/chu kỳ, khớp cooldown Skill):
   - Kiểm tra `info.SourceType == DamageSource.Weapon` và `!isOverheatVulnerable` trước khi roll `DeflectChance`; áp dụng bộ đếm `consecutiveProcs < 2` và `internalCooldown` để tránh RNG xấu.
   - Hiệu ứng "Lò Nung Nóng Dần" dưới `50%` máu chỉ là trigger VFX/material, không chạm vào bất kỳ chỉ số combat nào.
 
-
 ================================================================================
 PHẦN 7: THIẾT KẾ CHI TIẾT BOSS ELITE CHƯƠNG 4 (DEV SPEC)
 ================================================================================
@@ -507,3 +506,240 @@ Boss sở hữu bộ cơ chế kép kết nối trực tiếp với cốt truy�
       1. Nếu vừa Copy được `ShadowCounter` và người chơi đang vung đòn -> ưu tiên kích hoạt `ShadowCounter` (`0.55f` tỷ lệ).
       2. Nếu người chơi đang hồi chiêu Dash hoặc đứng ở khu vực giữa sân -> ưu tiên tung `CyberVanguard` (Skill riêng) để khóa gọng kìm, sau đó dùng Skill đã Copy để nối combo.
       3. Khi đang ở trạng thái **Quá Nhiệt (Armor Break)** -> AI tự động chuyển sang phòng thủ/Dash lùi về rìa sân chờ hồi lại `morphCooldown`.
+
+================================================================================
+     PHẦN 8: THIẾT KẾ CHI TIẾT BOSS ELITE CHƯƠNG 2 (DEV SPEC)
+================================================================================
+
+Boss: Thủ Lĩnh Huyết Nguyệt — Màn 8: Cổ Đền Huyết Nguyệt
+Mục tiêu thiết kế: Tạo một trận đấu mang không khí u tối, ma mị, áp lực tâm lý nặng nề với kết giới hút sinh khí và trận pháp kiếm bay truy đuổi — khác biệt hoàn toàn với 4 vũ khí mặc định (`WeaponDef.cs`) và 6 skill bóng tối mặc định (`SkillDef.cs`).
+
+1. TƯ DUY THIẾT KẾ & ĐỊNH VỊ (DESIGN INTENT)
+- **Vai trò cốt truyện**: Thủ Lĩnh Huyết Nguyệt là kẻ trực tiếp ra tay ở Cổ Đền Huyết Nguyệt để che giấu âm mưu của triều đình. Khác với sự thanh khiết của Đại Sư Huynh (Chương 1) hay sự nặng nề của Tổng Quản Lò Rèn (Chương 3), Boss Chương 2 đại diện cho **tà thuật huyết khí & kiếm trận tốc độ cao**.
+- **Nhịp trận đấu 2 Giai Đoạn (Phase 1 -> Phase 2 <= 50% HP)**:
+  + **Phase 1 (> 50% HP)**: Đấu kiếm cận chiến chuẩn mực với Katana + 4 thanh kiếm lơ lửng làm công cụ áp lực tầm trung qua kỹ năng **Vạn Kiếm Quy Tông**.
+  + **Phase 2 (<= 50% HP)**: Chuyển cảnh bằng đoạn dừng thời gian & thoại kịch tính, kích hoạt **Huyết Nguyệt Thực Mệnh** vĩnh viễn toàn bản đồ — ép người chơi phải **đánh áp sát liên tục** để tận dụng cơ chế hồi `4%` máu mỗi đòn trúng và khống chế Boss `0.3s`, thay vì chạy trốn tầm xa (vốn bị trừng phạt bởi rút `10%` máu mỗi `10s` và kỹ năng dịch chuyển áp sát).
+
+2. ĐỒ HỌA, VFX & SFX (VISUAL STYLE)
+- **Bảng màu chủ đạo**:
+  + Màu huyết chủ đạo: **Đỏ máu `#8A0303`** (vầng hào quang, sương mù kết giới, vệt chém, 4 thanh kiếm lơ lửng).
+  + Nền u tối ma mị: Đen thẫm `#0D0406` & Đỏ sẫm `#3B0000`.
+  + Họa tiết thân & áo choàng: **Smoky Swirl** (vân khói xoáy cuộn màu `#8A0303` hòa lẫn đen khói chuyển động chậm trên bề mặt khối cầu/giáp và tà áo choàng).
+- **Tạo hình Boss (Chỉ dùng cho Màn 8 & Co-op, không mở khóa cho Player)**:
+  + Khối cầu mang mặt nạ quỷ Huyết Nguyệt, họa tiết `smoky swirl` đỏ máu `#8A0303` cuộn quanh thân, phía sau lưng có **4 thanh huyết kiếm bay lơ lửng** (bobbing sin-wave nhẹ và bám theo vị trí Boss khi di chuyển/nhảy/dash), tay cầm 1 thanh Katana huyết khí.
+- **VFX Kết Giới & Sợ Hãi**:
+  + Khi mở kết giới: Toàn màn hình người chơi phủ lớp tint đỏ tối nhẹ (`Color(0.54f, 0.01f, 0.01f, 0.18f)`), **4 góc màn hình có lớp sương đỏ (`vignette/corner fog` màu `#8A0303`)** làm hẹp tầm nhìn ngoại vi.
+  + Khi người chơi đánh hụt do hiệu ứng **Sợ Hãi (30%)**: Hiện text popup `"SỢ HÃI - HỤT!"` màu đỏ thẫm kèm hiệu ứng khói tan tại điểm chạm.
+
+3. VŨ KHÍ RIÊNG: HUYẾT KIẾM KATANA & TỨ KIẾM HUYỀN LƠ (Mở khóa khi thắng Màn 8)
+- **Cơ chế hiển thị**:
+  + Nhân vật cầm **1 thanh Katana huyết khí** ở tay để thực hiện các đòn chém thường & đòn nặng.
+  + Phía sau lưng luôn có **4 thanh kiếm bay lơ lửng** theo đội hình hình quạt/bán nguyệt, có hiệu ứng dao động sin-wave (`hoverAmplitude = 0.18f`, `hoverSpeed = 2.6f`) và di chuyển mượt theo nhân vật (`followLerp = 12f`). Khi thi triển Skill **Vạn Kiếm Quy Tông**, chính 4 thanh kiếm này sẽ tách khỏi lưng lao đi truy đuổi mục tiêu rồi bay về vị trí cũ.
+- **Thông số chuẩn `WeaponData` cho Dev (`Assets/Scripts/Weapons/WeaponDef.cs`)**:
+  *(Thông số chiến đấu đồng bộ chuẩn với vũ khí `Katana` mặc định, nhưng là `WeaponType` & bộ hình ảnh/VFX riêng biệt của Huyết Nguyệt)*
+  + `type`: `WeaponType.BloodmoonKatana` *(thêm enum mới vào `CombatEnums.cs`)*
+  + `weaponName`: `"Bloodmoon Katana & Floating Blades"`
+  + `vietnameseTitle`: `"Huyết Nguyệt: Tứ Kiếm & Huyết Katana"`
+  + `description`: `"Bốn thanh huyết kiếm lơ lửng sau lưng trợ chiến kỹ năng; tay cầm Huyết Katana cân bằng công thủ với tốc độ và tầm chém chuẩn mực."`
+  + `attackRange`: `3.2f`
+  + `attackSpeed`: `0.22f`
+  + `comboHits`: `3`
+  + `comboDamage`: `new int[] { 32, 42, 66 }` *(Tổng 3 nhịp = 140 dmg)*
+  + `heavyDamage`: `95`
+  + `heavyCooldown`: `0.3f`
+  + `manaGainOnHit`: `14`
+  + `normalStaminaCost`: `13f`
+  + `heavyStaminaCost`: `26f`
+
+4. SKILL ĐẶC BIỆT (1 SKILL DUY NHẤT): VẠN KIẾM QUY TÔNG (`Myriad Swords Return`) — Mở khóa khi thắng Màn 8
+Toàn bộ sức mạnh của 4 thanh kiếm lơ lửng sau lưng được gom thành **1 kỹ năng chủ động duy nhất (`SkillData`)**:
+- **Cơ chế vận hành**:
+  + Khi kích hoạt, **4 thanh kiếm bay lơ lửng phía sau lưng** tách khỏi đội hình và đồng loạt lao về phía người chơi/đối thủ.
+  + Các thanh kiếm sẽ **truy đuổi (homing) người chơi tối đa `3` lần liên tiếp** (`maxChasePasses = 3`). Sau mỗi lần lướt qua/đâm tới vị trí mục tiêu (một nhịp truy đuổi), kiếm đổi hướng uốn lượn để tiếp tục truy đuổi lần kế tiếp.
+  + Sau khi hoàn thành **3 lần truy đuổi**, cả 4 thanh kiếm tự động thu hồi và bay quay trở lại vị trí lơ lửng sau lưng Boss/người thi triển.
+- **Thông số chuẩn `SkillData` cho Dev (`Assets/Scripts/Skills/SkillDef.cs`)**:
+  + `id`: `SkillId.VanKiemQuyTong` *(thêm enum mới vào `CombatEnums.cs`)*
+  + `skillName`: `"Myriad Swords Return"`
+  + `vietnameseTitle`: `"Vạn Kiếm Quy Tông"`
+  + `description`: `"Phóng 4 thanh huyết kiếm sau lưng lao tới truy đuổi mục tiêu qua 3 nhịp liên tiếp trước khi thu hồi về lưng."`
+  + `manaCost`: `45`
+  + `cooldown`: `15.0f` *(Hồi chiêu chuẩn 15 giây)*
+  + `damage`: `160` *(40 sát thương mỗi thanh kiếm / tối đa 4 thanh hoặc chia đều theo nhịp chạm: `40` dmg/lần trúng, có `hitInvulnPerPass = 0.25f` để tránh 1 lần lướt gây sát thương 4 lần liên tiếp quá gắt)*
+  + `castTime`: `0.30f` *(Thời gian Boss/nhân vật phát lệnh tách 4 thanh kiếm trước khi tự do di chuyển)*
+- **Thông số phụ trợ kỹ thuật & Khắc chế**:
+  + `swordCount`: `4`
+  + `maxChasePasses`: `3` *(Sau 3 lần truy đuổi sẽ chuyển sang trạng thái `ReturningToOwner`)*
+  + `swordSpeed`: `14.5f` | `turnRateDegPerSec`: `240f` | `passDuration`: `0.75s` mỗi nhịp truy đuổi | `returnSpeed`: `20.0f`
+  + **Dấu hiệu báo trước (Telegraph)**: Trong `0.30s` `castTime`, 4 thanh kiếm sau lưng rung mạnh, xoay mũi về phía mục tiêu và lóe sáng đỏ `#8A0303` kèm tiếng rít kiếm kim loại.
+  + **Điểm yếu & Khắc chế**: Người chơi có thể dùng **Dash** cắt ngang hướng lao ngay khi kiếm chuẩn bị đổi hướng giữa các nhịp truy đuổi (giữa nhịp 1-2 và 2-3), hoặc dùng **Parry** đúng thời điểm kiếm lao vào để chặn sát thương; trong lúc kiếm đang đi vắng, đòn đánh thường của Boss vẫn chỉ có 1 Katana tầm `3.2f`.
+
+5. CƠ CHẾ RIÊNG CỦA BOSS ELITE 2 (PHASE 2 & ÁP SÁT)
+
+- **Cơ chế A — Kích Hoạt Kết Giới Huyết Nguyệt (`Bloodmoon Domain`, khi HP Boss < 50%)**:
+  + **Ngưỡng kích hoạt**: `hpRatio < 0.50f` (chỉ kích hoạt 1 lần duy nhất trong trận).
+  + **Tạm dừng & Hội thoại (Cutscene Pause)**:
+    - Toàn bộ trận đấu tạm thời dừng lại (`Time.timeScale = 0f`, khóa input di chuyển/tấn công).
+    - Boss lần lượt hiển thị 4 câu thoại theo đúng thứ tự:
+      1. `"..... "`
+      2. `"Thân là thủ lĩnh Huyết Nguyệt...."`
+      3. `"Ta không thể để mọi thứ kết thúc dễ dàng như này...."`
+      4. `"TUYỆT ĐỐI KHÔNG THỂ"`
+    - Kết thúc câu thoại thứ 4, game trở lại bình thường (`Time.timeScale = 1f`) và kết giới tự động mở bao phủ toàn bộ bản đồ.
+  + **Tính chất vĩnh viễn**: Một khi `isDomainActive == true`, kết giới **không bao giờ tắt** cho tới hết trận, kể cả khi Boss hút máu hồi lên trên `50%` HP.
+  + **Thông số hiệu ứng Kết Giới**:
+    - `domainVisualTint`: Lớp phủ đỏ tối nhẹ toàn màn hình + **sương đỏ (`#8A0303`) dày ở 4 góc màn hình** làm giảm tầm nhìn ở 4 góc.
+    - `playerMaxHpCapRatio`: **`0.80f`** (Giới hạn máu tối đa của người chơi xuống còn `80%` `maxHealth`; nếu máu hiện tại của người chơi đang `> 80%`, ép giảm xuống bằng `80% maxHealth`).
+    - `drainInterval`: **`10.0f`** giây — mỗi `10s`, người chơi mất **`10%` lượng máu hiện tại** (`drainAmount = player.currentHealth * 0.10f`).
+    - `bossHealFromDrainRatio`: **`0.50f`** — Boss hồi lượng máu bằng **`50%` lượng máu vừa rút** (`bossHeal = drainAmount * 0.50f`).
+    - **Hiệu ứng "Sợ Hãi" (`Fear`)**: Khi kết giới đang mở, người chơi có xác suất **`30%` đánh hụt Boss** (`playerMissChance = 0.30f`) áp dụng cho **cả đòn đánh thường (`Normal`/`Heavy`) và kỹ năng (`Skill`)** của người chơi.
+    - **Cơ chế thưởng phản công khi đánh trúng Boss**: Mỗi khi người chơi đánh trúng Boss (đòn không bị hụt bởi Sợ Hãi):
+      * Người chơi được hồi **`4%` máu** mỗi hit trúng (`healAmount = player.maxHealth * 0.04f`, **không vượt quá ngưỡng `80%` máu tối đa hiện tại**).
+      * Khiến Boss bị **bất động (Root/Stun) trong `0.3s`** (`bossStunOnHitDuration = 0.30f`, **không cộng dồn**).
+      * Sau khi Boss bị bất động, kích hoạt **miễn nhiễm bất động trong `5.0s`** (`bossStunImmunityDuration = 5.0f`) — trong 5 giây này, đánh trúng Boss vẫn hồi `4%` máu nhưng không làm Boss bất động nữa.
+
+- **Cơ chế B — Dịch Chuyển Áp Sát Mục Tiêu Xa (`Bloodmoon Step`)**:
+  + **Chu kỳ hồi chiêu**: `teleportCooldown = 20.0f` giây.
+  + **Điều kiện kích hoạt**: Chỉ kích hoạt khi khoảng cách tới người chơi đủ xa:
+    - `minTriggerDistance = bossAttackRange * 3.0f` (`3.2f * 3.0f = 9.6f`). Nếu `distance < 9.6f` thì **không kích hoạt**.
+  + **Cơ chế khóa vị trí & quãng đường**:
+    - Ngay thời điểm kích hoạt, Boss **lưu cố định tọa độ ban đầu của người chơi** (`lockedTargetPos = player.transform.position`) và tính `initialDistance = Vector2.Distance(bossPos, lockedTargetPos)`. Boss **không cập nhật lại vị trí mới** của người chơi trong lúc đang dịch chuyển.
+    - Boss dịch chuyển hướng về `lockedTargetPos` trong **`teleportDuration = 0.20f` giây** với quãng đường đúng bằng **`initialDistance / 4.0f`**.
+  + **Va chạm khi đang dịch chuyển**:
+    - Nếu trong `0.20s` dịch chuyển mà collider của Boss chạm phải người chơi:
+      * Người chơi bị **bất động (Stun) trong `0.50s`** (`collisionStunPlayerDuration = 0.50f`).
+      * Boss **dừng ngay lập tức việc dịch chuyển** (`StopTeleport()`).
+  + **Dấu hiệu báo trước & Khắc chế**:
+    - *Telegraph*: Trước khi lao đi `0.25s`, Boss chìm vào vòng xoáy `smoky swirl` đỏ `#8A0303` và để lại tàn ảnh tại chỗ đứng.
+    - *Khắc chế*: Vì Boss chỉ khóa vị trí cũ lúc bắt đầu chiêu và chỉ đi `1/4` khoảng cách, người chơi chỉ cần **nhảy hoặc Dash ngang** để tránh chạm vào đường lướt của Boss (tránh bị choáng `0.5s`).
+
+6. THÔNG SỐ AI & PHYSICS TỔNG HỢP CỦA BOSS ELITE 2 (`FighterController` + `FighterAI`)
+- **Chỉ số cơ bản (`FighterController` Override cho Màn 8)**:
+  + `maxHealth`: `1650` *(Story Solo; Co-op scale `1650 + 600 * (playerCount - 1)`)*
+  + `moveSpeed`: `9.0f` | `jumpForce`: `15.5f` | `gravityScale`: `3.5f`
+  + `maxMana`: `120f` | `manaRegenRate`: `5.0f`
+  + `maxStamina`: `120f` | `staminaRegenRate`: `25f`
+  + `dashSpeed`: `24.0f` | `dashDuration`: `0.20f` | `dashCooldown`: `1.20f`
+- **Thông số Hành vi AI (`FighterAI` Profile: `Elite2_BloodmoonLeader`)**:
+  + `decisionInterval`: `0.09f`
+  + `preferredRange`: `3.0f` *(tối ưu cho tầm Katana `3.2f`)*
+  + `normalHeavyRatio`: `0.25f` (Phase 1) -> `0.38f` (Phase 2 khi kết giới đã mở)
+  + `parryChance`: `0.45f` | `dashEvadeChance`: `0.65f`
+  + **Logic ra chiêu ưu tiên của AI**:
+    1. Khi `hpRatio < 0.50f` và chưa mở kết giới -> ưu tiên tuyệt đối chạy cutscene hội thoại và mở **Kết Giới Huyết Nguyệt**.
+    2. Nếu `distance >= 9.6f` (`attackRange * 3`) và `teleportCooldown <= 0` -> kích hoạt **Dịch Chuyển Áp Sát** (`1/4` khoảng cách).
+    3. Khi **Vạn Kiếm Quy Tông** sẵn sàng (`cooldown = 15s`) và đủ mana -> tung chiêu để ép góc và truy đuổi 3 nhịp, sau đó áp sát chém Katana trong lúc người chơi né kiếm.
+
+
+================================================================================
+     PHẦN 9: THIẾT KẾ CHI TIẾT BOSS ELITE CHƯƠNG 5 (DEV SPEC)
+================================================================================
+
+Boss: Hộ Vệ Tinh Tú — Màn 20: Vũ Trụ Vô Tận
+Mục tiêu thiết kế: Tạo một trận đấu đỉnh cao mang cảm giác vũ trụ sâu thẳm, lạnh lẽo và vô định — kết hợp dịch chuyển không gian qua Lỗ Sâu, thao túng trọng lực, phân tách song thể và màn chạy đua phá 4 cột đá cổ trước khi không gian vỡ nát. Bộ trang bị và kỹ năng khác biệt hoàn toàn với 4 vũ khí mặc định (`WeaponDef.cs`) và 6 skill mặc định (`SkillDef.cs`).
+
+1. ĐỒ HỌA, VFX & SFX (VISUAL STYLE)
+- **Bảng màu chủ đạo**:
+  + Nền vũ trụ vô định: Đen sâu thẳm `#04050B` & Xanh đêm lạnh `#0A0E1A`.
+  + Họa tiết ngôi sao: Trắng tinh tú `#DCEEFF`, Xanh băng `#9AD8FF` và Vàng nhạt `#FFF3B0` với các đốm sao lớn/nhỏ tỏa sáng lấp lánh bên trong thân thể khối cầu như bầu trời sao vô tận.
+  + Chân trời sự kiện & Cổ ngữ Thiên Luân: Vàng kim hố đen `#F5B841` & Trắng sáng `#FFFFFF`.
+- **Tạo hình Boss (Chỉ dùng cho Màn 20 & Co-op, không mở khóa cho Player)**:
+  + Khối cầu đen tuyền lạnh lẽo chứa hàng loạt ngôi sao lớn nhỏ chuyển động trôi chậm và tỏa sáng bên trong; xung quanh là vòng **Thiên Luân** đa lớp đồng tâm xoay ngược chiều nhau, các ký tự cổ trên viền vòng phát sáng rực mỗi khi Boss tung kỹ năng trọng lực, lỗ sâu hoặc chân trời sự kiện.
+- **VFX & SFX**:
+  + Lỗ sâu: Hai cổng không gian hình xoáy đen viền sao trắng-lam lơ lửng tại điểm đi và điểm đến trong `5.0s`.
+  + Trọng lực: Vùng không trọng lực dùng sóng nâng màu lam nhạt + hạt sao trôi ngược lên; vùng siêu trọng lực dùng vòng nén tím-đen ép sát mặt đất.
+  + Vết nứt kết liễu: Hiệu ứng kính vỡ không gian xuất phát từ tâm bản đồ, nứt dần theo từng nhịp `2.0s` kèm âm thanh kính rạn trầm vang.
+
+2. VŨ KHÍ RIÊNG: THIÊN LUÂN (ASTRAL CELESTIAL RING) — Mở khóa khi thắng Màn 20
+- **Cơ chế hiển thị**:
+  + Một vòng tròn lớn cấu thành từ nhiều lớp đồng tâm xoay theo các hướng ngược nhau (lớp ngoài xoay thuận, lớp giữa xoay nghịch, lõi trong dao động nhịp), viền vòng khắc cổ ngữ phát sáng mạnh khi dùng chiêu hoặc đòn nặng.
+  + Đòn thường vung/đẩy các vòng năng lượng đồng tâm cắt ngang tầm trung; đòn nặng phóng Thiên Luân xoay tít lao thẳng tầm trung-xa rồi thu hồi về.
+- **Thông số chuẩn `WeaponData` cho Dev (`Assets/Scripts/Weapons/WeaponDef.cs`)**:
+  + `type`: `WeaponType.CelestialRing` *(thêm enum mới vào `CombatEnums.cs`)*
+  + `weaponName`: `"Astral Celestial Ring"`
+  + `vietnameseTitle`: `"Tinh Tú: Thiên Luân"`
+  + `description`: `"Vòng tròn đa lớp đồng tâm xoay ngược chiều mang cổ ngữ phát sáng; tấn công tầm trung bằng sóng xoay và phóng vòng cắt không gian."`
+  + `attackRange`: `4.2f` *(tầm trung-xa, dài hơn Katana `3.2f`, ngắn hơn Spear `4.8f`)*
+  + `attackSpeed`: `0.24f`
+  + `comboHits`: `3`
+  + `comboDamage`: `new int[] { 34, 44, 64 }` *(Tổng 3 nhịp = 142 dmg)*
+  + `heavyDamage`: `105` *(Phóng Thiên Luân xoay xuyên mục tiêu và giật nhẹ về tâm)*
+  + `heavyCooldown`: `0.38f`
+  + `manaGainOnHit`: `15`
+  + `normalStaminaCost`: `14f`
+  + `heavyStaminaCost`: `28f`
+
+3. SKILL ĐẶC BIỆT (1 SKILL DUY NHẤT): LỖ SÂU KHÔNG GIAN (`Wormhole Shift`) — Mở khóa khi thắng Màn 20
+Gom toàn bộ khả năng bẻ cong không gian thành **1 kỹ năng chủ động duy nhất (`SkillData`)**:
+- **Cơ chế vận hành**:
+  + Khi kích hoạt, Boss (hoặc người chơi khi mở khóa) mở **1 cặp Lỗ Sâu** (Cổng A tại vị trí hiện tại, Cổng B tại vị trí bên cạnh đối thủ `targetPos + sideOffset`) và **dịch chuyển tức thì** sang bên cạnh đối thủ.
+  + Cặp Lỗ Sâu **không biến mất ngay** mà **tồn tại trên bản đồ trong `5.0f` giây** (`wormholeDuration = 5.0f`).
+  + Trong suốt `5.0f` giây tồn tại, **cả Boss lẫn người chơi đều có thể đi vào một lỗ sâu để dịch chuyển tức thì qua lỗ còn lại** (có `portalTransitCooldown = 0.80f` mỗi thực thể để tránh bị kẹt dịch chuyển qua lại liên tục).
+  + **Hồi chiêu**: Mặc định **`7.0f` giây** (`cooldown = 7.0f`). Khi Boss ở Phase 3 (**<= 30% máu**), thời gian hồi chiêu giảm xuống còn **`4.0f` giây**.
+- **Thông số chuẩn `SkillData` cho Dev (`Assets/Scripts/Skills/SkillDef.cs`)**:
+  + `id`: `SkillId.WormholeShift` *(thêm enum mới vào `CombatEnums.cs`)*
+  + `skillName`: `"Wormhole Shift"`
+  + `vietnameseTitle`: `"Lỗ Sâu Không Gian"`
+  + `description`: `"Mở cặp lỗ sâu tồn tại 5 giây và dịch chuyển tức thì ra bên cạnh mục tiêu; cả hai phe đều có thể đi xuyên qua lỗ sâu còn lại."`
+  + `manaCost`: `35`
+  + `cooldown`: `7.0f` *(Boss Story Mode giảm còn `4.0f` khi HP <= 30%)*
+  + `damage`: `110` *(Sát thương xung chấn không gian tại điểm xuất hiện bên cạnh mục tiêu)*
+  + `castTime`: `0.25f`
+- **Dấu hiệu báo trước & Khắc chế**:
+  + *Telegraph*: Trong `0.25s` `castTime`, vòng xoáy đen viền sao mở ra trước ở cả điểm đi và điểm đến bên cạnh người chơi.
+  + *Khắc chế*: Người chơi có thể chủ động bước vào lỗ sâu vừa mở để đảo vị trí, né đòn đánh tiếp theo hoặc thoát khỏi vùng trọng lực của Boss.
+
+4. CƠ CHẾ RIÊNG CỦA BOSS ELITE 5 (CÁC MỐC 60% HP, 30% HP & PHA KẾT LIỄU)
+
+- **Mốc 1 (HP <= 60%) — Vùng Trọng Lực Kép (`Zero-G / Super-G Anomaly`)**:
+  + **Thời gian duy trì vùng**: `gravityFieldDuration = 4.0f` giây.
+  + **Thời gian hồi chiêu**: `gravityFieldCooldown = 13.0f` giây.
+  + Khi kích hoạt, Boss tạo 1 vùng trọng lực lớn (`fieldRadius = 5.5f`) thuộc 1 trong 2 dạng sau:
+    1. **Vùng Không Trọng Lực (`ZeroGravityField`)**:
+       - Có khả năng **hất tung người chơi lên cao** (`launchVelocityY = 18.0f`).
+       - Nếu trúng phải: người chơi **không thể di chuyển hay phản công** (`airborneControlLock = true`) và dính hiệu ứng **Ngạt Thở (`Suffocation`)** kéo dài **`6.0f` giây**, khiến **tốc độ hồi Stamina và tốc độ hồi Máu giảm `80%`** (`staminaRegenMult = 0.20f`, `healthRegenMult = 0.20f`).
+    2. **Vùng Siêu Trọng Lực (`SuperGravityField`)**:
+       - Làm người chơi **giảm `90%` tốc độ di chuyển và tốc độ đánh** (`moveSpeedMult = 0.10f`, `attackSpeedMult = 0.10f`), **không thể dùng kỹ năng** (`skillLocked = true`) và **không thể nhảy** (`jumpLocked = true`).
+       - Khi trúng phải/đứng trong vùng siêu trọng lực: chịu **`30` sát thương mỗi giây** (`superGravityDps = 30f`) trong suốt `4.0f` giây duy trì.
+  + **Dấu hiệu báo trước & Khắc chế**:
+    - *Telegraph*: Thiên Luân phát sáng cổ ngữ `0.55s` trước khi vùng trọng lực hình thành (viền lam trắng cho Không Trọng Lực, tím đen cho Siêu Trọng Lực).
+    - *Khắc chế*: Dash ra khỏi bán kính `5.5f` trong `0.55s` báo trước hoặc tận dụng Lỗ Sâu để dịch chuyển thoát vùng.
+
+- **Mốc 2 (HP <= 30%) — Song Thể Tinh Tú & Chân Trời Sự Kiện (`Astral Twin & Event Horizon`)**:
+  + **Phân Tách Bản Thể**:
+    - Ngay khi Boss đạt `<= 30%` máu, Boss sinh ra **1 bản thể tương tự Boss** ở phía đối diện Boss với bộ thông số tương đương bản gốc và **lượng máu bằng đúng lượng máu hiện tại của Boss** (`clone.currentHealth = original.currentHealth`).
+    - Bản thể được tạo có **thời gian hồi kỹ năng chậm hơn bản gốc `1.5` lần** (`cloneCooldownMultiplier = 1.5f`) và **không có khả năng tạo bản thể**.
+    - Từ mốc này, thời gian hồi chiêu **Lỗ Sâu Không Gian** giảm từ `7.0f` xuống **`4.0f` giây**.
+  + **Kỹ Năng Mới — Chân Trời Sự Kiện (`Event Horizon`)**:
+    - **Thời gian hồi chiêu**: `eventHorizonCooldown = 20.0f` giây.
+    - **Cơ chế**: Boss tạo thành 1 vòng tròn viền vàng kim (`#F5B841`) giống chân trời sự kiện của hố đen để ném về phía người chơi (`projectileSpeed = 13.5f`, `hitRadius = 1.6f`).
+    - **Hiệu ứng khi trúng**: Người chơi lập tức bị **khóa chặt bất động trong `3.0f` giây** (`lockDuration = 3.0f`); sau khi thoát ra, người chơi bị **khóa không thể sử dụng 1 trong 2 chiêu (Chiêu 1 hoặc Chiêu 2)** trong **`12.0f` giây** (`sealedSkillDuration = 12.0f`).
+    - *Telegraph & Khắc chế*: Boss giơ Thiên Luân tụ vòng vàng kim `0.50s` trước khi ném; có thể nhảy cao hoặc Dash né theo phương thẳng đứng vì đạn bay theo quỹ đạo tuyến tính.
+  + **Quy tắc khi hạ gục 1 trong 2 bản thể**:
+    - Nếu **bản thể gốc bị hạ gục trước**: bản thể còn lại vẫn tiếp tục chiến đấu, đồng thời hệ số tăng thời gian hồi chiêu của bản thể còn lại tăng từ **`1.5` lên `2.0` lần** (`cloneCooldownMultiplier = 2.0f`).
+    - Nếu **bản thể tạo ra bị hạ gục trước**: bản thể gốc vẫn tồn tại và tiếp tục chiến đấu bình thường; **bản thể đã bị đánh bại vẫn ở nguyên tại vị trí đó nhưng không thể làm gì** (`isIncapacitated = true`).
+
+- **Mốc 3 (Khi tiêu diệt cả 2 bản thể) — Nghi Lễ Vết Nứt & 4 Cột Đá Cổ (`Space Shatter Ritual`)**:
+  + **Chuyển pha kết liễu**: Sau **`2.0f` giây** kể từ khi cả 2 bản thể bị hạ gục, cả 2 bản thể không thể cử động, bay lên không trung và tạo thành **1 vòng niệm chú**; ở dưới mặt đất, **mỗi bản thể triệu hồi `2` cột đá cổ** (tổng cộng **`4` cột đá cổ**).
+  + **Cơ chế Vết Nứt Không Gian**:
+    - Hình ảnh vết nứt như kính vỡ xuất hiện ở giữa bản đồ, bắt đầu từ `0%` và **lan rộng cứ sau mỗi `2.0f` giây với tốc độ `+15%`** (`crackTickInterval = 2.0f`, `crackGrowthPercent = 15f`).
+    - Khi mức độ lan rộng **lớn hơn `100%` (`crackProgress > 100f`)**, vết nứt vỡ toang và **giết chết người chơi ngay lập tức** (`InstantKill()`).
+  + **Điều kiện chiến thắng**:
+    - Mỗi cột đá cổ có **`100` máu** (`pillarMaxHealth = 100`, tổng 4 cột = `400` máu).
+    - Người chơi phải tập trung phá hủy hết **cả 4 cột đá cổ** trước khi vết nứt vượt quá `100%`. Ngay khi cột đá thứ 4 bị phá hủy, người chơi **giành chiến thắng** và cả 2 bản thể trên không trung tan biến.
+
+5. THÔNG SỐ AI & PHYSICS TỔNG HỢP CỦA BOSS ELITE 5 (`FighterController` + `FighterAI`)
+- **Chỉ số cơ bản (`FighterController` Override cho Màn 20)**:
+  + `maxHealth`: `2200` *(Story Solo; Co-op scale `2200 + 800 * (playerCount - 1)`)*
+  + `moveSpeed`: `9.2f` | `jumpForce`: `16.0f` | `gravityScale`: `3.5f`
+  + `maxMana`: `140f` | `manaRegenRate`: `6.0f`
+  + `maxStamina`: `130f` | `staminaRegenRate`: `28f`
+  + `dashSpeed`: `24.0f` | `dashDuration`: `0.20f` | `dashCooldown`: `1.15f`
+- **Thông số Hành vi AI (`FighterAI` Profile: `Elite5_AstralGuardian`)**:
+  + `decisionInterval`: `0.08f`
+  + `preferredRange`: `4.0f` *(tối ưu cho tầm Thiên Luân `4.2f`)*
+  + `normalHeavyRatio`: `0.30f` (Phase 1) -> `0.42f` (Phase 2-3)
+  + `parryChance`: `0.55f` | `dashEvadeChance`: `0.72f`
+  + **Logic ra chiêu ưu tiên của AI**:
+    1. Nếu người chơi giữ khoảng cách hoặc đang tụ chiêu -> kích hoạt **Lỗ Sâu Không Gian** (`7s`, còn `4s` ở Phase 3) để áp sát tức thì bên cạnh người chơi.
+    2. Khi `hpRatio <= 0.60f` và `gravityFieldCooldown <= 0` -> ưu tiên tung **Vùng Trọng Lực Kép** (Không Trọng Lực để ngắt hồi phục hoặc Siêu Trọng Lực để ép góc `30 dmg/s`).
+    3. Khi `hpRatio <= 0.30f` -> lập tức phân tách **Song Thể Tinh Tú**, sau đó phối hợp ném **Chân Trời Sự Kiện** (`cooldown = 20s`) để khóa `3s` + phong ấn chiêu `12s`, rồi dồn sát thương Thiên Luân.
