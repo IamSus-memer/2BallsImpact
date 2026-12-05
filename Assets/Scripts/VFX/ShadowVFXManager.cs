@@ -35,9 +35,22 @@ namespace ShadowFight2D.VFX
         // ==================================================
         //  HIT STOP
         // ==================================================
+        public void CancelHitStop()
+        {
+            if (_hitStopCoroutine != null)
+            {
+                StopCoroutine(_hitStopCoroutine);
+                _hitStopCoroutine = null;
+            }
+        }
+
         public void TriggerHitStop(float duration = 0.055f)
         {
             if (UI.FightHUD.Instance != null && UI.FightHUD.Instance.matchState != Core.MatchState.Fighting)
+                return;
+            if (Story.BossMechanicController.IsAnyBossOwningTimeScale())
+                return;
+            if (Core.GameManager.Instance != null && Core.GameManager.Instance.IsRoundEnding)
                 return;
 
             if (_hitStopCoroutine != null)
@@ -56,27 +69,66 @@ namespace ShadowFight2D.VFX
                 elapsed += Time.unscaledDeltaTime;
                 yield return null;
             }
-            if (UI.FightHUD.Instance == null || UI.FightHUD.Instance.matchState == Core.MatchState.Fighting)
+            bool fighting = UI.FightHUD.Instance == null || UI.FightHUD.Instance.matchState == Core.MatchState.Fighting;
+            bool roundEnding = Core.GameManager.Instance != null && Core.GameManager.Instance.IsRoundEnding;
+            if (fighting && !roundEnding && !Story.BossMechanicController.IsAnyBossOwningTimeScale())
             {
                 Time.timeScale = 1f;
             }
             _hitStopCoroutine = null;
         }
 
+        private static Sprite _featheredBeamSprite;
+
+        /// <summary>
+        /// High-resolution 256x64 smooth Gaussian-core laser/energy beam sprite (bright core tapering
+        /// cleanly to transparent edges — completely replaces crude hard-edge solid squares on beams & rifts!).
+        /// </summary>
+        public static Sprite GetFeatheredBeamSprite()
+        {
+            if (_featheredBeamSprite != null) return _featheredBeamSprite;
+            int w = 256, h = 64;
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+            Color[] px = new Color[w * h];
+            float halfH = (h - 1) * 0.5f;
+            for (int y = 0; y < h; y++)
+            {
+                float ny = Mathf.Abs((y - halfH) / halfH); // 0 at beam center, 1 at top/bottom edge
+                float coreY = Mathf.Exp(-ny * ny * 7.5f);
+                float haloY = Mathf.Pow(Mathf.Clamp01(1f - ny), 2.1f);
+                float vy = Mathf.Clamp01(coreY * 0.72f + haloY * 0.45f);
+                for (int x = 0; x < w; x++)
+                {
+                    float nx = (float)x / (w - 1);
+                    float endFade = Mathf.Clamp01(Mathf.Min(nx * 14f, (1f - nx) * 14f));
+                    float a = vy * endFade;
+                    float whiten = Mathf.Clamp01(coreY * 0.85f);
+                    px[y * w + x] = new Color(Mathf.Lerp(0.85f, 1f, whiten), Mathf.Lerp(0.85f, 1f, whiten), Mathf.Lerp(0.85f, 1f, whiten), a);
+                }
+            }
+            tex.SetPixels(px);
+            tex.Apply(false, false);
+            _featheredBeamSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 64f, 0, SpriteMeshType.FullRect);
+            _featheredBeamSprite.name = "V3_FeatheredBeamSprite";
+            return _featheredBeamSprite;
+        }
+
         // ==================================================
-        //  SLASH ARC (Multi-layer crescent + white streak + glow + dynamic sweep)
+        //  SLASH ARC (V3: Crisp 512x512 Kenney HDR Slash + Core Streak)
         // ==================================================
         public void SpawnSlashArc(Vector3 position, int facingDir, float angleZ, Color color, float scale = 1.6f, float duration = 0.18f, float sweepAngle = 45f)
         {
-            // Layer 1 - Crescent with sweeping rotation
-            SpawnSlashLayer(position, facingDir, angleZ, color, scale, duration, sweepAngle, ProceduralSprites.GetSlashCrescent(128), 1f, 19);
-            // Layer 2 - White core streak following the cut
-            SpawnSlashLayer(position, facingDir, angleZ + facingDir * 5f, Color.white, scale * 0.55f, duration * 0.65f, sweepAngle * 1.1f, ProceduralSprites.GetSlashStreak(192, 48), 0.85f, 20);
-            // Layer 3 - Glow halo trailing behind
-            SpawnSlashLayer(position, facingDir, angleZ - facingDir * 8f, color, scale * 0.95f, duration * 1.15f, sweepAngle * 0.75f, ProceduralSprites.GetGlowHalo(64), 0.38f, 18);
+            Sprite kenneySlash = ArtAssetLoader.LoadKenneyVfxSprite("slash_02") ?? ProceduralSprites.GetSlashCrescent(128);
+            Sprite kenneyCore = ArtAssetLoader.LoadKenneyVfxSprite("slash_04") ?? ProceduralSprites.GetSlashStreak(192, 48);
+            // Layer 1 - High-res HDR glowing slash crescent
+            SpawnSlashLayer(position, facingDir, angleZ, GraphicsPipelineBootstrap.ToHDRColor(color, 1.55f), scale * 1.15f, duration, sweepAngle, kenneySlash, 0.96f, 20, true);
+            // Layer 2 - Razor-sharp hot white core sweep
+            SpawnSlashLayer(position, facingDir, angleZ + facingDir * 4f, GraphicsPipelineBootstrap.ToHDRColor(Color.Lerp(color, Color.white, 0.72f), 1.75f), scale * 0.78f, duration * 0.70f, sweepAngle * 1.08f, kenneyCore, 0.95f, 21, true);
         }
 
-        private void SpawnSlashLayer(Vector3 pos, int dir, float angle, Color col, float scale, float dur, float sweepAngle, Sprite spr, float initAlpha, int sortOrder)
+        private void SpawnSlashLayer(Vector3 pos, int dir, float angle, Color col, float scale, float dur, float sweepAngle, Sprite spr, float initAlpha, int sortOrder, bool additive = false)
         {
             GameObject obj = new GameObject("SlashLayer");
             obj.transform.position = pos;
@@ -84,6 +136,7 @@ namespace ShadowFight2D.VFX
             obj.transform.rotation = Quaternion.Euler(0, 0, angle * dir);
             SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
             sr.sprite = spr;
+            if (additive) sr.sharedMaterial = GraphicsPipelineBootstrap.GetSharedAdditiveGlowMaterial();
             sr.color = new Color(col.r, col.g, col.b, initAlpha);
             sr.sortingOrder = sortOrder;
             StartCoroutine(AnimateSlashLayer(obj, sr, dir, scale, dur, angle * dir, sweepAngle));

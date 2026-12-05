@@ -13,11 +13,11 @@ namespace ShadowFight2D.AI
         // Anti-jitter locomotion & skill pacing constants (V2 Overhaul)
         public const float FACING_DEADZONE = 0.55f;
         public const float FACING_LOCK_DURATION = 0.18f;
-        public const float FINAL_BOSS_P2_GLOBAL_SKILL_CD = 3.0f;
-        public const float BOSS_GLOBAL_SKILL_CD = 2.6f;
+        public const float FINAL_BOSS_P2_GLOBAL_SKILL_CD = 3.5f;
+        public const float BOSS_GLOBAL_SKILL_CD = 3.2f;
         public const float NORMAL_GLOBAL_SKILL_CD = 1.8f;
         public const float FINAL_BOSS_P2_PUNISH_WINDOW = 0.95f;
-        public const float BOSS_POST_SKILL_RECOVERY = 0.60f;
+        public const float BOSS_POST_SKILL_RECOVERY = 0.75f;
 
         private FighterController _self;
         private FighterController _target;
@@ -345,9 +345,15 @@ namespace ShadowFight2D.AI
                 }
                 else if (_self.bossMechanic != null && _self.bossMechanic.mechanicId == Story.BossMechanicId.FinalBoss_TwoPhaseSovereign)
                 {
-                    // Balanced Boss defense (Phase 2 reduced from 70% -> 30% so player can land combos & One-Shot cleanly)
-                    parryChance = _self.bossMechanic.currentBossPhase == 1 ? 0.28f : 0.15f;
-                    dodgeChance = _self.bossMechanic.currentBossPhase == 1 ? 0.25f : 0.30f;
+                    // Balanced Boss defense so players can land combos cleanly
+                    parryChance = _self.bossMechanic.currentBossPhase == 1 ? 0.22f : 0.12f;
+                    dodgeChance = _self.bossMechanic.currentBossPhase == 1 ? 0.20f : 0.24f;
+                }
+                else if (IsBossOrElite())
+                {
+                    // Ease Elite reactive block/dodge slightly for smoother player combo flow
+                    parryChance *= 0.80f;
+                    dodgeChance *= 0.82f;
                 }
 
                 if (dist < preferredRange + 0.6f && _self.ParryCooldownProgress >= 1f && _self.HasStamina(12f) && Random.value < parryChance)

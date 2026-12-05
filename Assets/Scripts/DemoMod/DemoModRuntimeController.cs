@@ -132,8 +132,11 @@ namespace ShadowFight2D.DemoMod
             // Continuous God Mode HP floor & Infinite Mana/Stamina/0s Cooldowns
             DemoModConfig.ApplyContinuousCombatMods();
 
-            // Safe Combat TimeScale management (never overrides Pause=0f or brief HitStop<0.06f)
+            // Safe Combat TimeScale management (never overrides Pause=0f, HitStop, Boss Phase Transition / Bloodmoon Cutscene, or K.O. slow-mo)
+            bool cinematicOwnsTime = Story.BossMechanicController.IsAnyBossOwningTimeScale()
+                || (GameManager.Instance != null && GameManager.Instance.IsRoundEnding);
             bool wantCustomScale = inFight
+                && !cinematicOwnsTime
                 && DemoModConfig.IsCombatModAllowed
                 && !Mathf.Approximately(DemoModConfig.CombatTimeScale, 1.0f);
 
@@ -145,7 +148,7 @@ namespace ShadowFight2D.DemoMod
                     _appliedCustomTimeScale = true;
                 }
             }
-            else if (_appliedCustomTimeScale)
+            else if (_appliedCustomTimeScale && !cinematicOwnsTime)
             {
                 if (Time.timeScale > 0.06f)
                 {

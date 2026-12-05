@@ -188,8 +188,8 @@ namespace ShadowFight2D.Story
                 new StoryChapterInfo
                 {
                     chapterIndex = 6,
-                    chapterTitle = "CHUNG KẾT: NGAI VÀNG HỖN MANG",
-                    chapterSubtitle = "Hoàng Điện Đổ Vỡ • Màn 21 (Boss Cuối)",
+                    chapterTitle = "CHUNG KẾT: ĐẠI ĐIỆN HOÀNG KIM",
+                    chapterSubtitle = "Ngai Vàng Hoàng Gia • Màn 21 (Boss Cuối)",
                     lockedHint = "Hoàn thành Chương 5 để mở khóa trận chiến cuối cùng.",
                     sealedLoreNotice = "Cánh cổng Ngai Vàng đã mở — Hãy đánh bại Vị Vua Hắc Hóa để thu hồi Ảnh Tâm Ngọc và kết thúc tất cả.",
                     fullStorySummary = "Giữa Cung Điện Hoàng Gia sa hoa sụp đổ thành Ngai Vàng Hỗn Mang khi Vị Vua giải phóng trọn vẹn quyền năng Ảnh Tâm Ngọc, chàng đã vượt qua cả hai giai đoạn tử chiến bằng tất cả những gì lĩnh hội suốt năm chương. Vị Vua Hắc Hóa gục ngã, Ảnh Tâm Ngọc trở về tay truyền nhân cuối cùng của Thái Cổ Môn — nỗi oan năm xưa được rửa sạch, linh hồn Sư phụ và Anh trai cuối cùng cũng được yên nghỉ.",
@@ -242,7 +242,7 @@ namespace ShadowFight2D.Story
                     enemyName = "Môn Đồ Tuần Sơn", enemyTitle = "Đệ Tử Thái Cổ Môn",
                     enemySkin = SkinType.Classic, enemyColorIndex = 5,
                     enemyWeapon = WeaponType.Unarmed, enemySkill1 = SkillId.ShadowStep, enemySkill2 = SkillId.ShadowCounter,
-                    enemyMaxHp = 750, enemyDamageMultiplier = 0.85f, enemyScale = 1.0f,
+                    enemyMaxHp = 750, enemyDamageMultiplier = 0.80f, enemyScale = 1.0f,
                     enemyMoveSpeed = 7.8f, enemyJumpForce = 15.0f, aiDifficulty = ControlType.AI_Easy,
                     introDialogue = new StoryDialogueLine[]
                     {
@@ -266,7 +266,7 @@ namespace ShadowFight2D.Story
                     enemyName = "Kiếm Sĩ Chấp Pháp", enemyTitle = "Hộ Sơn Thái Cổ Môn",
                     enemySkin = SkinType.Classic, enemyColorIndex = 0,
                     enemyWeapon = WeaponType.Katana, enemySkill1 = SkillId.DarkSurge, enemySkill2 = SkillId.ShadowStep,
-                    enemyMaxHp = 850, enemyDamageMultiplier = 0.90f, enemyScale = 1.0f,
+                    enemyMaxHp = 850, enemyDamageMultiplier = 0.83f, enemyScale = 1.0f,
                     enemyMoveSpeed = 8.0f, enemyJumpForce = 15.2f, aiDifficulty = ControlType.AI_Easy,
                     introDialogue = new StoryDialogueLine[]
                     {
@@ -290,7 +290,7 @@ namespace ShadowFight2D.Story
                     enemyName = "Đệ Tử Nội Môn", enemyTitle = "Tinh Anh Sơn Môn",
                     enemySkin = SkinType.Taiji, enemyColorIndex = 5,
                     enemyWeapon = WeaponType.Spear, enemySkill1 = SkillId.CycloneSpin, enemySkill2 = SkillId.ShadowCounter,
-                    enemyMaxHp = 950, enemyDamageMultiplier = 0.95f, enemyScale = 1.0f,
+                    enemyMaxHp = 950, enemyDamageMultiplier = 0.85f, enemyScale = 1.0f,
                     enemyMoveSpeed = 8.2f, enemyJumpForce = 15.4f, aiDifficulty = ControlType.AI_Easy,
                     introDialogue = new StoryDialogueLine[]
                     {
@@ -315,7 +315,7 @@ namespace ShadowFight2D.Story
                     enemySkin = SkinType.BossBrother, enemyColorIndex = 0,
                     useCustomThemeColor = true, enemyThemeColor = new Color(0.31f, 0.89f, 0.93f),
                     enemyWeapon = WeaponType.WindTome, enemySkill1 = SkillId.TempestWindCombo, enemySkill2 = SkillId.TempestWindCombo,
-                    enemyMaxHp = 1300, enemyDamageMultiplier = 1.0f, enemyScale = 1.05f,
+                    enemyMaxHp = 1200, enemyDamageMultiplier = 0.90f, enemyScale = 1.05f,
                     enemyMoveSpeed = 8.6f, enemyJumpForce = 15.8f, aiDifficulty = ControlType.AI_Medium,
                     bossMechanicId = BossMechanicId.Elite1_WindFlight,
                     hasUnlockReward = true, unlockWeapon = WeaponType.WindTome, unlockSkill = SkillId.TempestWindCombo,
@@ -349,7 +349,7 @@ namespace ShadowFight2D.Story
                     enemyName = "Ám Sát Huyết Nguyệt", enemyTitle = "Sát Thủ Ngoại Vi",
                     enemySkin = SkinType.Oni, enemyColorIndex = 1,
                     enemyWeapon = WeaponType.Ranged, enemySkill1 = SkillId.ShadowStep, enemySkill2 = SkillId.DarkSurge,
-                    enemyMaxHp = 1000, enemyDamageMultiplier = 0.95f, enemyScale = 1.0f,
+                    enemyMaxHp = 1000, enemyDamageMultiplier = 0.82f, enemyScale = 1.0f,
                     enemyMoveSpeed = 8.4f, enemyJumpForce = 15.5f, aiDifficulty = ControlType.AI_Easy,
                     introDialogue = new StoryDialogueLine[]
                     {
@@ -373,7 +373,7 @@ namespace ShadowFight2D.Story
                     enemyName = "Huyết Nhận Mật Thám", enemyTitle = "Đội Ám Sát Huyết Nguyệt",
                     enemySkin = SkinType.Oni, enemyColorIndex = 1,
                     enemyWeapon = WeaponType.Katana, enemySkill1 = SkillId.CycloneSpin, enemySkill2 = SkillId.ShadowStep,
-                    enemyMaxHp = 1080, enemyDamageMultiplier = 1.0f, enemyScale = 1.0f,
+                    enemyMaxHp = 1080, enemyDamageMultiplier = 0.85f, enemyScale = 1.0f,
                     enemyMoveSpeed = 8.5f, enemyJumpForce = 15.5f, aiDifficulty = ControlType.AI_Medium,
                     introDialogue = new StoryDialogueLine[]
                     {
@@ -397,7 +397,7 @@ namespace ShadowFight2D.Story
                     enemyName = "Hộ Pháp Huyết Đền", enemyTitle = "Cận Vệ Tổng Đàn",
                     enemySkin = SkinType.Oni, enemyColorIndex = 7,
                     enemyWeapon = WeaponType.Spear, enemySkill1 = SkillId.MeteorSlam, enemySkill2 = SkillId.DarkSurge,
-                    enemyMaxHp = 1150, enemyDamageMultiplier = 1.0f, enemyScale = 1.0f,
+                    enemyMaxHp = 1150, enemyDamageMultiplier = 0.87f, enemyScale = 1.0f,
                     enemyMoveSpeed = 8.6f, enemyJumpForce = 15.6f, aiDifficulty = ControlType.AI_Medium,
                     introDialogue = new StoryDialogueLine[]
                     {
@@ -422,7 +422,7 @@ namespace ShadowFight2D.Story
                     enemySkin = SkinType.BossBloodLeader, enemyColorIndex = 1,
                     useCustomThemeColor = true, enemyThemeColor = new Color(0.54f, 0.01f, 0.01f),
                     enemyWeapon = WeaponType.BloodmoonKatana, enemySkill1 = SkillId.BloodmoonSwords, enemySkill2 = SkillId.BloodmoonSwords,
-                    enemyMaxHp = 1500, enemyDamageMultiplier = 1.0f, enemyScale = 1.08f,
+                    enemyMaxHp = 1350, enemyDamageMultiplier = 0.90f, enemyScale = 1.08f,
                     enemyMoveSpeed = 9.0f, enemyJumpForce = 15.5f, aiDifficulty = ControlType.AI_Medium,
                     bossMechanicId = BossMechanicId.Elite2_BloodmoonDomain,
                     hasUnlockReward = true, unlockWeapon = WeaponType.BloodmoonKatana, unlockSkill = SkillId.BloodmoonSwords,
@@ -455,7 +455,7 @@ namespace ShadowFight2D.Story
                     enemyName = "Vệ Binh Biên Ải", enemyTitle = "Quân Đội Hoàng Gia",
                     enemySkin = SkinType.Classic, enemyColorIndex = 6,
                     enemyWeapon = WeaponType.Spear, enemySkill1 = SkillId.DarkSurge, enemySkill2 = SkillId.ShadowCounter,
-                    enemyMaxHp = 1200, enemyDamageMultiplier = 1.0f, enemyScale = 1.0f,
+                    enemyMaxHp = 1200, enemyDamageMultiplier = 0.84f, enemyScale = 1.0f,
                     enemyMoveSpeed = 8.3f, enemyJumpForce = 15.2f, aiDifficulty = ControlType.AI_Medium,
                     introDialogue = new StoryDialogueLine[]
                     {
@@ -479,7 +479,7 @@ namespace ShadowFight2D.Story
                     enemyName = "Thiết Giáp Hộ Tống", enemyTitle = "Đội Áp Tải Hoàng Gia",
                     enemySkin = SkinType.Taiji, enemyColorIndex = 6,
                     enemyWeapon = WeaponType.Unarmed, enemySkill1 = SkillId.MeteorSlam, enemySkill2 = SkillId.CycloneSpin,
-                    enemyMaxHp = 1250, enemyDamageMultiplier = 1.05f, enemyScale = 1.0f,
+                    enemyMaxHp = 1250, enemyDamageMultiplier = 0.86f, enemyScale = 1.0f,
                     enemyMoveSpeed = 8.4f, enemyJumpForce = 15.4f, aiDifficulty = ControlType.AI_Medium,
                     introDialogue = new StoryDialogueLine[]
                     {
@@ -503,7 +503,7 @@ namespace ShadowFight2D.Story
                     enemyName = "Đội Trưởng Xưởng Đúc", enemyTitle = "Cận Vệ Lò Rèn",
                     enemySkin = SkinType.Oni, enemyColorIndex = 6,
                     enemyWeapon = WeaponType.Katana, enemySkill1 = SkillId.ExecutionLaser, enemySkill2 = SkillId.ShadowCounter,
-                    enemyMaxHp = 1300, enemyDamageMultiplier = 1.05f, enemyScale = 1.0f,
+                    enemyMaxHp = 1300, enemyDamageMultiplier = 0.88f, enemyScale = 1.0f,
                     enemyMoveSpeed = 8.6f, enemyJumpForce = 15.5f, aiDifficulty = ControlType.AI_Medium,
                     introDialogue = new StoryDialogueLine[]
                     {
@@ -528,7 +528,7 @@ namespace ShadowFight2D.Story
                     enemySkin = SkinType.BossForgeMaster, enemyColorIndex = 6,
                     useCustomThemeColor = true, enemyThemeColor = new Color(1.0f, 0.37f, 0.10f),
                     enemyWeapon = WeaponType.ForgeHammer, enemySkill1 = SkillId.ForgeQuake, enemySkill2 = SkillId.ForgeQuake,
-                    enemyMaxHp = 1700, enemyDamageMultiplier = 1.0f, enemyScale = 1.20f,
+                    enemyMaxHp = 1550, enemyDamageMultiplier = 0.90f, enemyScale = 1.20f,
                     enemyMoveSpeed = 7.6f, enemyJumpForce = 14.5f, aiDifficulty = ControlType.AI_Medium,
                     bossMechanicId = BossMechanicId.Elite3_TemperedArmor,
                     hasUnlockReward = true, unlockWeapon = WeaponType.ForgeHammer, unlockSkill = SkillId.ForgeQuake,
@@ -561,7 +561,7 @@ namespace ShadowFight2D.Story
                     enemyName = "Đặc Vụ Thử Nghiệm 01", enemyTitle = "An Ninh Thành Trì",
                     enemySkin = SkinType.Cyber, enemyColorIndex = 0,
                     enemyWeapon = WeaponType.Ranged, enemySkill1 = SkillId.ExecutionLaser, enemySkill2 = SkillId.ShadowStep,
-                    enemyMaxHp = 1320, enemyDamageMultiplier = 1.05f, enemyScale = 1.0f,
+                    enemyMaxHp = 1320, enemyDamageMultiplier = 0.86f, enemyScale = 1.0f,
                     enemyMoveSpeed = 8.7f, enemyJumpForce = 15.8f, aiDifficulty = ControlType.AI_Medium,
                     introDialogue = new StoryDialogueLine[]
                     {
@@ -585,7 +585,7 @@ namespace ShadowFight2D.Story
                     enemyName = "Cơ Giới Tuần Tra", enemyTitle = "Lực Lượng Thành Trì",
                     enemySkin = SkinType.Cyber, enemyColorIndex = 4,
                     enemyWeapon = WeaponType.Katana, enemySkill1 = SkillId.DarkSurge, enemySkill2 = SkillId.ShadowCounter,
-                    enemyMaxHp = 1360, enemyDamageMultiplier = 1.08f, enemyScale = 1.0f,
+                    enemyMaxHp = 1360, enemyDamageMultiplier = 0.88f, enemyScale = 1.0f,
                     enemyMoveSpeed = 8.8f, enemyJumpForce = 15.8f, aiDifficulty = ControlType.AI_Medium,
                     introDialogue = new StoryDialogueLine[]
                     {
@@ -609,7 +609,7 @@ namespace ShadowFight2D.Story
                     enemyName = "Cận Vệ Tiền Đồn Cyber", enemyTitle = "Đội Trưởng Cơ Giới",
                     enemySkin = SkinType.Cyber, enemyColorIndex = 0,
                     enemyWeapon = WeaponType.Spear, enemySkill1 = SkillId.CycloneSpin, enemySkill2 = SkillId.ExecutionLaser,
-                    enemyMaxHp = 1400, enemyDamageMultiplier = 1.08f, enemyScale = 1.0f,
+                    enemyMaxHp = 1400, enemyDamageMultiplier = 0.89f, enemyScale = 1.0f,
                     enemyMoveSpeed = 8.9f, enemyJumpForce = 16.0f, aiDifficulty = ControlType.AI_Hard,
                     introDialogue = new StoryDialogueLine[]
                     {
@@ -634,7 +634,7 @@ namespace ShadowFight2D.Story
                     enemySkin = SkinType.BossCyberCommander, enemyColorIndex = 0,
                     useCustomThemeColor = true, enemyThemeColor = new Color(0.0f, 0.90f, 1.0f),
                     enemyWeapon = WeaponType.CyberLightblade, enemySkill1 = SkillId.CyberVanguard, enemySkill2 = SkillId.CyberVanguard,
-                    enemyMaxHp = 1850, enemyDamageMultiplier = 1.0f, enemyScale = 1.12f,
+                    enemyMaxHp = 1650, enemyDamageMultiplier = 0.90f, enemyScale = 1.12f,
                     enemyMoveSpeed = 8.8f, enemyJumpForce = 15.8f, aiDifficulty = ControlType.AI_Hard,
                     bossMechanicId = BossMechanicId.Elite4_CyberMimicTitan,
                     hasUnlockReward = true, unlockWeapon = WeaponType.CyberLightblade, unlockSkill = SkillId.CyberVanguard,
@@ -667,7 +667,7 @@ namespace ShadowFight2D.Story
                     enemyName = "Cấm Vệ Hắc Hóa I", enemyTitle = "Tàn Dư Hoàng Cung",
                     enemySkin = SkinType.Celestial, enemyColorIndex = 4,
                     enemyWeapon = WeaponType.Unarmed, enemySkill1 = SkillId.ShadowStep, enemySkill2 = SkillId.MeteorSlam,
-                    enemyMaxHp = 1400, enemyDamageMultiplier = 1.08f, enemyScale = 1.0f,
+                    enemyMaxHp = 1400, enemyDamageMultiplier = 0.88f, enemyScale = 1.0f,
                     enemyMoveSpeed = 8.9f, enemyJumpForce = 16.0f, aiDifficulty = ControlType.AI_Hard,
                     introDialogue = new StoryDialogueLine[]
                     {
@@ -691,7 +691,7 @@ namespace ShadowFight2D.Story
                     enemyName = "Cấm Vệ Hắc Hóa II", enemyTitle = "Tinh Anh Cấm Quân",
                     enemySkin = SkinType.Celestial, enemyColorIndex = 4,
                     enemyWeapon = WeaponType.Katana, enemySkill1 = SkillId.CycloneSpin, enemySkill2 = SkillId.ExecutionLaser,
-                    enemyMaxHp = 1425, enemyDamageMultiplier = 1.10f, enemyScale = 1.0f,
+                    enemyMaxHp = 1425, enemyDamageMultiplier = 0.89f, enemyScale = 1.0f,
                     enemyMoveSpeed = 9.0f, enemyJumpForce = 16.0f, aiDifficulty = ControlType.AI_Hard,
                     introDialogue = new StoryDialogueLine[]
                     {
@@ -715,7 +715,7 @@ namespace ShadowFight2D.Story
                     enemyName = "Tổng Đội Cấm Vệ", enemyTitle = "Lá Chắn Cuối Của Ngai Vàng",
                     enemySkin = SkinType.Celestial, enemyColorIndex = 3,
                     enemyWeapon = WeaponType.Spear, enemySkill1 = SkillId.DarkSurge, enemySkill2 = SkillId.ShadowCounter,
-                    enemyMaxHp = 1450, enemyDamageMultiplier = 1.10f, enemyScale = 1.02f,
+                    enemyMaxHp = 1450, enemyDamageMultiplier = 0.90f, enemyScale = 1.02f,
                     enemyMoveSpeed = 9.0f, enemyJumpForce = 16.2f, aiDifficulty = ControlType.AI_Hard,
                     introDialogue = new StoryDialogueLine[]
                     {
@@ -740,7 +740,7 @@ namespace ShadowFight2D.Story
                     enemySkin = SkinType.BossAstralGuardian, enemyColorIndex = 4,
                     useCustomThemeColor = true, enemyThemeColor = new Color(0.60f, 0.85f, 1.0f),
                     enemyWeapon = WeaponType.CelestialRing, enemySkill1 = SkillId.WormholeShift, enemySkill2 = SkillId.WormholeShift,
-                    enemyMaxHp = 1950, enemyDamageMultiplier = 1.0f, enemyScale = 1.15f,
+                    enemyMaxHp = 1750, enemyDamageMultiplier = 0.90f, enemyScale = 1.15f,
                     enemyMoveSpeed = 9.0f, enemyJumpForce = 16.0f, aiDifficulty = ControlType.AI_Hard,
                     bossMechanicId = BossMechanicId.Elite5_AstralAnomaly,
                     hasUnlockReward = true, unlockWeapon = WeaponType.CelestialRing, unlockSkill = SkillId.WormholeShift,
@@ -767,15 +767,15 @@ namespace ShadowFight2D.Story
                 {
                     stageNumber = 21, chapterIndex = 6, stageInChapter = 1,
                     stageTitle = "Màn 21 (BOSS CUỐI): VỊ VUA HẮC HÓA",
-                    stageSubtitle = "Ngai Vàng Hỗn Mang • 2 Phase • Cung Điện Sa Hoa ↔ Đổ Vỡ Hỗn Mang",
+                    stageSubtitle = "Đại Điện Hoàng Kim • Quyết Chiến Tối Thượng",
                     kind = StoryStageKind.FinalBoss,
                     arenaType = ArenaType.ChaosThrone, creepTintIndex = 0,
                     enemyName = "Hoàng Đế Phán Quyết", enemyTitle = "BOSS CUỐI — VỊ VUA HẮC HÓA",
                     enemySkin = SkinType.BossEmperor, enemyColorIndex = 3,
                     useCustomThemeColor = true, enemyThemeColor = new Color(1.0f, 0.78f, 0.18f),
                     enemyWeapon = WeaponType.BossScepterBlade, enemySkill1 = SkillId.ImperialSwordArray, enemySkill2 = SkillId.SovereignJudgmentBeam,
-                    enemyMaxHp = 1850, phase2MaxHp = 2350,
-                    enemyDamageMultiplier = 1.12f, enemyScale = 1.45f, phase2Scale = 1.75f,
+                    enemyMaxHp = 1750, phase2MaxHp = 2100,
+                    enemyDamageMultiplier = 1.00f, enemyScale = 1.45f, phase2Scale = 1.75f,
                     enemyMoveSpeed = 7.8f, enemyJumpForce = 14.5f, aiDifficulty = ControlType.AI_Hard,
                     bossMechanicId = BossMechanicId.FinalBoss_TwoPhaseSovereign,
                     isMultiPhaseBoss = true,

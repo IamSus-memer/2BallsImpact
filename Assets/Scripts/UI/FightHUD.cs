@@ -265,6 +265,8 @@ namespace ShadowFight2D.UI
             DestroyTex(_lolSlotBgTex);
             DestroyTex(_cdOverlayTex);
             DestroyTex(_guideBgTex);
+            DestroyTex(_vnDarkTranslucentTex);
+            DestroyTex(_vnNameplateTex);
 
             if (_p1PreviewRT != null)
             {
@@ -362,8 +364,20 @@ namespace ShadowFight2D.UI
                 }
                 else if (HasActiveStoryModal && matchState == MatchState.Selection)
                 {
-                    CloseStoryModal();
-                    ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
+                    if (IsStoryPrologueActive)
+                    {
+                        FinishStoryPrologueCutscene();
+                    }
+                    else if (_activeStoryModal == StoryModalType.IntroDialogue && _modalStoryStage != null)
+                    {
+                        ProceduralAudio.Play(SoundType.MenuClick, 0.78f);
+                        LaunchStoryStageBattle(_modalStoryStage);
+                    }
+                    else
+                    {
+                        CloseStoryModal();
+                        ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
+                    }
                 }
                 else if (SteamLobbyManager.Instance != null && SteamLobbyManager.Instance.showLobbyBrowserModal)
                 {
@@ -816,7 +830,7 @@ namespace ShadowFight2D.UI
                 "ĐẤU TỰ DO / BOT / TRAINING • CỐT TRUYỆN 21 MÀN • BOSS RAID SOLO",
                 new Color(1f, 0.56f, 0.22f),
                 "• ĐẤU TỰ DO / BOT / LUYỆN TẬP: 2P trên 1 máy, đấu Bot AI hoặc phòng Training\n" +
-                "• CỐT TRUYỆN (21 MÀN): Vượt 5 Chương, hạ 5 Boss Elite & Vị Vua Hắc Hóa 2 Phase\n" +
+                "• CỐT TRUYỆN (21 MÀN): Vượt 5 Chương, hạ 5 Boss Elite & đối đầu Vị Vua Hắc Hóa\n" +
                 "• BOSS RAID SOLO (1P): Đánh trực tiếp 6 Boss (5 Elite + Boss Cuối) đúng 100% scale gốc\n" +
                 "• Mở đủ 9 Vũ khí & 11 Tuyệt kỹ trong Boss Raid Solo trên đấu trường rộng 50m!",
                 "[>] VÀO CHƠI OFFLINE",

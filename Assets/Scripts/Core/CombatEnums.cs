@@ -192,7 +192,7 @@ namespace ShadowFight2D.Core
             "Cổ Nham Sơn Địa (Volcanic Canyon)",
             "Vũ Trụ Vô Tận (Cosmic Galaxy)",
             "Đường Huyết Chiến (Biên Ải Hoang Tàn)",
-            "Ngai Vàng Hỗn Mang (Hoàng Điện Đổ Vỡ)",
+            "Đại Điện Hoàng Kim (Ngai Vàng)",
             "Đấu Trường Boss Raid (Đại Chiến 50m)"
         };
 
@@ -204,7 +204,7 @@ namespace ShadowFight2D.Core
             "Bệ đá bazan nứt mạch nham thạch: Khu trung tâm tăng +12% Sát thương; 2 mạch phun nhiệt hai rìa đẩy bổng lên cao kèm +30% Tốc độ & +35% Lực nhảy.",
             "Thiên thạch pha lê trôi nổi bập bênh: Trọng lực nhẹ 0.65x kèm +15% Tốc độ & +18% Lực nhảy giúp không chiến; Lõi Tinh Tú hồi +8.5 Mana/giây.",
             "Đấu trường ẩn dành riêng cho 15 màn Creep trong Story Mode, tự động chuyển đổi 5 tông màu khí quyển theo từng Chương hành trình.",
-            "Đấu trường ẩn rộng 50m dành riêng cho Màn 21 Boss Cuối: Cung Điện Hoàng Gia Sa Hoa ở Phase 1 tự động sụp đổ thành Ngai Vàng Đổ Vỡ Hỗn Mang ở Phase 2.",
+            "Đấu trường ẩn rộng 50m dành riêng cho Màn 21 Boss Cuối tại Đại Điện Hoàng Kim nguy nga của Vị Vua Hắc Hóa.",
             "Đấu trường mở rộng 50m thiết kế riêng cho Co-op Boss Raid (1–3 người chơi), tự động biến đổi theo 5 tông màu chủ đề của 5 Elite kèm 4 bệ nhảy đối xứng thoáng đãng."
         };
 

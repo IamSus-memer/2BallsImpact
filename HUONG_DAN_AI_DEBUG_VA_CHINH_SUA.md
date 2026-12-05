@@ -178,6 +178,7 @@ Mọi file ảnh (`.png` hoặc `.jpg`) đặt đúng tên dưới đây sẽ đ
 | Nhóm | Thư mục đích | Danh sách tên file chuẩn |
 | :--- | :--- | :--- |
 | **Cutscene 16:9** | `Assets/Resources/Art/Cutscenes/` | `cutscene_prologue_1`, `cutscene_prologue_2` *(đã có)*, `cutscene_prologue_3`, `cutscene_prologue_4`, `cutscene_ending` |
-| **Chân dung Hộp thoại (1:1)** | `Assets/Resources/Art/Portraits/` | `portrait_hero` *(đã có)*, `portrait_elite1` *(đã có)*, `portrait_elite2`, `portrait_elite3`, `portrait_elite4`, `portrait_elite5`, `portrait_boss_p1`, `portrait_boss_p2` |
+| **Chân dung Hộp thoại (1:1)** | `Assets/Resources/Art/Portraits/` | `portrait_hero` *(đã có)*, `portrait_elite1` *(đã có)*, `portrait_elite2..5`, `portrait_boss_p1`, `portrait_boss_p2`, **riêng lính (Creep):** `portrait_creep_ch1..5` *(KHÔNG dùng chung ảnh Elite cho Lính)* |
 | **Skin Boss/Elite (1:1 nền trong suốt)** | `Assets/Resources/Art/Bosses/` | `boss_elite1_wind`, `boss_elite2_bloodmoon`, `boss_elite3_forge`, `boss_elite4_cyber`, `boss_elite5_astral`, `boss_final_p1_emperor`, `boss_final_p2_void` |
+| **Vũ khí Boss/Elite PNG (nền trong suốt)** | `Assets/Resources/Art/Weapons/` | `weapon_wind_tome`, `weapon_bloodmoon_katana`, `weapon_forge_hammer`, `weapon_cyber_lightblade`, `weapon_celestial_ring`, `weapon_boss_scepter`, `weapon_boss_void_scythe` |
 | **Tranh nền Map 16:9 (Parallax)** | `Assets/Resources/Art/Arenas/` | `arena_ch1_bamboo_gate`, `arena_ch2_blood_shrine`, `arena_ch3_obsidian_forge`, `arena_ch4_neon_citadel`, `arena_ch5_astral_sanctum`, `arena_ch6_palace_intact`, `arena_ch6_chaos_ruined` |

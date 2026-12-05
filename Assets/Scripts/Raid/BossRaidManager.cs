@@ -193,6 +193,8 @@ namespace ShadowFight2D.Raid
             FighterAI bossAi = RaidBoss.GetComponent<FighterAI>();
             if (bossAi == null) bossAi = RaidBoss.gameObject.AddComponent<FighterAI>();
             bossAi.difficulty = srcStage.aiDifficulty;
+            bossAi.ConfigureDifficulty();
+            bossAi.ResetAIState();
             bossAi.enabled = !isNetworkClient;
 
             float bossSpawnX = fighterCount == 1 ? 7.5f : (fighterCount == 2 ? 8.0f : 8.5f);

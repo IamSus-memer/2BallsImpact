@@ -118,6 +118,7 @@ namespace ShadowFight2D.Fighters
         private SpriteRenderer _bodyRenderer;
         private SpriteRenderer _glowRenderer;
         private SpriteRenderer _eyeRenderer;
+        private BossVisualOverhaulRig _bossOverhaulRig;
         private GameObject _skinDecorRoot;
         private Transform _skinOrbitRoot;
         private Transform _skinOuterOrbitRoot;
@@ -234,6 +235,10 @@ namespace ShadowFight2D.Fighters
             if (_bodyRenderer != null)
             {
                 _bodyRenderer.color = GetBaseBodyColor();
+            }
+            if (_bossOverhaulRig != null && _bossOverhaulRig.HasHighResBossArt)
+            {
+                _bossOverhaulRig.SetArtTint(Color.white);
             }
             if (ShadowVFXManager.Instance != null)
             {
@@ -436,7 +441,11 @@ namespace ShadowFight2D.Fighters
 
         private void BuildProceduralBody()
         {
-            if (_visualBody != null) Destroy(_visualBody);
+            if (_visualBody != null)
+            {
+                if (Application.isPlaying) Destroy(_visualBody);
+                else DestroyImmediate(_visualBody);
+            }
 
             _visualBody = new GameObject("VisualBody");
             _visualBody.transform.SetParent(transform, false);
@@ -488,6 +497,7 @@ namespace ShadowFight2D.Fighters
             }
             if (_bodyRenderer != null) _bodyRenderer.enabled = true;
             if (_eyeRenderer != null) _eyeRenderer.enabled = true;
+            _bossOverhaulRig = null;
 
             _skinDecorRoot = new GameObject("SkinDecor");
             _skinDecorRoot.transform.SetParent(_visualBody.transform, false);
@@ -1975,7 +1985,7 @@ namespace ShadowFight2D.Fighters
             // Notify BossMechanicController hooks for ALL skills (6 default + 5 Elite)
             if (opponent != null && opponent.bossMechanic != null && opponent.bossMechanic.isActive)
             {
-                opponent.bossMechanic.OnPlayerSkillUsed(skill.id);
+                opponent.bossMechanic.OnPlayerSkillUsed(skill.id, this);
             }
             if (bossMechanic != null && bossMechanic.isActive)
             {
@@ -2615,7 +2625,7 @@ namespace ShadowFight2D.Fighters
                 float wobble = Mathf.Sin(t * Mathf.PI * 3.5f) * Mathf.Exp(-t * 3f) * 0.28f;
                 _squashStretch = new Vector2(1f - wobble, 1f + wobble);
 
-                // Flash: white -> red -> base
+                // Flash: white -> red -> base (supports both procedural orb and High-Res Boss PNG art!)
                 if (_bodyRenderer != null)
                 {
                     if (t < 0.22f)
@@ -2627,12 +2637,22 @@ namespace ShadowFight2D.Fighters
                         _bodyRenderer.color = Color.Lerp(damageTint, baseBodyColor, (t - 0.22f) / 0.78f);
                     }
                 }
+                if (_bossOverhaulRig != null && _bossOverhaulRig.HasHighResBossArt)
+                {
+                    Color artFlash = new Color(1.65f, 1.65f, 1.65f, 1f);
+                    Color artDamage = new Color(1.0f, 0.30f, 0.30f, 1f);
+                    Color artTint = t < 0.22f
+                        ? Color.Lerp(artFlash, artDamage, t / 0.22f)
+                        : Color.Lerp(artDamage, Color.white, (t - 0.22f) / 0.78f);
+                    _bossOverhaulRig.SetArtTint(artTint);
+                }
 
                 _attackTilt = Mathf.Lerp(-knockDir * 24f, 0f, t);
                 yield return null;
             }
 
             if (_bodyRenderer != null) _bodyRenderer.color = GetBaseBodyColor();
+            if (_bossOverhaulRig != null && _bossOverhaulRig.HasHighResBossArt) _bossOverhaulRig.SetArtTint(Color.white);
             _attackTilt = 0f;
             _squashStretch = Vector2.one;
             if (_visualBody != null) _visualBody.transform.localPosition = Vector3.zero;
@@ -2660,6 +2680,10 @@ namespace ShadowFight2D.Fighters
             if (_bodyRenderer != null)
             {
                 _bodyRenderer.color = new Color(0.2f, 0.2f, 0.2f, 0.5f);
+            }
+            if (_bossOverhaulRig != null && _bossOverhaulRig.HasHighResBossArt)
+            {
+                _bossOverhaulRig.SetArtTint(new Color(0.35f, 0.35f, 0.40f, 0.48f));
             }
         }
 
@@ -2723,6 +2747,10 @@ namespace ShadowFight2D.Fighters
             if (_bodyRenderer != null)
             {
                 _bodyRenderer.color = GetBaseBodyColor();
+            }
+            if (_bossOverhaulRig != null && _bossOverhaulRig.HasHighResBossArt)
+            {
+                _bossOverhaulRig.SetArtTint(Color.white);
             }
             ResetStoryFighterState();
         }

@@ -1127,7 +1127,7 @@ namespace ShadowFight2D.UI
             {
                 return isPhase2
                     ? "👑 CHÚA TỂ HỖN MANG (PHASE 2)"
-                    : "👑 VỊ VUA HẮC HÓA — HOÀNG ĐẾ PHÁN QUYẾT (PHASE 1)";
+                    : "👑 VỊ VUA HẮC HÓA — HOÀNG ĐẾ PHÁN QUYẾT";
             }
 
             if (entry != null && !string.IsNullOrEmpty(entry.raidDisplayName))
@@ -1385,10 +1385,10 @@ namespace ShadowFight2D.UI
             }
             else if (isFinal && barsMax > 1)
             {
-                // Subtle Phase 1/2 bar progress caption when no mechanic alert is active
+                // Zero-spoiler bar caption: never hint at Phase 2 while fighting Phase 1
                 string pCap = isPhase2
-                    ? $"PHASE 2/2 • NGAI VÀNG ĐỔ VỠ • TẦNG MÁU {barsRem}/{barsMax}"
-                    : $"PHASE 1/2 • CUNG ĐIỆN SA HOA • TẦNG MÁU {barsRem}/{barsMax}";
+                    ? $"CHÚA TỂ HỖN MANG • NGAI VÀNG ĐỔ VỠ • TẦNG MÁU {barsRem}/{barsMax}"
+                    : $"ĐẠI ĐIỆN HOÀNG KIM • TẦNG MÁU {barsRem}/{barsMax}";
                 GUI.Label(new Rect(panelX, subY - 1f, panelW, 16f), pCap,
                     new GUIStyle(_subStyle) { fontSize = 10, fontStyle = FontStyle.Bold, normal = { textColor = new Color(accent.r, accent.g, accent.b, 0.90f) } });
             }

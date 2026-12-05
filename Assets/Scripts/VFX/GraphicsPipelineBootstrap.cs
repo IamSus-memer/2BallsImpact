@@ -155,7 +155,25 @@ namespace ShadowFight2D.VFX
         public static Material GetSharedAdditiveGlowMaterial()
         {
             if (_cachedAdditiveMat != null) return _cachedAdditiveMat;
-            _cachedAdditiveMat = CreateParticleMaterial(null, additive: true);
+
+            // Dedicated URP 2D Sprite Additive HDR shader sampling _MainTex cleanly for SpriteRenderers & TrailRenderers
+            Shader spriteAddShader = Resources.Load<Shader>("Shaders/SF2D_SpriteAdditiveHDR");
+            if (spriteAddShader == null) spriteAddShader = Shader.Find("ShadowFight2D/URP2D/SpriteAdditiveHDR");
+
+            if (spriteAddShader != null)
+            {
+                Material mat = new Material(spriteAddShader);
+                mat.name = "SF2D_SpriteAdditiveHDRMat";
+                mat.renderQueue = (int)RenderQueue.Transparent;
+                _cachedAdditiveMat = mat;
+                return _cachedAdditiveMat;
+            }
+
+            // Safe fallback if shader not yet imported
+            Shader fallback = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default") ?? Shader.Find("Sprites/Default");
+            Material fbMat = new Material(fallback);
+            fbMat.name = "SF2D_SpriteAdditiveFallbackMat";
+            _cachedAdditiveMat = fbMat;
             return _cachedAdditiveMat;
         }
 

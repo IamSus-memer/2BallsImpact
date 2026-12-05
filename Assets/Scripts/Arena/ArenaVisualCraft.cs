@@ -93,8 +93,7 @@ namespace ShadowFight2D.Arena
             para.parallaxY = 0.06f;
             para.baseLocalPos = basePos;
 
-            // Atmospheric depth separation wash right in front of the backdrop so fighters & slashes pop 100%
-            BuildDepthSeparationFog(parent, arenaWidth, groundY, depthFogColor);
+            // Depth separation fog is mounted once inside EnhanceArenaAtmosphereAndVFX() to avoid double fog stacking
             return true;
         }
 

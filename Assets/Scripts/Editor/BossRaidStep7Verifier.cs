@@ -109,8 +109,8 @@ namespace ShadowFight2D.Editor
 
                 BossMechanicController bmc = raid.RaidBoss.bossMechanic;
                 string titleP1 = FightHUD.GetRaidBossRuntimeTitle(raid, bmc);
-                Check(titleP1.Contains("PHASE 1") && titleP1.Contains("VỊ VUA HẮC HÓA"),
-                    $"Final Boss Phase 1 runtime title correct: '{titleP1}'");
+                Check(!titleP1.Contains("PHASE") && titleP1.Contains("VỊ VUA HẮC HÓA"),
+                    $"Final Boss Phase 1 runtime title hides Phase 2 spoiler: '{titleP1}'");
 
                 // Switch to Phase 2 and verify live title auto-updates to CHÚA TỂ HỖN MANG
                 bmc.currentBossPhase = 2;

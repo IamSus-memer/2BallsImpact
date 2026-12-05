@@ -28,6 +28,23 @@ namespace ShadowFight2D.VFX
             return LoadSpriteCached("Art/Bosses/" + key, pixelsPerUnit, new Vector2(0.5f, 0.5f));
         }
 
+        public static Sprite LoadWeaponSprite(Core.WeaponType weaponType, float pixelsPerUnit = 100f)
+        {
+            string key = null;
+            switch (weaponType)
+            {
+                case Core.WeaponType.WindTome: key = "weapon_wind_tome"; break;
+                case Core.WeaponType.BloodmoonKatana: key = "weapon_bloodmoon_katana"; break;
+                case Core.WeaponType.ForgeHammer: key = "weapon_forge_hammer"; break;
+                case Core.WeaponType.CyberLightblade: key = "weapon_cyber_lightblade"; break;
+                case Core.WeaponType.CelestialRing: key = "weapon_celestial_ring"; break;
+                case Core.WeaponType.BossScepterBlade: key = "weapon_boss_scepter"; break;
+                case Core.WeaponType.BossVoidScythe: key = "weapon_boss_void_scythe"; break;
+            }
+            if (string.IsNullOrEmpty(key)) return null;
+            return LoadSpriteCached("Art/Weapons/" + key, pixelsPerUnit, new Vector2(0.5f, 0.5f));
+        }
+
         public static Sprite LoadArenaSprite(string key, float pixelsPerUnit = 100f)
         {
             return LoadSpriteCached("Art/Arenas/" + key, pixelsPerUnit, new Vector2(0.5f, 0.5f));

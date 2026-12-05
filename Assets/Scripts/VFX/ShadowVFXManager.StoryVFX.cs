@@ -522,15 +522,18 @@ namespace ShadowFight2D.VFX
         public void SpawnBloodSiphonStream(Vector3 fromPos, Vector3 toPos)
         {
             Color bloodGlow = new Color(0.82f, 0.06f, 0.10f, 0.95f);
+            Sprite orbSpr = ArtAssetLoader.LoadKenneyVfxSprite("light_01") ?? ProceduralSprites.GetCircle(32);
+            Material hdrAdd = GraphicsPipelineBootstrap.GetSharedAdditiveGlowMaterial();
             for (int i = 0; i < 5; i++)
             {
                 GameObject orb = new GameObject("BloodSiphonOrb");
                 orb.transform.position = fromPos + new Vector3(Random.Range(-0.35f, 0.35f), Random.Range(-0.35f, 0.35f), 0f);
-                orb.transform.localScale = Vector3.one * Random.Range(0.20f, 0.34f);
+                orb.transform.localScale = Vector3.one * Random.Range(0.32f, 0.52f);
 
                 SpriteRenderer sr = orb.AddComponent<SpriteRenderer>();
-                sr.sprite = ProceduralSprites.GetCircle(32);
-                sr.color = bloodGlow;
+                sr.sprite = orbSpr;
+                sr.sharedMaterial = hdrAdd;
+                sr.color = GraphicsPipelineBootstrap.ToHDRColor(bloodGlow, 1.65f);
                 sr.sortingOrder = 23;
 
                 StartCoroutine(AnimateBloodSiphonOrb(orb, sr, orb.transform.position, toPos, 0.38f + i * 0.06f));
@@ -664,11 +667,11 @@ namespace ShadowFight2D.VFX
             beam.transform.rotation = Quaternion.Euler(0f, 0f, ang);
 
             SpriteRenderer sr = beam.AddComponent<SpriteRenderer>();
-            sr.sprite = ProceduralSprites.GetSolidSquare(32);
+            sr.sprite = GetFeatheredBeamSprite();
             sr.sharedMaterial = GraphicsPipelineBootstrap.GetSharedAdditiveGlowMaterial();
-            sr.color = GraphicsPipelineBootstrap.ToHDRColor(new Color(0.15f, 0.94f, 1.00f, 0.92f), 1.65f);
+            sr.color = GraphicsPipelineBootstrap.ToHDRColor(new Color(0.15f, 0.94f, 1.00f, 0.96f), 1.75f);
             sr.sortingOrder = 23;
-            ProceduralSprites.SetWorldSize(beam.transform, sr.sprite, dist, 0.26f);
+            ProceduralSprites.SetWorldSize(beam.transform, sr.sprite, dist, 0.48f);
             SpawnKenneyAdditiveBurst(toPos, "spark_05", new Color(0.05f, 0.94f, 1.00f), 0.55f, 1.75f, duration * 0.85f, 220f, 24, 1.65f, 0.90f);
 
             StartCoroutine(AnimateFadeBeam(beam, sr, duration));
@@ -726,8 +729,9 @@ namespace ShadowFight2D.VFX
             ParticleVFXFactory.SpawnHitBurstParticles(center, neonCyan, 20, 11f, 1.15f);
             SpawnDigitalShards(center, neonCyan, 16);
 
-            // Intersecting X and + HDR neon laser lines
+            // Intersecting X and + Feathered HDR neon laser beams (no flat rectangle edges!)
             Material hdrAdd = GraphicsPipelineBootstrap.GetSharedAdditiveGlowMaterial();
+            Sprite beamSpr = GetFeatheredBeamSprite();
             float[] angles = { 0f, 45f, 90f, 135f };
             for (int i = 0; i < angles.Length; i++)
             {
@@ -735,11 +739,11 @@ namespace ShadowFight2D.VFX
                 line.transform.position = center;
                 line.transform.rotation = Quaternion.Euler(0f, 0f, angles[i]);
                 SpriteRenderer sr = line.AddComponent<SpriteRenderer>();
-                sr.sprite = ProceduralSprites.GetSolidSquare(16);
+                sr.sprite = beamSpr;
                 sr.sharedMaterial = hdrAdd;
-                sr.color = GraphicsPipelineBootstrap.ToHDRColor((i % 2 == 0) ? neonCyan : new Color(0.90f, 0.98f, 1f, 0.95f), 1.65f);
+                sr.color = GraphicsPipelineBootstrap.ToHDRColor((i % 2 == 0) ? neonCyan : new Color(0.90f, 0.98f, 1f, 0.95f), 1.75f);
                 sr.sortingOrder = 24;
-                ProceduralSprites.SetWorldSize(line.transform, sr.sprite, radius * 2.25f, 0.16f);
+                ProceduralSprites.SetWorldSize(line.transform, sr.sprite, radius * 2.35f, 0.36f);
                 StartCoroutine(AnimateFadeBeam(line, sr, 0.26f));
             }
         }
@@ -792,15 +796,18 @@ namespace ShadowFight2D.VFX
             SpawnKenneyAdditiveBurst(center, "spark_06", Color.white, scale * 0.28f, scale * 1.05f, 0.38f, -150f, 7, 1.60f, 0.80f);
             if (GraphicsPipelineBootstrap.Instance != null) GraphicsPipelineBootstrap.Instance.PulseBloom(0.55f, 2.0f);
             int rays = crackPercent >= 60f ? 8 : 6;
+            Sprite crackBeam = GetFeatheredBeamSprite();
+            Material hdrAdd = GraphicsPipelineBootstrap.GetSharedAdditiveGlowMaterial();
             for (int i = 0; i < rays; i++)
             {
                 GameObject ray = new GameObject($"SpaceCrackRay_{i}");
                 ray.transform.position = center;
                 ray.transform.rotation = Quaternion.Euler(0f, 0f, i * (180f / rays) + Random.Range(-10f, 10f));
-                ray.transform.localScale = new Vector3(scale * 1.48f, Mathf.Lerp(0.11f, 0.20f, ratio), 1f);
                 SpriteRenderer sr = ray.AddComponent<SpriteRenderer>();
-                sr.sprite = ProceduralSprites.GetSolidSquare(16);
-                sr.color = crackCol;
+                sr.sprite = crackBeam;
+                sr.sharedMaterial = hdrAdd;
+                sr.color = GraphicsPipelineBootstrap.ToHDRColor(crackCol, 1.55f);
+                ProceduralSprites.SetWorldSize(ray.transform, sr.sprite, scale * 1.55f, Mathf.Lerp(0.28f, 0.48f, ratio));
                 // Keep sortingOrder behind fighters and pillars so player sightlines remain crystal clear
                 sr.sortingOrder = 5;
                 StartCoroutine(AnimateFadeBeam(ray, sr, 0.48f));
@@ -977,35 +984,36 @@ namespace ShadowFight2D.VFX
 
             Vector3 center = origin + new Vector3(facingDir * (length * 0.5f), 0f, 0f);
             Material hdrAdd = GraphicsPipelineBootstrap.GetSharedAdditiveGlowMaterial();
+            Sprite beamSpr = GetFeatheredBeamSprite();
 
             GameObject outerBeam = new GameObject("ImperialJudgmentBeamOuter");
             outerBeam.transform.position = center;
             var osr = outerBeam.AddComponent<SpriteRenderer>();
-            osr.sprite = ProceduralSprites.GetSolidSquare(32);
+            osr.sprite = beamSpr;
             osr.sharedMaterial = hdrAdd;
-            osr.color = GraphicsPipelineBootstrap.ToHDRColor(new Color(imperialCrimson.r, imperialCrimson.g, imperialCrimson.b, 0.68f), 1.55f);
+            osr.color = GraphicsPipelineBootstrap.ToHDRColor(new Color(imperialCrimson.r, imperialCrimson.g, imperialCrimson.b, 0.78f), 1.65f);
             osr.sortingOrder = 21;
-            ProceduralSprites.SetWorldSize(outerBeam.transform, osr.sprite, length, 2.05f);
+            ProceduralSprites.SetWorldSize(outerBeam.transform, osr.sprite, length, 3.10f);
             StartCoroutine(AnimateFadeBeam(outerBeam, osr, duration));
 
             GameObject midBeam = new GameObject("ImperialJudgmentBeamGold");
             midBeam.transform.position = center;
             var msr = midBeam.AddComponent<SpriteRenderer>();
-            msr.sprite = ProceduralSprites.GetSolidSquare(32);
+            msr.sprite = beamSpr;
             msr.sharedMaterial = hdrAdd;
-            msr.color = GraphicsPipelineBootstrap.ToHDRColor(new Color(royalGold.r, royalGold.g, royalGold.b, 0.95f), 1.70f);
+            msr.color = GraphicsPipelineBootstrap.ToHDRColor(new Color(royalGold.r, royalGold.g, royalGold.b, 0.98f), 1.80f);
             msr.sortingOrder = 22;
-            ProceduralSprites.SetWorldSize(midBeam.transform, msr.sprite, length, 1.15f);
+            ProceduralSprites.SetWorldSize(midBeam.transform, msr.sprite, length, 1.85f);
             StartCoroutine(AnimateFadeBeam(midBeam, msr, duration * 0.92f));
 
             GameObject coreBeam = new GameObject("ImperialJudgmentBeamCore");
             coreBeam.transform.position = center;
             var csr = coreBeam.AddComponent<SpriteRenderer>();
-            csr.sprite = ProceduralSprites.GetSolidSquare(32);
+            csr.sprite = beamSpr;
             csr.sharedMaterial = hdrAdd;
-            csr.color = GraphicsPipelineBootstrap.ToHDRColor(Color.white, 1.85f);
+            csr.color = GraphicsPipelineBootstrap.ToHDRColor(Color.white, 1.95f);
             csr.sortingOrder = 23;
-            ProceduralSprites.SetWorldSize(coreBeam.transform, csr.sprite, length, 0.42f);
+            ProceduralSprites.SetWorldSize(coreBeam.transform, csr.sprite, length, 0.72f);
             StartCoroutine(AnimateFadeBeam(coreBeam, csr, duration * 0.78f));
 
             SpawnKenneyAdditiveBurst(origin, "magic_01", royalGold, 1.6f, 4.6f, duration, 180f, 24, 1.70f, 0.95f);
@@ -1027,26 +1035,27 @@ namespace ShadowFight2D.VFX
             float ang = Mathf.Atan2(diff.y, diff.x) * Mathf.Rad2Deg;
 
             Material hdrAdd = GraphicsPipelineBootstrap.GetSharedAdditiveGlowMaterial();
+            Sprite beamSpr = GetFeatheredBeamSprite();
             GameObject outer = new GameObject("ChaosRiftOuter");
             outer.transform.position = mid;
             outer.transform.rotation = Quaternion.Euler(0f, 0f, ang);
             var osr = outer.AddComponent<SpriteRenderer>();
-            osr.sprite = ProceduralSprites.GetSolidSquare(32);
+            osr.sprite = beamSpr;
             osr.sharedMaterial = hdrAdd;
-            osr.color = GraphicsPipelineBootstrap.ToHDRColor(new Color(0.75f, 0.14f, 0.98f, 0.92f), 1.65f);
+            osr.color = GraphicsPipelineBootstrap.ToHDRColor(new Color(0.82f, 0.14f, 1.00f, 0.96f), 1.75f);
             osr.sortingOrder = 22;
-            ProceduralSprites.SetWorldSize(outer.transform, osr.sprite, dist, 0.52f);
+            ProceduralSprites.SetWorldSize(outer.transform, osr.sprite, dist, 1.05f);
             StartCoroutine(AnimateFadeBeam(outer, osr, duration));
 
             GameObject core = new GameObject("ChaosRiftCore");
             core.transform.position = mid;
             core.transform.rotation = Quaternion.Euler(0f, 0f, ang);
             var csr = core.AddComponent<SpriteRenderer>();
-            csr.sprite = ProceduralSprites.GetSolidSquare(32);
+            csr.sprite = beamSpr;
             csr.sharedMaterial = hdrAdd;
-            csr.color = GraphicsPipelineBootstrap.ToHDRColor(new Color(1.00f, 0.88f, 0.95f, 0.98f), 1.85f);
+            csr.color = GraphicsPipelineBootstrap.ToHDRColor(new Color(1.00f, 0.92f, 0.98f, 1.00f), 1.95f);
             csr.sortingOrder = 23;
-            ProceduralSprites.SetWorldSize(core.transform, csr.sprite, dist, 0.16f);
+            ProceduralSprites.SetWorldSize(core.transform, csr.sprite, dist, 0.36f);
             StartCoroutine(AnimateFadeBeam(core, csr, duration));
 
             SpawnKenneyAdditiveBurst(mid, "spark_05", new Color(0.95f, 0.14f, 0.48f), 0.75f, 2.4f, duration * 0.85f, 240f, 24, 1.70f, 0.92f);

@@ -412,24 +412,27 @@ namespace ShadowFight2D.Fighters
             }
 
             // Elite 3 visual-only "Lò Nung Nóng Dần" (< 50% HP) — strictly NO stat changes!
-            if (skinType == SkinType.BossForgeMaster && _forgeCrackRenderers != null && !IsDead)
+            if (skinType == SkinType.BossForgeMaster && !IsDead)
             {
                 bool heatedUp = currentHealth < maxHealth * 0.50f;
                 bool overheated = bossMechanic != null && bossMechanic.isOverheated;
-                float pulseSpeed = heatedUp ? 7.5f : 3.2f;
-                float pulse = 0.65f + 0.35f * Mathf.Sin(Time.time * pulseSpeed);
-
-                Color crackCol = overheated
-                    ? new Color(0.35f, 0.28f, 0.24f, 0.75f)
-                    : (heatedUp
-                        ? Color.Lerp(new Color(1f, 0.37f, 0.10f), new Color(1f, 0.78f, 0.18f), pulse)
-                        : Color.Lerp(new Color(0.55f, 0.12f, 0.12f), new Color(0.88f, 0.25f, 0.10f), pulse));
-
-                for (int i = 0; i < _forgeCrackRenderers.Length; i++)
+                if (_forgeCrackRenderers != null)
                 {
-                    if (_forgeCrackRenderers[i] != null)
+                    float pulseSpeed = heatedUp ? 7.5f : 3.2f;
+                    float pulse = 0.65f + 0.35f * Mathf.Sin(Time.time * pulseSpeed);
+
+                    Color crackCol = overheated
+                        ? new Color(0.35f, 0.28f, 0.24f, 0.75f)
+                        : (heatedUp
+                            ? Color.Lerp(new Color(1f, 0.37f, 0.10f), new Color(1f, 0.78f, 0.18f), pulse)
+                            : Color.Lerp(new Color(0.55f, 0.12f, 0.12f), new Color(0.88f, 0.25f, 0.10f), pulse));
+
+                    for (int i = 0; i < _forgeCrackRenderers.Length; i++)
                     {
-                        _forgeCrackRenderers[i].color = crackCol;
+                        if (_forgeCrackRenderers[i] != null)
+                        {
+                            _forgeCrackRenderers[i].color = crackCol;
+                        }
                     }
                 }
 
@@ -441,7 +444,7 @@ namespace ShadowFight2D.Fighters
                         _forgeEmberTimer = 0f;
                         if (ShadowVFXManager.Instance != null)
                         {
-                            ShadowVFXManager.Instance.SpawnHitSparks(transform.position + new Vector3(Random.Range(-0.45f, 0.45f), Random.Range(-0.2f, 0.4f), 0f), new Color(1f, 0.45f, 0.12f), 2);
+                            ShadowVFXManager.Instance.SpawnHitSparks(transform.position + new Vector3(Random.Range(-0.45f, 0.45f), Random.Range(-0.2f, 0.6f), 0f), new Color(1f, 0.45f, 0.12f), 2);
                         }
                     }
                 }
@@ -538,8 +541,10 @@ namespace ShadowFight2D.Fighters
                 _eyeRenderer,
                 _rb
             );
+            _bossOverhaulRig = v2Rig;
             if (v2Rig != null && v2Rig.HasHighResBossArt)
             {
+                AttachHighResBossMechanicOverlays();
                 return;
             }
 
@@ -594,6 +599,42 @@ namespace ShadowFight2D.Fighters
         /// Elite 1 — Đại Sư Huynh: Righteous Thái Cổ Môn aesthetic
         /// (Ivory-white Daoist robe, Jade Emerald trim #4EE2EC, pale cyan aura, gold crown & fluttering silk ribbons).
         /// </summary>
+        private void AttachHighResBossMechanicOverlays()
+        {
+            if (_skinDecorRoot == null) return;
+            Material hdrAdd = GraphicsPipelineBootstrap.GetSharedAdditiveGlowMaterial();
+
+            if (skinType == SkinType.BossCyberCommander)
+            {
+                // Sleek rotating HDR Titan Virtual Shield barrier when Elite 4 activates Cyber Titan Morph
+                _cyberHexShieldVisual = new GameObject("CyberTitanArtHexShield");
+                _cyberHexShieldVisual.transform.SetParent(_skinDecorRoot.transform, false);
+                _cyberHexShieldVisual.transform.localPosition = new Vector3(0f, 0.58f, -0.02f);
+                _cyberHexShieldVisual.transform.localScale = Vector3.one * 2.55f;
+                var shieldSr = _cyberHexShieldVisual.AddComponent<SpriteRenderer>();
+                shieldSr.sprite = ArtAssetLoader.LoadKenneyVfxSprite("magic_05") ?? ProceduralSprites.GetRing(128, 0.10f);
+                shieldSr.sharedMaterial = hdrAdd;
+                Color sCol = GraphicsPipelineBootstrap.ToHDRColor(new Color(0.05f, 0.92f, 1.00f), 1.35f);
+                sCol.a = 0.62f;
+                shieldSr.color = sCol;
+                shieldSr.sortingOrder = 13;
+                _cyberHexShieldVisual.SetActive(false);
+            }
+            else if (skinType == SkinType.BossVoidSovereign)
+            {
+                // Glowing chest-core indicator that flashes bright white-gold during 1.4s Backlash (x1.5 vulnerability)
+                GameObject coreGem = new GameObject("VoidArtBacklashCore");
+                coreGem.transform.SetParent(_skinDecorRoot.transform, false);
+                coreGem.transform.localPosition = new Vector3(0f, 0.78f, -0.02f);
+                coreGem.transform.localScale = Vector3.one * 0.58f;
+                _voidSovereignGemRenderer = coreGem.AddComponent<SpriteRenderer>();
+                _voidSovereignGemRenderer.sprite = ArtAssetLoader.LoadKenneyVfxSprite("star_07") ?? ProceduralSprites.GetDiamondStar(64);
+                _voidSovereignGemRenderer.sharedMaterial = hdrAdd;
+                _voidSovereignGemRenderer.color = new Color(0.85f, 0.18f, 0.82f, 0.85f);
+                _voidSovereignGemRenderer.sortingOrder = 13;
+            }
+        }
+
         private void BuildBossBrotherSkin()
         {
             Color ivory = new Color(0.95f, 0.98f, 1.00f);

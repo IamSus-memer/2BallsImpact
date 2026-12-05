@@ -1,12 +1,12 @@
 ﻿=== UNITY ENGINE VERIFICATION: BOSS RAID STEP 7 (HUD, SPECTATOR & SCOREBOARD) ===
 Unity Version: 6000.5.9f1
-Timestamp: 2026-12-05 14:58:10
+Timestamp: 2026-12-05 23:25:03
 
   [PASS] Multi-bar Boss HP layers have 3 distinct tier colors (×3 Violet, ×2 Amber, ×1 Crimson)
   [PASS] Chaos Phase 2 shifts multi-bar palette dynamically
   [PASS] FormatRaidTime formats mm:ss.f accurately (02:05.4)
   [PASS] 3P Final Boss Raid started for HUD verification
-  [PASS] Final Boss Phase 1 runtime title correct: '👑 VỊ VUA HẮC HÓA — HOÀNG ĐẾ PHÁN QUYẾT (PHASE 1)'
+  [PASS] Final Boss Phase 1 runtime title hides Phase 2 spoiler: '👑 VỊ VUA HẮC HÓA — HOÀNG ĐẾ PHÁN QUYẾT'
   [PASS] Final Boss Phase 2 auto-switches title to: '👑 CHÚA TỂ HỖN MANG (PHASE 2)'
   [PASS] Alive local fighter: IsLocalRaidSpectator=false, IsLocalRaidSpectatorOrDowned=false
   [PASS] Downed local fighter: still Fighter (not pure Spectator), spectator camera switcher enabled

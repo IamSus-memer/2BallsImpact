@@ -60,6 +60,7 @@ namespace ShadowFight2D.Editor
                 VerifyGeneratedArtAssets();
                 VerifyAll7BossV2RigsAnd11WeaponTrails();
                 VerifyAllNewArenasV2AndColliderInvariant();
+                VerifyBugfixRegressions();
             }
             catch (Exception ex)
             {
@@ -83,7 +84,7 @@ namespace ShadowFight2D.Editor
         {
             Check("AI V2 Anti-Jitter Deadzone & Pacing Constants",
                 Mathf.Approximately(FighterAI.FACING_DEADZONE, 0.55f)
-                && Mathf.Approximately(FighterAI.FINAL_BOSS_P2_GLOBAL_SKILL_CD, 3.0f)
+                && Mathf.Approximately(FighterAI.FINAL_BOSS_P2_GLOBAL_SKILL_CD, 3.5f)
                 && Mathf.Approximately(FighterAI.FINAL_BOSS_P2_PUNISH_WINDOW, 0.95f),
                 $"deadzone={FighterAI.FACING_DEADZONE}, p2GlobalCD={FighterAI.FINAL_BOSS_P2_GLOBAL_SKILL_CD}, punish={FighterAI.FINAL_BOSS_P2_PUNISH_WINDOW}");
 
@@ -146,12 +147,48 @@ namespace ShadowFight2D.Editor
 
         private static void VerifyGeneratedArtAssets()
         {
-            Texture2D c2 = ArtAssetLoader.LoadCutsceneTexture("cutscene_prologue_2");
-            Texture2D pHero = ArtAssetLoader.LoadPortraitTexture("portrait_hero");
-            Texture2D pElite1 = ArtAssetLoader.LoadPortraitTexture("portrait_elite1");
-            Check("Generated V2 Cutscene & Character Portraits Loadable",
-                c2 != null && pHero != null && pElite1 != null,
-                $"cutscene_prologue_2={c2 != null}, portrait_hero={pHero != null}, portrait_elite1={pElite1 != null}");
+            string[] cutscenes = { "cutscene_prologue_1", "cutscene_prologue_2", "cutscene_prologue_3", "cutscene_prologue_4", "cutscene_ending" };
+            int csLoaded = 0;
+            for (int i = 0; i < cutscenes.Length; i++)
+                if (ArtAssetLoader.LoadCutsceneTexture(cutscenes[i]) != null) csLoaded++;
+
+            string[] portraits = {
+                "portrait_hero", "portrait_creep_ch1", "portrait_creep_ch2", "portrait_creep_ch3", "portrait_creep_ch4", "portrait_creep_ch5",
+                "portrait_elite1", "portrait_elite2", "portrait_elite3", "portrait_elite4", "portrait_elite5",
+                "portrait_boss_p1", "portrait_boss_p2"
+            };
+            int portLoaded = 0;
+            for (int i = 0; i < portraits.Length; i++)
+                if (ArtAssetLoader.LoadPortraitTexture(portraits[i]) != null) portLoaded++;
+
+            string[] bossKeys = {
+                "boss_elite1_wind", "boss_elite2_bloodmoon", "boss_elite3_forge",
+                "boss_elite4_cyber", "boss_elite5_astral", "boss_final_p1_emperor", "boss_final_p2_void"
+            };
+            int bossLoaded = 0;
+            for (int i = 0; i < bossKeys.Length; i++)
+                if (ArtAssetLoader.LoadBossSprite(bossKeys[i]) != null) bossLoaded++;
+
+            string[] arenaKeys = {
+                "arena_ch1_bamboo_gate", "arena_ch2_blood_shrine", "arena_ch3_obsidian_forge",
+                "arena_ch4_neon_citadel", "arena_ch5_astral_sanctum", "arena_ch6_palace_intact", "arena_ch6_chaos_ruined"
+            };
+            int arenaLoaded = 0;
+            for (int i = 0; i < arenaKeys.Length; i++)
+                if (ArtAssetLoader.LoadArenaSprite(arenaKeys[i]) != null) arenaLoaded++;
+
+            WeaponType[] storyWeapons = {
+                WeaponType.WindTome, WeaponType.BloodmoonKatana, WeaponType.ForgeHammer,
+                WeaponType.CyberLightblade, WeaponType.CelestialRing,
+                WeaponType.BossScepterBlade, WeaponType.BossVoidScythe
+            };
+            int weaponsLoaded = 0;
+            for (int i = 0; i < storyWeapons.Length; i++)
+                if (ArtAssetLoader.LoadWeaponSprite(storyWeapons[i]) != null) weaponsLoaded++;
+
+            Check("Complete 39/39 Art Suite Loadable (5 Cutscenes, 13 Portraits, 7 Boss PNGs, 7 Arenas, 7 Weapons)",
+                csLoaded == 5 && portLoaded == 13 && bossLoaded == 7 && arenaLoaded == 7 && weaponsLoaded == 7,
+                $"cutscenes={csLoaded}/5, portraits={portLoaded}/13, bosses={bossLoaded}/7, arenas={arenaLoaded}/7, weapons={weaponsLoaded}/7");
         }
 
         private static void VerifyAll7BossV2RigsAnd11WeaponTrails()
@@ -179,10 +216,10 @@ namespace ShadowFight2D.Editor
                 bool hasPs = decor.GetComponentInChildren<ParticleSystem>() != null;
                 bool colIntact = Mathf.Approximately(col.radius, 0.55f) && host.transform.localScale == Vector3.one;
 
-                if (rig != null && hasOuter && hasInner && hasRim && hasPs && colIntact) rigsOk++;
+                if (rig != null && rig.HasHighResBossArt && hasOuter && hasInner && hasRim && hasPs && colIntact) rigsOk++;
                 UnityEngine.Object.DestroyImmediate(host);
             }
-            Check("All 7 Boss & Elite V2 Visual Rigs (Kenney HDR Halos + Rim + ParticleSystem + Hitbox Intact)",
+            Check("All 7 Boss & Elite V2 Visual Rigs (7/7 High-Res PNG + Kenney HDR Halos + Rim + PS + Hitbox Intact)",
                 rigsOk == bossSkins.Length,
                 $"{rigsOk}/{bossSkins.Length} Boss rigs verified");
 
@@ -249,6 +286,127 @@ namespace ShadowFight2D.Editor
                 raidOk == 5, $"{raidOk}/5 Raid themes verified");
 
             UnityEngine.Object.DestroyImmediate(abGo);
+        }
+
+        private static void VerifyBugfixRegressions()
+        {
+            // 1. URP 2D Sprite Additive HDR Shader check (must sample _MainTex and compile cleanly!)
+            Material addMat = GraphicsPipelineBootstrap.GetSharedAdditiveGlowMaterial();
+            bool hasShader = addMat != null && addMat.shader != null && addMat.shader.name == "ShadowFight2D/URP2D/SpriteAdditiveHDR";
+            bool hasMainTex = addMat != null && addMat.HasProperty("_MainTex");
+            Check("URP 2D SF2D_SpriteAdditiveHDR Shader Active & Samples _MainTex",
+                hasShader && hasMainTex,
+                $"shader={(addMat != null && addMat.shader != null ? addMat.shader.name : "null")}, hasMainTex={hasMainTex}");
+
+            // 2. High-Res Boss Art HitFlash Tint Hook (Elite 1 PNG)
+            GameObject bossGo = new GameObject("TestBossArtTint");
+            SpriteRenderer bodySr = bossGo.AddComponent<SpriteRenderer>();
+            BossVisualOverhaulRig rig = BossVisualOverhaulRig.AttachToBoss(bossGo.transform, SkinType.BossBrother, bodySr, null, null, null);
+            bool tintOk = false;
+            if (rig != null && rig.HasHighResBossArt)
+            {
+                Color testRed = new Color(1f, 0.3f, 0.3f, 1f);
+                rig.SetArtTint(testRed);
+                Transform artTr = FindDescendantByName(rig.transform, "BossHighResArtBody");
+                SpriteRenderer artSr = artTr != null ? artTr.GetComponent<SpriteRenderer>() : null;
+                tintOk = artSr != null && Mathf.Approximately(artSr.color.g, 0.3f);
+            }
+            UnityEngine.Object.DestroyImmediate(bossGo);
+            Check("High-Res Boss Art HitFlash/Death Tint Hook (Elite 1 PNG)", tintOk);
+
+            // 3. Zero-Spoiler Pre-Battle Strings (Chapter 6 & ChaosThrone Title)
+            Story.StoryChapterInfo ch6 = Story.StoryDatabase.GetChapter(6);
+            string arenaTitle = FighterCustomization.GetArenaTitle(ArenaType.ChaosThrone);
+            bool zeroSpoiler = ch6 != null
+                && !ch6.chapterTitle.Contains("HỖN MANG")
+                && !ch6.chapterSubtitle.Contains("Đổ Vỡ")
+                && !arenaTitle.Contains("Hỗn Mang")
+                && !arenaTitle.Contains("Đổ Vỡ");
+            Check("Zero-Spoiler Chapter 6 Title/Subtitle & ChaosThrone Arena Title",
+                zeroSpoiler, $"ch6='{ch6?.chapterTitle}', sub='{ch6?.chapterSubtitle}', arena='{arenaTitle}'");
+
+            // 4. ChaosThrone Art Backdrop: No legacy procedural PillarShaft/SplitThrone overlap & Single Depth Fog layer
+            GameObject ctGo = new GameObject("TestChaosThroneArtClean");
+            ArenaBuilder ctAb = ctGo.AddComponent<ArenaBuilder>();
+            ctAb.currentArenaType = ArenaType.ChaosThrone;
+            ctAb.BuildArena();
+            bool hasP1Art = FindDescendantByName(ctAb.transform, "ArenaArtBackdrop_arena_ch6_palace_intact") != null;
+            bool hasP2Art = FindDescendantByName(ctAb.transform, "ArenaArtBackdrop_arena_ch6_chaos_ruined") != null;
+            bool noLegacyP1Pillars = FindDescendantByName(ctAb.transform, "PillarShaft_0") == null
+                && FindDescendantByName(ctAb.transform, "ThroneBackPlate") == null;
+            bool noLegacyP2Pillars = FindDescendantByName(ctAb.transform, "RuinedPillar_0") == null
+                && FindDescendantByName(ctAb.transform, "SplitThroneLeft") == null;
+            Transform p1Group = FindDescendantByName(ctAb.transform, "ChaosThrone_Phase1_GoldenPalace");
+            Transform p2Group = FindDescendantByName(ctAb.transform, "ChaosThrone_Phase2_RuinedVoid");
+            int p1FogCount = CountDescendantsByName(p1Group, "ArenaDepthSeparationFog");
+            int p2FogCount = CountDescendantsByName(p2Group, "ArenaDepthSeparationFog");
+            UnityEngine.Object.DestroyImmediate(ctGo);
+            Check("ChaosThrone P1/P2 Art Backdrops Hide Legacy Boxy Pillars & Single Depth Fog",
+                hasP1Art && hasP2Art && noLegacyP1Pillars && noLegacyP2Pillars && p1FogCount == 1 && p2FogCount == 1,
+                $"p1Art={hasP1Art}, p2Art={hasP2Art}, noP1Box={noLegacyP1Pillars}, noP2Box={noLegacyP2Pillars}, fogP1={p1FogCount}, fogP2={p2FogCount}");
+
+            // 5. Stage 21 Intro Dialogue Portrait Zero-Spoiler Check (must resolve to portrait_boss_p1, NOT portrait_boss_p2!)
+            Story.StoryStageDef st21 = Story.StoryDatabase.GetStage(21);
+            GameObject hudGo = new GameObject("TestHudPortrait");
+            UI.FightHUD hud = hudGo.AddComponent<UI.FightHUD>();
+            var resolveMi = typeof(UI.FightHUD).GetMethod("ResolveDialoguePortraitKey",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            string introPort = resolveMi != null && st21 != null && st21.introDialogue != null && st21.introDialogue.Length > 0
+                ? (string)resolveMi.Invoke(hud, new object[] { st21, false, st21.introDialogue[0].speaker, false })
+                : "";
+            string victoryPort = resolveMi != null && st21 != null && st21.victoryDialogue != null && st21.victoryDialogue.Length > 0
+                ? (string)resolveMi.Invoke(hud, new object[] { st21, false, st21.victoryDialogue[0].speaker, true })
+                : "";
+            UnityEngine.Object.DestroyImmediate(hudGo);
+            Check("Stage 21 Portrait Resolution (Intro=portrait_boss_p1 Zero-Spoiler, Victory=portrait_boss_p2)",
+                introPort == "portrait_boss_p1" && victoryPort == "portrait_boss_p2",
+                $"intro='{introPort}', victory='{victoryPort}'");
+
+            // 6. High-Res PNG Boss Mechanic Visual Overlays (Elite 4 CyberTitanArtHexShield & Boss P2 VoidArtBacklashCore)
+            var buildVisMi = typeof(Fighters.FighterController).GetMethod("BuildProceduralBody",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            GameObject f4Go = new GameObject("TestElite4Overlay");
+            Fighters.FighterController f4 = f4Go.AddComponent<Fighters.FighterController>();
+            if (buildVisMi != null) buildVisMi.Invoke(f4, null);
+            f4.ApplyCustomization(new Color(0f, 0.90f, 1f), SkinType.BossCyberCommander, 0);
+            bool hasCyberOverlay = FindDescendantByName(f4Go.transform, "CyberTitanArtHexShield") != null;
+            UnityEngine.Object.DestroyImmediate(f4Go);
+
+            GameObject f6Go = new GameObject("TestBossP2Overlay");
+            Fighters.FighterController f6 = f6Go.AddComponent<Fighters.FighterController>();
+            if (buildVisMi != null) buildVisMi.Invoke(f6, null);
+            f6.ApplyCustomization(new Color(0.95f, 0.16f, 0.48f), SkinType.BossVoidSovereign, 3);
+            bool hasVoidOverlay = FindDescendantByName(f6Go.transform, "VoidArtBacklashCore") != null;
+            UnityEngine.Object.DestroyImmediate(f6Go);
+            Check("High-Res Boss PNG Mechanic Overlays (Elite 4 HexShield & Final Boss P2 BacklashCore)",
+                hasCyberOverlay && hasVoidOverlay,
+                $"cyberShield={hasCyberOverlay}, voidCore={hasVoidOverlay}");
+
+            // 7. Creep vs Elite Damage Progression Sanity (no Creep dmgMult exceeds Chapter Elite 0.90x)
+            bool creepBalanced = true;
+            float maxCreepDmg = 0f;
+            foreach (var st in Story.StoryDatabase.GetAllStages())
+            {
+                if (st.kind == Story.StoryStageKind.Creep)
+                {
+                    maxCreepDmg = Mathf.Max(maxCreepDmg, st.enemyDamageMultiplier);
+                    if (st.enemyDamageMultiplier > 0.905f) creepBalanced = false;
+                }
+            }
+            Check("Story Creep Damage Progression Smooth (All Creeps <= 0.90x Elite Baseline)",
+                creepBalanced, $"maxCreepDmgMult={maxCreepDmg:F2}");
+        }
+
+        private static int CountDescendantsByName(Transform root, string targetName)
+        {
+            if (root == null) return 0;
+            int count = 0;
+            Transform[] all = root.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i].name == targetName) count++;
+            }
+            return count;
         }
 
         private static Transform FindDescendantByName(Transform root, string targetName)

@@ -165,9 +165,9 @@ namespace ShadowFight2D.Raid
                 arenaThemeLabel = "Đấu Trường Raid 50m (Bích Thủy)",
                 storyOriginalScale = 1.05f,
                 storyPhase2Scale = 0f,
-                baseHpPerBar = 1300,
+                baseHpPerBar = 1200,
                 phase2HpPerBar = 0,
-                baseDamageMultiplier = 1.0f,
+                baseDamageMultiplier = 0.90f,
                 accentColor = new Color(0.31f, 0.89f, 0.93f)
             },
             new RaidBossEntry
@@ -182,9 +182,9 @@ namespace ShadowFight2D.Raid
                 arenaThemeLabel = "Đấu Trường Raid 50m (Huyết Đền)",
                 storyOriginalScale = 1.08f,
                 storyPhase2Scale = 0f,
-                baseHpPerBar = 1500,
+                baseHpPerBar = 1350,
                 phase2HpPerBar = 0,
-                baseDamageMultiplier = 1.0f,
+                baseDamageMultiplier = 0.90f,
                 accentColor = new Color(0.88f, 0.14f, 0.22f)
             },
             new RaidBossEntry
@@ -199,9 +199,9 @@ namespace ShadowFight2D.Raid
                 arenaThemeLabel = "Đấu Trường Raid 50m (Lò Rèn)",
                 storyOriginalScale = 1.20f,
                 storyPhase2Scale = 0f,
-                baseHpPerBar = 1700,
+                baseHpPerBar = 1550,
                 phase2HpPerBar = 0,
-                baseDamageMultiplier = 1.0f,
+                baseDamageMultiplier = 0.90f,
                 accentColor = new Color(1.0f, 0.42f, 0.12f)
             },
             new RaidBossEntry
@@ -216,9 +216,9 @@ namespace ShadowFight2D.Raid
                 arenaThemeLabel = "Đấu Trường Raid 50m (Cyber)",
                 storyOriginalScale = 1.12f,
                 storyPhase2Scale = 0f,
-                baseHpPerBar = 1850,
+                baseHpPerBar = 1650,
                 phase2HpPerBar = 0,
-                baseDamageMultiplier = 1.0f,
+                baseDamageMultiplier = 0.90f,
                 accentColor = new Color(0.0f, 0.90f, 1.0f)
             },
             new RaidBossEntry
@@ -233,9 +233,9 @@ namespace ShadowFight2D.Raid
                 arenaThemeLabel = "Đấu Trường Raid 50m (Tinh Không)",
                 storyOriginalScale = 1.15f,
                 storyPhase2Scale = 0f,
-                baseHpPerBar = 1950,
+                baseHpPerBar = 1750,
                 phase2HpPerBar = 0,
-                baseDamageMultiplier = 1.0f,
+                baseDamageMultiplier = 0.90f,
                 accentColor = new Color(0.60f, 0.85f, 1.0f)
             },
             new RaidBossEntry
@@ -246,13 +246,13 @@ namespace ShadowFight2D.Raid
                 isFinalBoss = true,
                 raidArenaType = ArenaType.ChaosThrone,
                 raidDisplayName = "Vị Vua Hắc Hóa",
-                raidTitle = "BOSS CUỐI — HOÀNG ĐẾ PHÁN QUYẾT / CHÚA TỂ HỖN MANG",
-                arenaThemeLabel = "Ngai Vàng Hỗn Mang 50m (2 Phase)",
+                raidTitle = "BOSS CUỐI — HOÀNG ĐẾ PHÁN QUYẾT",
+                arenaThemeLabel = "Đại Điện Hoàng Kim 50m",
                 storyOriginalScale = 1.45f,
                 storyPhase2Scale = 1.75f,
-                baseHpPerBar = 1850,
-                phase2HpPerBar = 2350,
-                baseDamageMultiplier = 1.12f,
+                baseHpPerBar = 1750,
+                phase2HpPerBar = 2100,
+                baseDamageMultiplier = 1.00f,
                 accentColor = new Color(1.0f, 0.78f, 0.18f)
             }
         };

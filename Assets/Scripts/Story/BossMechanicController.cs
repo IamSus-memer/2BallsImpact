@@ -226,6 +226,7 @@ namespace ShadowFight2D.Story
             isBloodmoonCutsceneActive = true;
             _bloodmoonCutsceneIndex = 0;
             _bloodmoonCutsceneLineTimer = 0f;
+            if (ShadowVFXManager.Instance != null) ShadowVFXManager.Instance.CancelHitStop();
             Time.timeScale = 0f;
             ProceduralAudio.Play(SoundType.BloodmoonPulse, 0.95f, 0.90f);
             ProceduralAudio.Play(SoundType.KO_Gong, 0.72f, 0.68f);
@@ -269,7 +270,7 @@ namespace ShadowFight2D.Story
         }
 
         // Elite 3 (Giáp Tinh Kim Tôi Luyện) constants & runtime state
-        private const float ELITE3_DEFLECT_CHANCE = 0.30f;
+        private const float ELITE3_DEFLECT_CHANCE = 0.22f;
         private const float ELITE3_DEFLECT_DAMAGE_MULT = 0.60f; // 40% reduction
         private const int ELITE3_MAX_CONSECUTIVE_PROCS = 2;
         private const float ELITE3_DEFLECT_ICD = 0.45f;
@@ -292,7 +293,7 @@ namespace ShadowFight2D.Story
         private const float ELITE4_MORPH_COOLDOWN = 11.0f;
         private const float ELITE4_MORPH_SCALE_MULT = 1.22f;
         private const float ELITE4_MORPH_SPEED_MULT = 0.85f;
-        private const int ELITE4_ARMOR_SHIELD_MAX = 200;
+        private const int ELITE4_ARMOR_SHIELD_MAX = 150;
         private const float ELITE4_ARMOR_HP_DMG_MULT = 0.60f; // 40% direct HP damage reduction while shield holds
         private const float ELITE4_ARMOR_KB_RESIST = 0.80f;
         private const float ELITE4_ARMOR_BREAK_STUN = 1.10f;
@@ -327,7 +328,7 @@ namespace ShadowFight2D.Story
         private const float ELITE5_RITUAL_DELAY = 1.5f;
         private const float ELITE5_CRACK_INTERVAL = 2.0f;
         private const float ELITE5_CRACK_GROWTH = 12.0f;
-        private const int ELITE5_PILLAR_HP = 75;
+        private const int ELITE5_PILLAR_HP = 60;
 
         public bool isAstralTwinSpawned = false;
         public bool isOriginalIncapacitated = false;
@@ -842,6 +843,25 @@ namespace ShadowFight2D.Story
 
         private bool _phaseCinematicOwnsTimeScale = false;
 
+        public bool OwnsTimeScale => isActive && (isBloodmoonCutsceneActive || _phaseCinematicOwnsTimeScale);
+
+        /// <summary>
+        /// Zero-allocation check used by HitStop, Pause/Resume, and DemoMod so none of them
+        /// ever overwrite Time.timeScale while Bloodmoon Cutscene (0x) or Final Boss Phase Transition (0.30x/0.55x) is active.
+        /// </summary>
+        public static bool IsAnyBossOwningTimeScale()
+        {
+            if (GameManager.Instance != null && GameManager.Instance.player2 != null && GameManager.Instance.player2.bossMechanic != null)
+            {
+                if (GameManager.Instance.player2.bossMechanic.OwnsTimeScale) return true;
+            }
+            if (Raid.BossRaidManager.IsRaidActiveGlobal && Raid.BossRaidManager.Instance.RaidBoss != null && Raid.BossRaidManager.Instance.RaidBoss.bossMechanic != null)
+            {
+                if (Raid.BossRaidManager.Instance.RaidBoss.bossMechanic.OwnsTimeScale) return true;
+            }
+            return false;
+        }
+
         private void OnDisable()
         {
             EndPhaseCinematicCleanup();
@@ -888,6 +908,7 @@ namespace ShadowFight2D.Story
             // BEAT 1 (0.00s -> 0.55s real time): SLOW-MOTION 0.30x + LETTERBOX + CAMERA ZOOM LOCK ON BOSS
             // =========================================================================
             _phaseCinematicOwnsTimeScale = true;
+            if (ShadowVFXManager.Instance != null) ShadowVFXManager.Instance.CancelHitStop();
             Time.timeScale = 0.30f;
 
             ProceduralAudio.Play(SoundType.KO_Gong, 1.0f, 0.58f);
@@ -913,7 +934,7 @@ namespace ShadowFight2D.Story
                 ShadowVFXManager.Instance.SpawnStatusText(boss.transform.position + Vector3.up * 1.35f, "ĐỦ RỒI! SỨC MẠNH THẬT SỰ...", royalGold);
             }
 
-            int p2MaxHp = (stageDef != null && stageDef.phase2MaxHp > 0) ? stageDef.phase2MaxHp : 2350;
+            int p2MaxHp = (stageDef != null && stageDef.phase2MaxHp > 0) ? stageDef.phase2MaxHp : 2100;
             boss.maxHealth = p2MaxHp;
             Vector3 originPos = boss.transform.position;
 
@@ -1074,7 +1095,7 @@ namespace ShadowFight2D.Story
             // Swap Boss to Phase 2: BossVoidSovereign + BossVoidScythe + Balanced Mana/Stamina Pacing (V2)
             currentBossPhase = 2;
             boss.fighterName = "Chúa Tể Hỗn Mang";
-            boss.baseDamageMultiplier = 1.18f * (isRaidMode ? _raidDamageScaleMult : 1.0f);
+            boss.baseDamageMultiplier = 1.06f * (isRaidMode ? _raidDamageScaleMult : 1.0f);
             boss.moveSpeed = 9.5f * (isRaidMode ? (1f + raidBrokenBarsCount * raidEnrageSpeedBonus) : 1.0f);
             boss.jumpForce = 16.5f;
             boss.maxMana = 120f;
@@ -1852,7 +1873,7 @@ namespace ShadowFight2D.Story
             }
         }
 
-        private void EndElite1WindFlight(bool shotDown)
+        private void EndElite1WindFlight(bool shotDown, FighterController shotDownBy = null)
         {
             if (!isFlying) return;
             isFlying = false;
@@ -1865,7 +1886,7 @@ namespace ShadowFight2D.Story
                 boss.SetBossFlightPhysics(false, new Vector2(0f, shotDown ? -9.5f : -4.5f));
                 if (shotDown)
                 {
-                    NotifyMechanicBroken(player, "HẠ CẢNH NGỰ PHONG");
+                    NotifyMechanicBroken(shotDownBy != null ? shotDownBy : player, "HẠ CẢNH NGỰ PHONG");
                     boss.ApplyStoryLandingRecovery(0.55f);
                     if (ShadowVFXManager.Instance != null)
                     {
@@ -1950,7 +1971,7 @@ namespace ShadowFight2D.Story
             // Elite 1 counter-play: anti-air heavy / high-damage strike knocks Boss out of Ngự Phong Phi Hành
             if (mechanicId == BossMechanicId.Elite1_WindFlight && isFlying && finalDamage >= 45)
             {
-                EndElite1WindFlight(shotDown: true);
+                EndElite1WindFlight(shotDown: true, shotDownBy: attacker);
             }
 
             // Elite 2 Bloodmoon Domain aggressive counter-reward: hitting Boss heals Attacker 2% maxHP (0.60s CD) + 0.30s Root/Stun (5.0s immunity)
@@ -2029,8 +2050,9 @@ namespace ShadowFight2D.Story
                 if (!_finalBacklashOrbSpawned && boss != null)
                 {
                     _finalBacklashOrbSpawned = true;
-                    StoryHealOrb.SpawnNearBoss(boss.transform.position, player, ORB_HEAL_AMOUNT, ORB_LIFETIME);
-                    NotifyMechanicBroken(player, "PHẢN PHỆ HỖN MANG");
+                    FighterController punisher = attacker != null ? attacker : player;
+                    StoryHealOrb.SpawnNearBoss(boss.transform.position, punisher, ORB_HEAL_AMOUNT, ORB_LIFETIME);
+                    NotifyMechanicBroken(punisher, "PHẢN PHỆ HỖN MANG");
                 }
                 if (ShadowVFXManager.Instance != null && boss != null)
                 {
@@ -2116,7 +2138,7 @@ namespace ShadowFight2D.Story
                     hasSuperArmor = false;
                     isOverheated = true;
                     overheatRemaining = 2.5f;
-                    NotifyMechanicBroken(player, "PHÁ GIÁP");
+                    NotifyMechanicBroken(attacker != null ? attacker : player, "PHÁ GIÁP");
                     if (boss != null)
                     {
                         boss.ApplyHitStun(1.2f, new Vector2(-boss.facingDirection * 6f, 2f));
@@ -2273,13 +2295,14 @@ namespace ShadowFight2D.Story
             }
         }
 
-        public void OnPlayerSkillUsed(SkillId skill)
+        public void OnPlayerSkillUsed(SkillId skill, FighterController caster = null)
         {
-            if (!isActive || boss == null || player == null || boss.IsDead) return;
+            FighterController sourceHero = caster != null ? caster : player;
+            if (!isActive || boss == null || sourceHero == null || boss.IsDead) return;
 
             if (mechanicId == BossMechanicId.Elite4_CyberMimicTitan && !isOverheated)
             {
-                float dist = Vector2.Distance(boss.transform.position, player.transform.position);
+                float dist = Vector2.Distance(boss.transform.position, sourceHero.transform.position);
                 if (dist <= ELITE4_SCAN_RANGE)
                 {
                     hasMimickedSkill = true;
@@ -2289,7 +2312,7 @@ namespace ShadowFight2D.Story
 
                     if (ShadowVFXManager.Instance != null)
                     {
-                        ShadowVFXManager.Instance.SpawnCyberScanBeam(boss.transform.position + Vector3.up * 0.2f, player.transform.position, 0.35f);
+                        ShadowVFXManager.Instance.SpawnCyberScanBeam(boss.transform.position + Vector3.up * 0.2f, sourceHero.transform.position, 0.35f);
                         ShadowVFXManager.Instance.SpawnStatusText(boss.transform.position + Vector3.up * 0.9f, $"ĐÃ SAO CHÉP: {Skills.SkillData.GetDefault(skill).vietnameseTitle}!", new Color(1.00f, 0.82f, 0.40f));
                     }
                     ProceduralAudio.Play(SoundType.CyberScan, 0.88f, 1.05f);

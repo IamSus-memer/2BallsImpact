@@ -407,78 +407,80 @@ namespace ShadowFight2D.Arena
             p1FloorRoot.transform.SetParent(parent, false);
             p1FloorRoot.transform.position = new Vector3(0f, groundY, 0f);
             ArenaVisualCraft.BuildArchitecturalFloorVisuals(p1FloorRoot.transform, parent, arenaWidth, groundY, 6, new Color(0.15f, 0.12f, 0.11f), goldRich, goldRich);
-            ArenaVisualCraft.TryMountPanoramicArtBackdrop(parent, 6, arenaWidth, groundY, new Color(0.45f, 0.28f, 0.10f, 0.18f));
+            bool hasArtBg = ArenaVisualCraft.TryMountPanoramicArtBackdrop(parent, 6, arenaWidth, groundY, new Color(0.45f, 0.28f, 0.10f, 0.18f));
             ArenaVisualCraft.EnhanceArenaAtmosphereAndVFX(parent, 6, arenaWidth, groundY, goldRich, new Color(1.0f, 0.92f, 0.52f), new Color(0.45f, 0.28f, 0.10f, 0.18f));
 
             // Crimson royal carpet runner & floor glow
             CreateWorldSprite(parent, "PalaceCarpetStrip", sq, new Vector3(0f, groundY + 0.50f, 0f), arenaWidth * 0.76f, 0.20f, new Color(0.62f, 0.07f, 0.13f, 0.85f), -1);
             CreateWorldSprite(parent, "PalaceFloorGlow", halo, new Vector3(0f, groundY + 0.9f, 0f), 30f, 3.2f, new Color(1f, 0.82f, 0.30f, 0.16f), -4);
 
-            // 3. Diagonal royal light shafts streaming from high palace windows
-            float[] beamXs = { -17f, -8.5f, 0f, 8.5f, 17f };
-            for (int i = 0; i < beamXs.Length; i++)
-            {
-                GameObject beam = CreateWorldSprite(parent, $"PalaceLightShaft_{i}", fadeUp,
-                    new Vector3(beamXs[i], 3.8f, 0f), 4.2f, 17f, new Color(1f, 0.86f, 0.42f, 0.09f), -13);
-                beam.transform.rotation = Quaternion.Euler(0f, 0f, (i - 2) * -6f);
-            }
-
-            // 4. Grand Palace Upper Cornice & Vaulted Roof Trim
-            CreateWorldSprite(parent, "PalaceCeilingBeam", sq, new Vector3(0f, 10.6f, 0f), 56f, 1.4f, new Color(0.14f, 0.09f, 0.08f, 0.92f), -10);
-            CreateWorldSprite(parent, "PalaceCeilingGoldLine", sq, new Vector3(0f, 9.88f, 0f), 56f, 0.16f, goldRich, -9);
-
-            // 5. Six towering golden-carved Imperial Pillars + crimson royal silk banners between them
-            float[] pillarXs = { -21.5f, -14.5f, -6.5f, 6.5f, 14.5f, 21.5f };
-            for (int i = 0; i < pillarXs.Length; i++)
-            {
-                float px = pillarXs[i];
-                // Pedestal + column shaft + golden fluting + capital
-                CreateWorldSprite(parent, $"PillarBase_{i}", sq, new Vector3(px, groundY + 1.2f, 0f), 2.3f, 1.2f, marbleIvory, -9);
-                CreateWorldSprite(parent, $"PillarShaft_{i}", sq, new Vector3(px, 3.0f, 0f), 1.65f, 14.2f, pillarDark, -10);
-                CreateWorldSprite(parent, $"PillarGoldFluteL_{i}", sq, new Vector3(px - 0.45f, 3.0f, 0f), 0.10f, 13.4f, new Color(1f, 0.82f, 0.28f, 0.65f), -9);
-                CreateWorldSprite(parent, $"PillarGoldFluteR_{i}", sq, new Vector3(px + 0.45f, 3.0f, 0f), 0.10f, 13.4f, new Color(1f, 0.82f, 0.28f, 0.65f), -9);
-                CreateWorldSprite(parent, $"PillarCapital_{i}", sq, new Vector3(px, 9.6f, 0f), 2.5f, 0.9f, goldRich, -9);
-
-                // Ornate curved eave ornament & glowing lantern mount
-                GameObject lanternPivot = new GameObject($"PalaceLanternPivot_{i}");
-                lanternPivot.transform.SetParent(parent, false);
-                lanternPivot.transform.position = new Vector3(px, 9.1f, 0f);
-                CreateWorldSprite(lanternPivot.transform, $"LanternCord_{i}", sq, new Vector3(0f, -0.7f, 0f), 0.06f, 1.4f, goldRich, -8);
-                CreateWorldSprite(lanternPivot.transform, $"LanternBody_{i}", ProceduralSprites.GetLantern(48, 64), new Vector3(0f, -1.65f, 0f), 0.95f, 1.25f, new Color(1f, 0.85f, 0.35f), -7);
-                CreateWorldSprite(lanternPivot.transform, $"LanternAura_{i}", halo, new Vector3(0f, -1.65f, 0f), 3.6f, 3.6f, goldSoft, -8);
-                _palaceLanterns.Add(lanternPivot.transform);
-            }
-
-            // Crimson royal silk banners draped between pillar bays
-            float[] bannerXs = { -18f, -10.5f, 10.5f, 18f };
-            for (int i = 0; i < bannerXs.Length; i++)
-            {
-                float bx = bannerXs[i];
-                CreateWorldSprite(parent, $"SilkBanner_{i}", gradVert, new Vector3(bx, 5.2f, 0f), 2.1f, 7.6f, crimsonSilk, -11);
-                CreateWorldSprite(parent, $"SilkBorderL_{i}", sq, new Vector3(bx - 1.0f, 5.2f, 0f), 0.10f, 7.6f, goldRich, -10);
-                CreateWorldSprite(parent, $"SilkBorderR_{i}", sq, new Vector3(bx + 1.0f, 5.2f, 0f), 0.10f, 7.6f, goldRich, -10);
-                CreateWorldSprite(parent, $"SilkCrest_{i}", ProceduralSprites.GetCrown(96, 56), new Vector3(bx, 6.4f, 0f), 1.3f, 0.85f, goldRich, -10);
-            }
-
-            // 6. Central Stepped Dais & Grand Golden Imperial Throne (x = 0)
-            CreateWorldSprite(parent, "ThroneStep1", sq, new Vector3(0f, groundY + 0.95f, 0f), 10.8f, 0.55f, marbleIvory, -8);
-            CreateWorldSprite(parent, "ThroneStep2", sq, new Vector3(0f, groundY + 1.45f, 0f), 8.2f, 0.55f, marbleIvory, -8);
-            CreateWorldSprite(parent, "ThroneStepCarpet", sq, new Vector3(0f, groundY + 1.20f, 0f), 4.6f, 1.15f, crimsonSilk, -7);
-
-            // Rotating royal golden sun-halo behind Throne
+            // Rotating royal golden sun-halo behind center (subtle atmospheric accent when art backdrop is mounted)
             GameObject throneHaloObj = CreateWorldSprite(parent, "ImperialSunRing", ProceduralSprites.GetBaguaRing(128),
-                new Vector3(0f, groundY + 5.2f, 0f), 8.8f, 8.8f, new Color(1f, 0.84f, 0.30f, 0.32f), -11);
+                new Vector3(0f, groundY + 5.2f, 0f), 8.8f, 8.8f, new Color(1f, 0.84f, 0.30f, hasArtBg ? 0.16f : 0.32f), -11);
             _palaceThroneAura = throneHaloObj.transform;
-            CreateWorldSprite(parent, "ImperialBackGlow", halo, new Vector3(0f, groundY + 5.2f, 0f), 12f, 11f, new Color(1f, 0.78f, 0.22f, 0.22f), -12);
 
-            // Intact Golden Throne silhouette
-            CreateWorldSprite(parent, "ThroneBackPlate", ProceduralSprites.GetRoundedRect(128, 32, 8), new Vector3(0f, groundY + 4.4f, 0f), 3.8f, 5.6f, new Color(0.42f, 0.08f, 0.10f, 0.92f), -8);
-            CreateWorldSprite(parent, "ThroneGoldFrame", ProceduralSprites.GetRoundedRect(128, 32, 8), new Vector3(0f, groundY + 4.4f, 0f), 4.25f, 6.0f, goldRich, -9);
-            CreateWorldSprite(parent, "ThroneSeat", sq, new Vector3(0f, groundY + 2.3f, 0f), 4.8f, 1.2f, goldRich, -7);
-            CreateWorldSprite(parent, "ThroneArmL", sq, new Vector3(-2.1f, groundY + 3.0f, 0f), 0.7f, 1.6f, goldRich, -7);
-            CreateWorldSprite(parent, "ThroneArmR", sq, new Vector3(2.1f, groundY + 3.0f, 0f), 0.7f, 1.6f, goldRich, -7);
-            CreateWorldSprite(parent, "ThroneCrownApex", ProceduralSprites.GetCrown(96, 56), new Vector3(0f, groundY + 7.7f, 0f), 3.4f, 1.9f, goldRich, -7);
-            CreateWorldSprite(parent, "ThroneRoofOrnament", ProceduralSprites.GetCurvedTempleRoof(256, 96), new Vector3(0f, groundY + 9.8f, 0f), 11.5f, 3.0f, new Color(0.52f, 0.16f, 0.12f, 0.85f), -9);
+            if (!hasArtBg)
+            {
+                // 3. Diagonal royal light shafts streaming from high palace windows
+                float[] beamXs = { -17f, -8.5f, 0f, 8.5f, 17f };
+                for (int i = 0; i < beamXs.Length; i++)
+                {
+                    GameObject beam = CreateWorldSprite(parent, $"PalaceLightShaft_{i}", fadeUp,
+                        new Vector3(beamXs[i], 3.8f, 0f), 4.2f, 17f, new Color(1f, 0.86f, 0.42f, 0.09f), -13);
+                    beam.transform.rotation = Quaternion.Euler(0f, 0f, (i - 2) * -6f);
+                }
+
+                // 4. Grand Palace Upper Cornice & Vaulted Roof Trim
+                CreateWorldSprite(parent, "PalaceCeilingBeam", sq, new Vector3(0f, 10.6f, 0f), 56f, 1.4f, new Color(0.14f, 0.09f, 0.08f, 0.92f), -10);
+                CreateWorldSprite(parent, "PalaceCeilingGoldLine", sq, new Vector3(0f, 9.88f, 0f), 56f, 0.16f, goldRich, -9);
+
+                // 5. Six towering golden-carved Imperial Pillars + crimson royal silk banners between them
+                float[] pillarXs = { -21.5f, -14.5f, -6.5f, 6.5f, 14.5f, 21.5f };
+                for (int i = 0; i < pillarXs.Length; i++)
+                {
+                    float px = pillarXs[i];
+                    CreateWorldSprite(parent, $"PillarBase_{i}", sq, new Vector3(px, groundY + 1.2f, 0f), 2.3f, 1.2f, marbleIvory, -9);
+                    CreateWorldSprite(parent, $"PillarShaft_{i}", sq, new Vector3(px, 3.0f, 0f), 1.65f, 14.2f, pillarDark, -10);
+                    CreateWorldSprite(parent, $"PillarGoldFluteL_{i}", sq, new Vector3(px - 0.45f, 3.0f, 0f), 0.10f, 13.4f, new Color(1f, 0.82f, 0.28f, 0.65f), -9);
+                    CreateWorldSprite(parent, $"PillarGoldFluteR_{i}", sq, new Vector3(px + 0.45f, 3.0f, 0f), 0.10f, 13.4f, new Color(1f, 0.82f, 0.28f, 0.65f), -9);
+                    CreateWorldSprite(parent, $"PillarCapital_{i}", sq, new Vector3(px, 9.6f, 0f), 2.5f, 0.9f, goldRich, -9);
+
+                    GameObject lanternPivot = new GameObject($"PalaceLanternPivot_{i}");
+                    lanternPivot.transform.SetParent(parent, false);
+                    lanternPivot.transform.position = new Vector3(px, 9.1f, 0f);
+                    CreateWorldSprite(lanternPivot.transform, $"LanternCord_{i}", sq, new Vector3(0f, -0.7f, 0f), 0.06f, 1.4f, goldRich, -8);
+                    CreateWorldSprite(lanternPivot.transform, $"LanternBody_{i}", ProceduralSprites.GetLantern(48, 64), new Vector3(0f, -1.65f, 0f), 0.95f, 1.25f, new Color(1f, 0.85f, 0.35f), -7);
+                    CreateWorldSprite(lanternPivot.transform, $"LanternAura_{i}", halo, new Vector3(0f, -1.65f, 0f), 3.6f, 3.6f, goldSoft, -8);
+                    _palaceLanterns.Add(lanternPivot.transform);
+                }
+
+                // Crimson royal silk banners draped between pillar bays
+                float[] bannerXs = { -18f, -10.5f, 10.5f, 18f };
+                for (int i = 0; i < bannerXs.Length; i++)
+                {
+                    float bx = bannerXs[i];
+                    CreateWorldSprite(parent, $"SilkBanner_{i}", gradVert, new Vector3(bx, 5.2f, 0f), 2.1f, 7.6f, crimsonSilk, -11);
+                    CreateWorldSprite(parent, $"SilkBorderL_{i}", sq, new Vector3(bx - 1.0f, 5.2f, 0f), 0.10f, 7.6f, goldRich, -10);
+                    CreateWorldSprite(parent, $"SilkBorderR_{i}", sq, new Vector3(bx + 1.0f, 5.2f, 0f), 0.10f, 7.6f, goldRich, -10);
+                    CreateWorldSprite(parent, $"SilkCrest_{i}", ProceduralSprites.GetCrown(96, 56), new Vector3(bx, 6.4f, 0f), 1.3f, 0.85f, goldRich, -10);
+                }
+
+                // 6. Central Stepped Dais & Grand Golden Imperial Throne (x = 0)
+                CreateWorldSprite(parent, "ThroneStep1", sq, new Vector3(0f, groundY + 0.95f, 0f), 10.8f, 0.55f, marbleIvory, -8);
+                CreateWorldSprite(parent, "ThroneStep2", sq, new Vector3(0f, groundY + 1.45f, 0f), 8.2f, 0.55f, marbleIvory, -8);
+                CreateWorldSprite(parent, "ThroneStepCarpet", sq, new Vector3(0f, groundY + 1.20f, 0f), 4.6f, 1.15f, crimsonSilk, -7);
+
+                CreateWorldSprite(parent, "ImperialBackGlow", halo, new Vector3(0f, groundY + 5.2f, 0f), 12f, 11f, new Color(1f, 0.78f, 0.22f, 0.22f), -12);
+
+                // Intact Golden Throne silhouette
+                CreateWorldSprite(parent, "ThroneBackPlate", ProceduralSprites.GetRoundedRect(128, 32, 8), new Vector3(0f, groundY + 4.4f, 0f), 3.8f, 5.6f, new Color(0.42f, 0.08f, 0.10f, 0.92f), -8);
+                CreateWorldSprite(parent, "ThroneGoldFrame", ProceduralSprites.GetRoundedRect(128, 32, 8), new Vector3(0f, groundY + 4.4f, 0f), 4.25f, 6.0f, goldRich, -9);
+                CreateWorldSprite(parent, "ThroneSeat", sq, new Vector3(0f, groundY + 2.3f, 0f), 4.8f, 1.2f, goldRich, -7);
+                CreateWorldSprite(parent, "ThroneArmL", sq, new Vector3(-2.1f, groundY + 3.0f, 0f), 0.7f, 1.6f, goldRich, -7);
+                CreateWorldSprite(parent, "ThroneArmR", sq, new Vector3(2.1f, groundY + 3.0f, 0f), 0.7f, 1.6f, goldRich, -7);
+                CreateWorldSprite(parent, "ThroneCrownApex", ProceduralSprites.GetCrown(96, 56), new Vector3(0f, groundY + 7.7f, 0f), 3.4f, 1.9f, goldRich, -7);
+                CreateWorldSprite(parent, "ThroneRoofOrnament", ProceduralSprites.GetCurvedTempleRoof(256, 96), new Vector3(0f, groundY + 9.8f, 0f), 11.5f, 3.0f, new Color(0.52f, 0.16f, 0.12f, 0.85f), -9);
+            }
         }
 
         private void BuildPalaceRuinedVisuals(Transform parent)
@@ -508,33 +510,12 @@ namespace ShadowFight2D.Arena
             Color cyberCyan = new Color(0.0f, 0.88f, 1.0f);
             Color charredStone = new Color(0.11f, 0.09f, 0.13f, 0.92f);
 
-            // 2. Shattered Starfield & Torn Nebula Backdrop
-            for (int i = 0; i < 44; i++)
-            {
-                float sx = -27f + ((i * 41) % 54);
-                float sy = -1.2f + ((i * 17) % 14);
-                float sz = 0.16f + (i % 3) * 0.11f;
-                Color starCol = (i % 3 == 0) ? new Color(1f, 0.45f, 0.65f, 0.65f) : new Color(0.75f, 0.88f, 1f, 0.60f);
-                CreateWorldSprite(parent, $"VoidStar_{i}", star, new Vector3(sx, sy, 0f), sz, sz, starCol, -15);
-            }
-
-            // Distant flickering crimson/violet lightning rifts tearing the sky
-            float[] riftXs = { -19f, -10.5f, -3.5f, 4.5f, 12.5f, 20f };
-            for (int i = 0; i < riftXs.Length; i++)
-            {
-                GameObject rift = CreateWorldSprite(parent, $"SkyRift_{i}", ProceduralSprites.GetSlashCrescent(128),
-                    new Vector3(riftXs[i], 5.8f + (i % 2) * 1.8f, 0f), 1.4f, 6.5f,
-                    (i % 2 == 0) ? new Color(0.95f, 0.18f, 0.45f, 0.25f) : new Color(0.62f, 0.25f, 1f, 0.25f), -14);
-                rift.transform.rotation = Quaternion.Euler(0f, 0f, (i % 2 == 0) ? 18f : -22f);
-                _ruinedLightningFlickers.Add(rift.GetComponent<SpriteRenderer>());
-            }
-
-            // 3. Sculpted Void-Fractured Basalt Floor + V2 HDR Chaos Atmosphere & Reverse-Gravity ParticleSystem
+            // 2. Sculpted Void-Fractured Basalt Floor + V2 HDR Chaos Atmosphere & Reverse-Gravity ParticleSystem
             GameObject p2FloorRoot = new GameObject("PalaceRuinedFloorTiles");
             p2FloorRoot.transform.SetParent(parent, false);
             p2FloorRoot.transform.position = new Vector3(0f, groundY, 0f);
             ArenaVisualCraft.BuildArchitecturalFloorVisuals(p2FloorRoot.transform, parent, arenaWidth, groundY, 7, new Color(0.08f, 0.05f, 0.11f), bloodCrimson, voidPurple);
-            ArenaVisualCraft.TryMountPanoramicArtBackdrop(parent, 7, arenaWidth, groundY, new Color(0.42f, 0.06f, 0.32f, 0.24f));
+            bool hasArtBg = ArenaVisualCraft.TryMountPanoramicArtBackdrop(parent, 7, arenaWidth, groundY, new Color(0.42f, 0.06f, 0.32f, 0.24f));
             ArenaVisualCraft.EnhanceArenaAtmosphereAndVFX(parent, 7, arenaWidth, groundY, bloodCrimson, voidPurple, new Color(0.42f, 0.06f, 0.32f, 0.24f));
 
             CreateWorldSprite(parent, "RuinedFloorGlow", halo, new Vector3(0f, groundY + 1.0f, 0f), 38f, 3.6f, new Color(0.68f, 0.12f, 0.45f, 0.22f), -4);
@@ -545,65 +526,88 @@ namespace ShadowFight2D.Arena
                 CreateWorldSprite(parent, $"FloorCrackVein_{i + 4}", sq, new Vector3(vx, groundY + 0.35f, 0f), 2.8f, 0.08f, veinCol, -1);
             }
 
-            // 4. Six Snapped & Tilted Pillars Exposing Glowing Cyber Circuit Cores
-            float[] pillarXs = { -21.5f, -14.5f, -6.5f, 6.5f, 14.5f, 21.5f };
-            float[] brokenHeights = { 8.4f, 6.2f, 5.0f, 5.4f, 7.0f, 8.0f };
-            float[] tiltAngles = { 6f, -9f, 12f, -11f, 8f, -7f };
-            for (int i = 0; i < pillarXs.Length; i++)
-            {
-                float px = pillarXs[i];
-                float h = brokenHeights[i];
-                GameObject pBase = new GameObject($"RuinedPillar_{i}");
-                pBase.transform.SetParent(parent, false);
-                pBase.transform.position = new Vector3(px, groundY + 0.7f, 0f);
-                pBase.transform.rotation = Quaternion.Euler(0f, 0f, tiltAngles[i]);
-
-                CreateWorldSprite(pBase.transform, $"RPillarBody_{i}", sq, new Vector3(0f, h * 0.5f, 0f), 1.65f, h, charredStone, -10);
-                // Exposed Cyber circuit core crackling inside the snapped ancient column
-                CreateWorldSprite(pBase.transform, $"RPillarCyberCore_{i}", sq, new Vector3(0f, h * 0.52f, 0f), 0.18f, h * 0.82f, new Color(cyberCyan.r, cyberCyan.g, cyberCyan.b, 0.58f), -9);
-                CreateWorldSprite(pBase.transform, $"RPillarVoidCrack_{i}", sq, new Vector3(0.32f, h * 0.65f, 0f), 0.10f, h * 0.55f, new Color(bloodCrimson.r, bloodCrimson.g, bloodCrimson.b, 0.70f), -9);
-                CreateWorldSprite(pBase.transform, $"RPillarTopSpark_{i}", halo, new Vector3(0f, h, 0f), 2.2f, 1.4f, new Color(0.85f, 0.25f, 0.95f, 0.35f), -9);
-            }
-
-            // 5. Giant Chaos Astral Eclipse Vortex Behind the Split Throne (Kenney 512x512 HDR Additive Bloom!)
-            CreateWorldSprite(parent, "RuinedCoreBackdropGlow", ArtAssetLoader.LoadKenneyVfxSprite("flare_01") ?? halo, new Vector3(0f, groundY + 6.0f, 0f), 19f, 16f, new Color(0.65f, 0.14f, 0.88f, 0.42f), -13);
+            // Giant Chaos Astral Eclipse Vortex (Kenney 512x512 HDR Additive Bloom — kept transparent over art backdrop)
+            Color outerCol = GraphicsPipelineBootstrap.ToHDRColor(voidPurple, hasArtBg ? 1.15f : 1.35f);
+            outerCol.a = hasArtBg ? 0.34f : 1f;
             GameObject outerRing = CreateWorldSprite(parent, "RuinedCoreRingOuter", ArtAssetLoader.LoadKenneyVfxSprite("magic_04") ?? ProceduralSprites.GetBaguaRing(128),
-                new Vector3(0f, groundY + 6.0f, 0f), 13.5f, 13.5f, GraphicsPipelineBootstrap.ToHDRColor(voidPurple, 1.35f), -12);
+                new Vector3(0f, groundY + 6.0f, 0f), 13.5f, 13.5f, outerCol, -12);
             outerRing.GetComponent<SpriteRenderer>().sharedMaterial = GraphicsPipelineBootstrap.GetSharedAdditiveGlowMaterial();
             _ruinedCoreRingOuter = outerRing.transform;
 
+            Color innerCol = GraphicsPipelineBootstrap.ToHDRColor(bloodCrimson, hasArtBg ? 1.20f : 1.45f);
+            innerCol.a = hasArtBg ? 0.36f : 1f;
             GameObject innerRing = CreateWorldSprite(parent, "RuinedCoreRingInner", ArtAssetLoader.LoadKenneyVfxSprite("twirl_03") ?? ProceduralSprites.GetRing(128, 0.12f),
-                new Vector3(0f, groundY + 6.0f, 0f), 8.8f, 8.8f, GraphicsPipelineBootstrap.ToHDRColor(bloodCrimson, 1.45f), -11);
+                new Vector3(0f, groundY + 6.0f, 0f), 8.8f, 8.8f, innerCol, -11);
             innerRing.GetComponent<SpriteRenderer>().sharedMaterial = GraphicsPipelineBootstrap.GetSharedAdditiveGlowMaterial();
             _ruinedCoreRingInner = innerRing.transform;
 
-            CreateWorldSprite(parent, "RuinedEclipseCore", ProceduralSprites.GetCircle(128),
-                new Vector3(0f, groundY + 6.0f, 0f), 3.6f, 3.6f, new Color(0.03f, 0.01f, 0.06f, 0.95f), -10);
-
-            // Split & Tilted Broken Golden Throne Halves
-            GameObject throneLeft = CreateWorldSprite(parent, "SplitThroneLeft", ProceduralSprites.GetRoundedRect(128, 32, 8),
-                new Vector3(-2.3f, groundY + 3.4f, 0f), 2.1f, 4.8f, new Color(0.45f, 0.34f, 0.16f, 0.88f), -8);
-            throneLeft.transform.rotation = Quaternion.Euler(0f, 0f, 16f);
-
-            GameObject throneRight = CreateWorldSprite(parent, "SplitThroneRight", ProceduralSprites.GetRoundedRect(128, 32, 8),
-                new Vector3(2.4f, groundY + 3.3f, 0f), 2.1f, 4.6f, new Color(0.45f, 0.34f, 0.16f, 0.88f), -8);
-            throneRight.transform.rotation = Quaternion.Euler(0f, 0f, -19f);
-
-            // 6. Floating Levitating Stone & Gold Ruin Slabs in Mid-Air
-            Vector2[] debrisCoords = {
-                new Vector2(-18.5f, 4.6f), new Vector2(-12.2f, 6.2f), new Vector2(-8.0f, 3.8f),
-                new Vector2(-4.8f, 7.5f), new Vector2(4.8f, 7.3f), new Vector2(8.4f, 4.0f),
-                new Vector2(12.8f, 6.0f), new Vector2(18.8f, 4.8f), new Vector2(-16.0f, 1.8f), new Vector2(16.0f, 1.9f)
-            };
-            for (int i = 0; i < debrisCoords.Length; i++)
+            if (!hasArtBg)
             {
-                float w = 1.6f + (i % 3) * 0.7f;
-                float h = 0.75f + (i % 2) * 0.45f;
-                Color dCol = (i % 3 == 0) ? new Color(0.55f, 0.42f, 0.18f, 0.78f) : new Color(0.16f, 0.12f, 0.22f, 0.85f);
-                GameObject slab = CreateWorldSprite(parent, $"FloatingDebris_{i}", rock,
-                    new Vector3(debrisCoords[i].x, debrisCoords[i].y, 0f), w, h, dCol, -9);
-                _ruinedFloatingDebris.Add(slab.transform);
-                _ruinedDebrisBasePos.Add(slab.transform.localPosition);
+                // Procedural starfield, sky rifts, broken columns & split throne fallback when art backdrop is unavailable
+                for (int i = 0; i < 44; i++)
+                {
+                    float sx = -27f + ((i * 41) % 54);
+                    float sy = -1.2f + ((i * 17) % 14);
+                    float sz = 0.16f + (i % 3) * 0.11f;
+                    Color starCol = (i % 3 == 0) ? new Color(1f, 0.45f, 0.65f, 0.65f) : new Color(0.75f, 0.88f, 1f, 0.60f);
+                    CreateWorldSprite(parent, $"VoidStar_{i}", star, new Vector3(sx, sy, 0f), sz, sz, starCol, -15);
+                }
+
+                float[] riftXs = { -19f, -10.5f, -3.5f, 4.5f, 12.5f, 20f };
+                for (int i = 0; i < riftXs.Length; i++)
+                {
+                    GameObject rift = CreateWorldSprite(parent, $"SkyRift_{i}", ProceduralSprites.GetSlashCrescent(128),
+                        new Vector3(riftXs[i], 5.8f + (i % 2) * 1.8f, 0f), 1.4f, 6.5f,
+                        (i % 2 == 0) ? new Color(0.95f, 0.18f, 0.45f, 0.25f) : new Color(0.62f, 0.25f, 1f, 0.25f), -14);
+                    rift.transform.rotation = Quaternion.Euler(0f, 0f, (i % 2 == 0) ? 18f : -22f);
+                    _ruinedLightningFlickers.Add(rift.GetComponent<SpriteRenderer>());
+                }
+
+                float[] pillarXs = { -21.5f, -14.5f, -6.5f, 6.5f, 14.5f, 21.5f };
+                float[] brokenHeights = { 8.4f, 6.2f, 5.0f, 5.4f, 7.0f, 8.0f };
+                float[] tiltAngles = { 6f, -9f, 12f, -11f, 8f, -7f };
+                for (int i = 0; i < pillarXs.Length; i++)
+                {
+                    float px = pillarXs[i];
+                    float h = brokenHeights[i];
+                    GameObject pBase = new GameObject($"RuinedPillar_{i}");
+                    pBase.transform.SetParent(parent, false);
+                    pBase.transform.position = new Vector3(px, groundY + 0.7f, 0f);
+                    pBase.transform.rotation = Quaternion.Euler(0f, 0f, tiltAngles[i]);
+
+                    CreateWorldSprite(pBase.transform, $"RPillarBody_{i}", sq, new Vector3(0f, h * 0.5f, 0f), 1.65f, h, charredStone, -10);
+                    CreateWorldSprite(pBase.transform, $"RPillarCyberCore_{i}", sq, new Vector3(0f, h * 0.52f, 0f), 0.18f, h * 0.82f, new Color(cyberCyan.r, cyberCyan.g, cyberCyan.b, 0.58f), -9);
+                    CreateWorldSprite(pBase.transform, $"RPillarVoidCrack_{i}", sq, new Vector3(0.32f, h * 0.65f, 0f), 0.10f, h * 0.55f, new Color(bloodCrimson.r, bloodCrimson.g, bloodCrimson.b, 0.70f), -9);
+                    CreateWorldSprite(pBase.transform, $"RPillarTopSpark_{i}", halo, new Vector3(0f, h, 0f), 2.2f, 1.4f, new Color(0.85f, 0.25f, 0.95f, 0.35f), -9);
+                }
+
+                CreateWorldSprite(parent, "RuinedCoreBackdropGlow", ArtAssetLoader.LoadKenneyVfxSprite("flare_01") ?? halo, new Vector3(0f, groundY + 6.0f, 0f), 19f, 16f, new Color(0.65f, 0.14f, 0.88f, 0.42f), -13);
+                CreateWorldSprite(parent, "RuinedEclipseCore", ProceduralSprites.GetCircle(128),
+                    new Vector3(0f, groundY + 6.0f, 0f), 3.6f, 3.6f, new Color(0.03f, 0.01f, 0.06f, 0.95f), -10);
+
+                GameObject throneLeft = CreateWorldSprite(parent, "SplitThroneLeft", ProceduralSprites.GetRoundedRect(128, 32, 8),
+                    new Vector3(-2.3f, groundY + 3.4f, 0f), 2.1f, 4.8f, new Color(0.45f, 0.34f, 0.16f, 0.88f), -8);
+                throneLeft.transform.rotation = Quaternion.Euler(0f, 0f, 16f);
+
+                GameObject throneRight = CreateWorldSprite(parent, "SplitThroneRight", ProceduralSprites.GetRoundedRect(128, 32, 8),
+                    new Vector3(2.4f, groundY + 3.3f, 0f), 2.1f, 4.6f, new Color(0.45f, 0.34f, 0.16f, 0.88f), -8);
+                throneRight.transform.rotation = Quaternion.Euler(0f, 0f, -19f);
+
+                Vector2[] debrisCoords = {
+                    new Vector2(-18.5f, 4.6f), new Vector2(-12.2f, 6.2f), new Vector2(-8.0f, 3.8f),
+                    new Vector2(-4.8f, 7.5f), new Vector2(4.8f, 7.3f), new Vector2(8.4f, 4.0f),
+                    new Vector2(12.8f, 6.0f), new Vector2(18.8f, 4.8f), new Vector2(-16.0f, 1.8f), new Vector2(16.0f, 1.9f)
+                };
+                for (int i = 0; i < debrisCoords.Length; i++)
+                {
+                    float w = 1.6f + (i % 3) * 0.7f;
+                    float h = 0.75f + (i % 2) * 0.45f;
+                    Color dCol = (i % 3 == 0) ? new Color(0.55f, 0.42f, 0.18f, 0.78f) : new Color(0.16f, 0.12f, 0.22f, 0.85f);
+                    GameObject slab = CreateWorldSprite(parent, $"FloatingDebris_{i}", rock,
+                        new Vector3(debrisCoords[i].x, debrisCoords[i].y, 0f), w, h, dCol, -9);
+                    _ruinedFloatingDebris.Add(slab.transform);
+                    _ruinedDebrisBasePos.Add(slab.transform.localPosition);
+                }
             }
         }
 

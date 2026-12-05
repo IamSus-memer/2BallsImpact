@@ -203,10 +203,14 @@ namespace ShadowFight2D.UI
         private string ResolveDialoguePortraitKey(StoryStageDef stage, bool isPlayerSpeaker, string speakerName = "", bool forcePhase2 = false)
         {
             if (isPlayerSpeaker) return "portrait_hero";
-            if (stage == null) return "portrait_elite1";
+            if (stage == null) return "portrait_creep_ch1";
+            if (stage.kind == StoryStageKind.Creep)
+            {
+                return $"portrait_creep_ch{Mathf.Clamp(stage.chapterIndex, 1, 5)}";
+            }
             if (stage.kind == StoryStageKind.FinalBoss || stage.chapterIndex >= 6)
             {
-                bool p2 = forcePhase2 || (!string.IsNullOrEmpty(speakerName) && (speakerName.Contains("Hỗn Mang") || speakerName.Contains("Hắc Hóa")));
+                bool p2 = forcePhase2 || (!string.IsNullOrEmpty(speakerName) && speakerName.Contains("Hỗn Mang"));
                 return p2 ? "portrait_boss_p2" : "portrait_boss_p1";
             }
             switch (stage.chapterIndex)
@@ -293,17 +297,10 @@ namespace ShadowFight2D.UI
             {
                 AdvanceSequentialDialogue(isVictoryDialog);
             }
-            else if (InputHelper.IsKeyDown(KeyCode.Escape))
+            else if (InputHelper.IsKeyDown(KeyCode.Escape) && isVictoryDialog)
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.75f);
-                if (isIntro)
-                {
-                    LaunchStoryStageBattle(_modalStoryStage);
-                }
-                else
-                {
-                    _victoryDialogueDoneShowingRewards = true;
-                }
+                _victoryDialogueDoneShowingRewards = true;
             }
         }
 
@@ -774,7 +771,7 @@ namespace ShadowFight2D.UI
                     normal = { textColor = !unlocked ? new Color(0.45f, 0.48f, 0.54f) : new Color(0.80f, 0.86f, 0.94f) }
                 };
 
-                string hpStr = st.isMultiPhaseBoss ? $"{st.enemyMaxHp} + {st.phase2MaxHp} HP" : $"{st.enemyMaxHp} HP";
+                string hpStr = $"{st.enemyMaxHp} HP";
                 GUI.Label(new Rect(sRect.x + 10f, sRect.y + 6f, sRect.width - 84f, 20f), $"{badge} {st.stageTitle}", stTitleStyle);
                 GUI.Label(
                     new Rect(sRect.xMax - 78f, sRect.y + 6f, 70f, 18f),
@@ -790,7 +787,7 @@ namespace ShadowFight2D.UI
                 }
                 else if (st.kind == StoryStageKind.FinalBoss)
                 {
-                    GUI.Label(new Rect(sRect.x + 10f, sRect.y + 46f, sRect.width - 20f, 18f), "⚔️ Trận chung kết 2 Phase — Giải mã toàn bộ bí mật Thái Cổ Môn", new GUIStyle(GUI.skin.label) { fontSize = 10, fontStyle = FontStyle.Bold, normal = { textColor = new Color(1f, 0.72f, 0.32f) } });
+                    GUI.Label(new Rect(sRect.x + 10f, sRect.y + 46f, sRect.width - 20f, 18f), "⚔️ Trận Quyết Chiến Tối Thượng — Giải mã toàn bộ bí mật Thái Cổ Môn", new GUIStyle(GUI.skin.label) { fontSize = 10, fontStyle = FontStyle.Bold, normal = { textColor = new Color(1f, 0.72f, 0.32f) } });
                 }
 
                 GUILayout.Space(4);
@@ -805,26 +802,15 @@ namespace ShadowFight2D.UI
 
                 string diffLabel = selectedStage.aiDifficulty == ControlType.AI_Easy ? "Dễ"
                     : (selectedStage.aiDifficulty == ControlType.AI_Medium ? "Vừa" : "Khó");
-                string hpInfo = selectedStage.isMultiPhaseBoss
-                    ? $"Phase 1: {selectedStage.enemyMaxHp} HP  |  Phase 2: {selectedStage.phase2MaxHp} HP"
-                    : $"Sinh lực: {selectedStage.enemyMaxHp} HP";
+                // Zero-spoiler: never reveal Phase 2 HP or skills in Stage 21 pre-battle briefing
+                string hpInfo = $"Sinh lực: {selectedStage.enemyMaxHp} HP";
                 string healRule = selectedStage.IsBossOrElite
                     ? "Hồi máu chủ động: BẬT (Parry +25 HP, Phá cơ chế +40 HP, Ngọc Sinh Khí +75 HP mỗi 450 DMG)"
                     : "Thể thức: Đấu 1 hiệp thắng luôn — Hạ gục để thu thập manh mối cốt truyện";
 
-                string skillSummary;
-                if (selectedStage.isMultiPhaseBoss)
-                {
-                    skillSummary = $"P1: {GetSkillShortName(selectedStage.enemySkill1)} + {GetSkillShortName(selectedStage.enemySkill2)}  |  P2: Hỗn Mang Nhật Thực + Hư Không Đoạn Giới";
-                }
-                else if (selectedStage.enemySkill2 != selectedStage.enemySkill1)
-                {
-                    skillSummary = $"{GetSkillShortName(selectedStage.enemySkill1)} + {GetSkillShortName(selectedStage.enemySkill2)}";
-                }
-                else
-                {
-                    skillSummary = GetSkillShortName(selectedStage.enemySkill1);
-                }
+                string skillSummary = (selectedStage.enemySkill2 != selectedStage.enemySkill1)
+                    ? $"{GetSkillShortName(selectedStage.enemySkill1)} + {GetSkillShortName(selectedStage.enemySkill2)}"
+                    : GetSkillShortName(selectedStage.enemySkill1);
 
                 string briefingBody =
                     $"Danh hiệu: {selectedStage.enemyTitle}\n" +
@@ -1128,6 +1114,7 @@ namespace ShadowFight2D.UI
                 {
                     ai.difficulty = stage.aiDifficulty;
                     ai.ConfigureDifficulty();
+                    ai.ResetAIState();
                 }
 
                 // Configure BossMechanicController & Active Healing for Elite/Boss stages
@@ -1193,7 +1180,7 @@ namespace ShadowFight2D.UI
             else
             {
                 badgeText = activeStoryStage.kind == StoryStageKind.FinalBoss
-                    ? "👑 BOSS CUỐI — 2 PHASE"
+                    ? "👑 BOSS CUỐI — HOÀNG ĐẾ"
                     : (activeStoryStage.kind == StoryStageKind.Elite ? "🔥 BOSS ELITE CHƯƠNG " + activeStoryStage.chapterIndex : $"MÀN {activeStoryStage.stageNumber}/21 • CHƯƠNG {activeStoryStage.chapterIndex}");
             }
 
@@ -1620,9 +1607,9 @@ namespace ShadowFight2D.UI
             DrawNeonBorder(boxRect, speakerAccent, 2.2f);
 
             // Draw character portrait on left or right edge
-            string portraitKey = ResolveDialoguePortraitKey(stage, curLine.isPlayer, curLine.speaker);
+            string portraitKey = ResolveDialoguePortraitKey(stage, curLine.isPlayer, curLine.speaker, isVictory && stage.isMultiPhaseBoss);
             Texture2D portraitTex = ArtAssetLoader.LoadPortraitTexture(portraitKey);
-            string initials = curLine.isPlayer ? "NVC" : "BOSS";
+            string initials = curLine.isPlayer ? "NVC" : (stage.kind == StoryStageKind.Creep ? "LÍNH" : (stage.kind == StoryStageKind.Elite ? "ELITE" : "BOSS"));
             DrawPortraitFrame(portraitRect, portraitTex, initials, speakerAccent);
 
             // Speaker Nameplate perched cleanly on top edge next to portrait
@@ -1903,7 +1890,8 @@ namespace ShadowFight2D.UI
             Rect enemyPortRect = new Rect(quoteRect.x + 12f, quoteRect.y + (quoteRect.height - pSz) * 0.5f, pSz, pSz);
             string tauntSpeakerName = (stage.isMultiPhaseBoss && _modalDefeatedInPhase2) ? "Chúa Tể Hỗn Mang" : stage.enemyName;
             string tauntPortKey = ResolveDialoguePortraitKey(stage, false, tauntSpeakerName, _modalDefeatedInPhase2);
-            DrawPortraitFrame(enemyPortRect, ArtAssetLoader.LoadPortraitTexture(tauntPortKey), "BOSS", crimson);
+            string tauntFallback = stage.kind == StoryStageKind.Creep ? "LÍNH" : (stage.kind == StoryStageKind.Elite ? "ELITE" : "BOSS");
+            DrawPortraitFrame(enemyPortRect, ArtAssetLoader.LoadPortraitTexture(tauntPortKey), tauntFallback, crimson);
 
             float qTextX = enemyPortRect.xMax + 18f;
             float qTextW = Mathf.Max(200f, quoteRect.xMax - qTextX - 16f);
@@ -2075,8 +2063,8 @@ namespace ShadowFight2D.UI
                 bool isP2 = bmc.currentBossPhase >= 2;
                 Color phaseCol = isP2 ? new Color(0.95f, 0.16f, 0.48f) : new Color(1.00f, 0.84f, 0.24f);
                 string phaseLabel = isP2
-                    ? "👑 PHASE 2 / 2 — CHÚA TỂ HỖN MANG (NGAI VÀNG ĐỔ VỠ)"
-                    : "👑 PHASE 1 / 2 — HOÀNG ĐẾ PHÁN QUYẾT (CUNG ĐIỆN SA HOA)";
+                    ? "👑 CHÚA TỂ HỖN MANG — NGAI VÀNG ĐỔ VỠ"
+                    : "👑 HOÀNG ĐẾ PHÁN QUYẾT — ĐẠI ĐIỆN HOÀNG KIM";
 
                 float hdrW = Mathf.Clamp(w * 0.42f, 380f, 520f);
                 Rect hdrRect = new Rect((w - hdrW) * 0.5f, h - 102f, hdrW, 24f);

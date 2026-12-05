@@ -181,7 +181,7 @@ namespace ShadowFight2D.Editor
 
             int[] expectedStages = { 4, 8, 12, 16, 20, 21 };
             float[] expectedP1Scales = { 1.05f, 1.08f, 1.20f, 1.12f, 1.15f, 1.45f };
-            int[] expectedHpPerBar = { 1300, 1500, 1700, 1850, 1950, 1850 };
+            int[] expectedHpPerBar = { 1200, 1350, 1550, 1650, 1750, 1750 };
 
             for (int i = 0; i < BossRaidCatalog.Bosses.Length; i++)
             {

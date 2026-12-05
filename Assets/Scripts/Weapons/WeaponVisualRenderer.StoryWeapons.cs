@@ -32,7 +32,8 @@ namespace ShadowFight2D.Weapons
         {
             if (_floatingBloodSwordsRoot != null)
             {
-                Destroy(_floatingBloodSwordsRoot);
+                if (Application.isPlaying) Destroy(_floatingBloodSwordsRoot);
+                else DestroyImmediate(_floatingBloodSwordsRoot);
                 _floatingBloodSwordsRoot = null;
             }
             _floatingBloodSwords = null;
@@ -43,6 +44,7 @@ namespace ShadowFight2D.Weapons
             _forgeCoreRenderer = null;
             _forgeRuneRenderer = null;
             _forgeRuneTransform = null;
+            _isArtWeaponForgeGlow = false;
             _cyberBladeMainSr = null;
             _cyberBladeTwinSr = null;
             _celestialMidRing = null;
@@ -96,10 +98,31 @@ namespace ShadowFight2D.Weapons
         private SpriteRenderer _forgeCoreRenderer;
         private SpriteRenderer _forgeRuneRenderer;
         private Transform _forgeRuneTransform;
+        private bool _isArtWeaponForgeGlow = false;
 
         public void SetForgeHeatVisual(int stacks)
         {
             if (_forgeCoreRenderer == null) return;
+            if (_isArtWeaponForgeGlow)
+            {
+                if (stacks <= 0)
+                {
+                    _forgeCoreRenderer.color = new Color(1f, 0.45f, 0.12f, 0f);
+                }
+                else if (stacks == 1)
+                {
+                    _forgeCoreRenderer.color = GraphicsPipelineBootstrap.ToHDRColor(new Color(0.95f, 0.34f, 0.10f, 0.42f), 1.25f);
+                }
+                else if (stacks == 2)
+                {
+                    _forgeCoreRenderer.color = GraphicsPipelineBootstrap.ToHDRColor(new Color(1.00f, 0.52f, 0.14f, 0.68f), 1.45f);
+                }
+                else
+                {
+                    _forgeCoreRenderer.color = GraphicsPipelineBootstrap.ToHDRColor(new Color(1.00f, 0.86f, 0.28f, 0.92f), 1.70f);
+                }
+                return;
+            }
             if (stacks <= 0)
             {
                 _forgeCoreRenderer.color = new Color(0.26f, 0.14f, 0.12f, 0.9f);
@@ -218,13 +241,22 @@ namespace ShadowFight2D.Weapons
             _forgeCoreRenderer = null;
             _forgeRuneRenderer = null;
             _forgeRuneTransform = null;
+            _isArtWeaponForgeGlow = false;
             _cyberBladeMain = null;
             _cyberBladeTwin = null;
             _cyberBladeMainSr = null;
             _cyberBladeTwinSr = null;
             _celestialMidRing = null;
 
-            // Clean distinct visual silhouettes as baseline until Steps 7..12 build each weapon's full geometry
+            // V3: Prefer single cohesive high-res 512px transparent Weapon PNG sprite over crude multi-box shapes!
+            Sprite weaponArtSpr = ArtAssetLoader.LoadWeaponSprite(weaponType);
+            if (weaponArtSpr != null)
+            {
+                BuildCohesiveArtWeaponVisual(weaponArtSpr);
+                return;
+            }
+
+            // Clean distinct visual silhouettes as fallback if an art weapon PNG is missing
             Color accent = Color.Lerp(glowColor, Color.white, 0.35f);
             switch (weaponType)
             {
@@ -269,6 +301,119 @@ namespace ShadowFight2D.Weapons
                     if (_primaryRenderer != null) _primaryRenderer.color = accent;
                     break;
                 }
+            }
+        }
+
+        /// <summary>
+        /// V3 Cohesive Single-Piece Weapon Renderer:
+        /// Replaces crude multi-rectangle Story/Boss weapons with crisp 512px transparent Weapon PNG sprites
+        /// while preserving every gameplay visual hook (Bloodmoon floating swords, Forge heat core, Cyber blade forms, Celestial spin).
+        /// </summary>
+        private void BuildCohesiveArtWeaponVisual(Sprite weaponArtSpr)
+        {
+            float worldLen = 2.20f;
+            Vector3 localOffset = new Vector3(0.95f, 0.03f, 0f);
+            bool spinWeapon = false;
+
+            switch (weaponType)
+            {
+                case WeaponType.WindTome:
+                    worldLen = 1.45f;
+                    localOffset = new Vector3(0.62f, 0.18f, 0f);
+                    break;
+                case WeaponType.BloodmoonKatana:
+                    worldLen = 2.30f;
+                    localOffset = new Vector3(0.98f, 0.04f, 0f);
+                    break;
+                case WeaponType.ForgeHammer:
+                    worldLen = 2.28f;
+                    localOffset = new Vector3(1.02f, 0.02f, 0f);
+                    break;
+                case WeaponType.CyberLightblade:
+                    worldLen = 2.32f;
+                    localOffset = new Vector3(1.04f, 0f, 0f);
+                    break;
+                case WeaponType.CelestialRing:
+                    worldLen = 1.52f;
+                    localOffset = new Vector3(0.76f, 0.05f, 0f);
+                    spinWeapon = true;
+                    break;
+                case WeaponType.BossScepterBlade:
+                    worldLen = 2.65f;
+                    localOffset = new Vector3(1.18f, 0.04f, 0f);
+                    break;
+                case WeaponType.BossVoidScythe:
+                    worldLen = 2.90f;
+                    localOffset = new Vector3(1.24f, 0.06f, 0f);
+                    break;
+            }
+
+            GameObject wObj = new GameObject($"ArtWeapon_{weaponType}");
+            wObj.transform.SetParent(_weaponRoot.transform, false);
+            wObj.transform.localPosition = localOffset;
+
+            SpriteRenderer sr = wObj.AddComponent<SpriteRenderer>();
+            sr.sprite = weaponArtSpr;
+            sr.color = Color.white;
+            sr.sortingOrder = 14;
+            _primaryRenderer = sr;
+
+            Vector2 sb = weaponArtSpr.bounds.size;
+            float scale = worldLen / Mathf.Max(0.01f, sb.x);
+            wObj.transform.localScale = new Vector3(scale, scale, 1f);
+
+            if (spinWeapon)
+            {
+                // Single smooth spin via _spinningSubPart (-360 deg/s); avoid double-rotating via _celestialMidRing
+                _spinningSubPart = wObj.transform;
+            }
+
+            // Preserve signature gameplay-coupled weapon visual hooks on top of the cohesive PNG weapon
+            if (weaponType == WeaponType.BloodmoonKatana)
+            {
+                _floatingBloodSwordsRoot = new GameObject("FloatingBloodSwordsRoot");
+                _floatingBloodSwordsRoot.transform.SetParent(transform, false);
+                _floatingBloodSwords = new Transform[4];
+                _floatingBloodSwordOffsets = new Vector3[]
+                {
+                    new Vector3(-0.78f, 0.78f, 0f),
+                    new Vector3(-0.94f, 0.30f, 0f),
+                    new Vector3(-0.94f, -0.22f, 0f),
+                    new Vector3(-0.78f, -0.68f, 0f)
+                };
+                float[] fanAngles = { -28f, -10f, 10f, 28f };
+                float miniScale = 0.92f / Mathf.Max(0.01f, sb.x);
+                for (int i = 0; i < 4; i++)
+                {
+                    GameObject sw = new GameObject($"FloatingBloodSword_{i}");
+                    sw.transform.SetParent(_floatingBloodSwordsRoot.transform, false);
+                    sw.transform.localPosition = _floatingBloodSwordOffsets[i];
+                    sw.transform.localRotation = Quaternion.Euler(0f, 0f, fanAngles[i]);
+                    sw.transform.localScale = new Vector3(miniScale, miniScale, 1f);
+                    var ssr = sw.AddComponent<SpriteRenderer>();
+                    ssr.sprite = weaponArtSpr;
+                    ssr.color = new Color(1f, 0.78f, 0.82f, 0.90f);
+                    ssr.sortingOrder = 8;
+                    _floatingBloodSwords[i] = sw.transform;
+                }
+            }
+            else if (weaponType == WeaponType.ForgeHammer)
+            {
+                GameObject core = new GameObject("ForgeArtThermalGlow");
+                core.transform.SetParent(wObj.transform, false);
+                core.transform.localPosition = new Vector3(sb.x * 0.28f, 0f, -0.01f);
+                core.transform.localScale = Vector3.one * 0.65f;
+                _forgeCoreRenderer = core.AddComponent<SpriteRenderer>();
+                _forgeCoreRenderer.sprite = ArtAssetLoader.LoadKenneyVfxSprite("light_01") ?? ProceduralSprites.GetGlowHalo(64);
+                _forgeCoreRenderer.sharedMaterial = GraphicsPipelineBootstrap.GetSharedAdditiveGlowMaterial();
+                _forgeCoreRenderer.color = new Color(1f, 0.45f, 0.12f, 0f);
+                _forgeCoreRenderer.sortingOrder = 15;
+                _isArtWeaponForgeGlow = true;
+            }
+            else if (weaponType == WeaponType.CyberLightblade)
+            {
+                // Keep cohesive PNG scale intact during combo forms (leave procedural _cyberBladeMain null so it isn't squashed)
+                _cyberBladeMainSr = sr;
             }
         }
 

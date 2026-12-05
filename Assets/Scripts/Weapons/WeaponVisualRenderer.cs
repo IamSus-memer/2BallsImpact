@@ -50,7 +50,11 @@ namespace ShadowFight2D.Weapons
 
         private void BuildVisuals()
         {
-            if (_weaponRoot != null) Destroy(_weaponRoot);
+            if (_weaponRoot != null)
+            {
+                if (Application.isPlaying) Destroy(_weaponRoot);
+                else DestroyImmediate(_weaponRoot);
+            }
             CleanupStoryWeaponVisuals();
 
             _weaponRoot = new GameObject("WeaponModel");

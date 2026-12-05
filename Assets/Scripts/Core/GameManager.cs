@@ -132,6 +132,7 @@ namespace ShadowFight2D.Core
         }
 
         private MatchState _stateBeforePause = MatchState.Fighting;
+        private float _timeScaleBeforePause = 1f;
         private int _lastUrgentSecond = 11;
 
         public bool IsPaused => hud != null && hud.matchState == MatchState.Paused;
@@ -172,8 +173,10 @@ namespace ShadowFight2D.Core
             if (hud == null || hud.matchState == MatchState.Paused) return;
 
             _stateBeforePause = hud.matchState;
+            _timeScaleBeforePause = Time.timeScale > 0.01f ? Time.timeScale : 1f;
             hud.matchState = MatchState.Paused;
 
+            if (ShadowVFXManager.Instance != null) ShadowVFXManager.Instance.CancelHitStop();
             Time.timeScale = 0f;
             ProceduralAudio.SetPaused(true);
 
@@ -194,7 +197,8 @@ namespace ShadowFight2D.Core
         {
             if (hud == null || hud.matchState != MatchState.Paused) return;
 
-            Time.timeScale = 1f;
+            bool restoreSlowMo = _roundEnding || BossMechanicController.IsAnyBossOwningTimeScale();
+            Time.timeScale = restoreSlowMo ? _timeScaleBeforePause : 1f;
             ProceduralAudio.SetPaused(false);
 
             if (player1 != null) player1.OnPauseStateChanged(false);
@@ -327,6 +331,7 @@ namespace ShadowFight2D.Core
         {
             _roundEnding = true;
 
+            if (ShadowVFXManager.Instance != null) ShadowVFXManager.Instance.CancelHitStop();
             Time.timeScale = 0.25f;
             ProceduralAudio.Play(SoundType.KO_Gong, 1f);
 
