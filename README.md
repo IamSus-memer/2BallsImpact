@@ -156,19 +156,27 @@ Khi cần build nhanh bản demo chạy trực tiếp trên Windows (không cầ
 
 ---
 
-## 🤖 Hướng dẫn Prompt thiết kế Boss Elite (Story Mode) cho Cộng tác viên
+📢 LƯU Ý KHI TEST BẢN GAME V2 (VỀ MỘT SỐ TRANH 2D ĐANG BỔ SUNG)
 
-Khi cần dùng AI để thiết kế bộ khung **Boss chính (Elite)** cho các chương tiếp theo trong `COT_TRUYEN_STORY_MODE.md`, cộng tác viên cần đảm bảo các nguyên tắc sau:
-1. **Khác hoàn toàn** 4 vũ khí mặc định (`WeaponDef.cs`) và 6 skill mặc định (`SkillDef.cs`).
-2. **Chỉ thiết kế 1 Skill duy nhất** cho mỗi Boss/bộ trang bị mở khóa (khớp với cơ chế 1 nút skill `SkillData` của game lõi; nếu là combo nhiều nhịp thì gom vào 1 skill tự động nối chuỗi).
-3. **Đầy đủ thông số Dev**: Trả về đủ các trường của `WeaponData` (`attackRange`, `attackSpeed`, `comboHits`, `comboDamage[]`, `heavyDamage`, `heavyCooldown`, `manaGainOnHit`, `normalStaminaCost`, `heavyStaminaCost`), `SkillData` (`manaCost`, `cooldown`, `damage`, `castTime`), và thông số cơ chế riêng (thời gian duy trì, cooldown, dấu hiệu báo trước, điểm yếu khắc chế).
+Mọi người kéo code mới về có thể test đầy đủ toàn bộ gameplay (PvP 1v1, Cốt truyện 21 màn, Boss Raid Solo/Co-op 4P, Mod Demo [F2], AI Boss mới, Cinematic chuyển Phase, Hộp thoại tuần tự, URP 2D Bloom, hiệu ứng chiêu thức mới & các Map mới).
 
-> **Prompt mẫu cho cộng tác viên (copy & điền vào chỗ `[...]`):**  
-> *"Trong file `COT_TRUYEN_STORY_MODE.md` có cốt truyện của game, hãy suy nghĩ và thiết kế bộ khung (khác hoàn toàn các skill và weapon đã làm trong `Assets/Scripts/Weapons/WeaponDef.cs` và `Assets/Scripts/Skills/SkillDef.cs`) cho Chương `[Số Chương]` Boss chính (Elite) gồm:*
-> *- Đồ họa: `[ví dụ: tông đỏ sẫm ma mị / kim loại neon lạnh lẽo / ...]`*
-> *- Skill đặc biệt (gom thành 1 skill duy nhất theo cơ chế game lõi): `[ví dụ: lấy ý tưởng từ ..., biến tấu lại cho hợp lý với core gameplay]`*
-> *- Vũ khí riêng: `[Tên vũ khí & hệ nguyên tố/công nghệ]`*
-> *- Cơ chế riêng của Boss: `[ví dụ: tạo kết giới rút máu / triệu hồi tháp pháo / phân thân / ..., kèm cooldown hợp lý]`*
-> *Ghi các suy nghĩ và trả về đầy đủ thông số cần thiết (`WeaponData`, `SkillData`, thông số AI/Physics) để đội dev có thể dev dễ dàng và chính xác vào cuối file `COT_TRUYEN_STORY_MODE.md`."*
+1. Tình trạng ảnh hiện đang thiếu (do giới hạn quota tạo ảnh tạm thời, sẽ bổ sung ở đợt commit ảnh kế tiếp):
+- Cutscene Mở Đầu & Kết Thúc (Assets/Resources/Art/Cutscenes/):
+  • Đã có: cutscene_prologue_2 (Đêm Trăng Máu).
+  • Chưa có (4 tranh): cutscene_prologue_1, cutscene_prologue_3, cutscene_prologue_4, cutscene_ending.
+- Chân dung Hộp Thoại Tuần Tự (Assets/Resources/Art/Portraits/):
+  • Đã có: portrait_hero (Nhân Vật Chính), portrait_elite1 (Đại Sư Huynh - Chương 1).
+  • Chưa có (6 tranh): portrait_elite2, portrait_elite3, portrait_elite4, portrait_elite5, portrait_boss_p1, portrait_boss_p2.
+- Tranh Skin Boss riêng & Tranh nền Map toàn cảnh 16:9 (tùy chọn nâng cấp thêm):
+  • Assets/Resources/Art/Bosses/ (7 Boss/Elite) & Assets/Resources/Art/Arenas/ (7 nền Map).
 
+2. Ảnh hưởng tới trải nghiệm hiện tại:
+- KHÔNG gây lỗi, KHÔNG bị khung trắng/đen và KHÔNG ảnh hưởng đến chiến đấu, hitbox hay hiệu ứng skill (toàn bộ 7 Boss & 12 biến thể Map mới hiện đã có VFX 512x512 HDR, sàn/bệ chạm khắc, hạt môi trường và URP Bloom đầy đủ).
+- Chỉ có 2 chỗ tạm thời chưa đồng bộ mỹ thuật hoàn toàn:
+  • Cutscene Mở Đầu: Cảnh 2 là tranh minh họa mới, còn Cảnh 1/3/4 tạm hiện nền cũ.
+  • Hộp Thoại từ Chương 2 → Chương 6: Khung chân dung phía Boss tạm hiện chữ "BOSS" trên nền hào quang thay vì mặt nhân vật.
 
+3. Cách giải quyết & lưu ý khi nhóm sửa code:
+- Hệ thống nạp ảnh đã được tách độc lập hoàn toàn khỏi code C# (Assets/Resources/Art/ + ArtAssetLoader.cs + ArtTexturePostprocessor.cs).
+- Mọi người cứ thoải mái test, ghi góp ý vào FEEDBACK_NHOM_CAN_SUA.md và nhờ AI sửa code theo đúng file HUONG_DAN_AI_DEBUG_VA_CHINH_SUA.md (lưu ý KHÔNG xóa 2 file ArtAssetLoader.cs và ArtTexturePostprocessor.cs).
+- Sau khi mọi người push code chỉnh sửa, mình chỉ cần pull về rồi thả nốt các file ảnh còn thiếu vào đúng thư mục Assets/Resources/Art/ — Unity sẽ tự nhận và hiển thị ngay trong game, 0% xung đột code (merge conflict)!
