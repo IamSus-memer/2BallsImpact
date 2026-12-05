@@ -18,6 +18,8 @@ namespace ShadowFight2D.Combat
         public float hitRadius = 0.4f;
         public float spinSpeed = 0f;
         public bool spawnTrail = false;
+        public int manaGainOnHit = 0;
+        public bool canBeParried = false;
 
         private float _spawnTime;
         private float _lastHitTime = -10f;
@@ -55,6 +57,21 @@ namespace ShadowFight2D.Combat
                 }
             }
 
+            // Check collision with Story non-fighter targets (Elite 5 Astral Twin & 4 Ancient Pillars)
+            if (Time.time - _lastHitTime >= 0.25f && owner != null && StoryTargetRegistry.TryDamageAtPoint(transform.position, hitRadius + 0.45f, damage, owner))
+            {
+                _lastHitTime = Time.time;
+                if (manaGainOnHit > 0)
+                {
+                    owner.currentMana = Mathf.Min(owner.maxMana, owner.currentMana + manaGainOnHit);
+                }
+                if (!isPiercing)
+                {
+                    Destroy(gameObject);
+                    return;
+                }
+            }
+
             // Check collision with other fighters
             if (Time.time - _lastHitTime >= 0.35f)
             {
@@ -62,11 +79,15 @@ namespace ShadowFight2D.Combat
                 for (int i = 0; i < hits.Length; i++)
                 {
                     FighterController fighter = hits[i].GetComponent<FighterController>();
-                    if (fighter != null && fighter != owner && !fighter.IsDead)
+                    if (fighter != null && fighter != owner && !fighter.IsDead && !fighter.isDowned && (owner == null || owner.IsHostileTo(fighter)))
                     {
                         _lastHitTime = Time.time;
                         Vector2 finalKnock = new Vector2(Mathf.Sign(velocity.x) * Mathf.Abs(knockback.x), knockback.y);
-                        fighter.TakeDamage(damage, finalKnock, owner, false);
+                        fighter.TakeDamage(damage, finalKnock, owner, canBeParried);
+                        if (owner != null && manaGainOnHit > 0)
+                        {
+                            owner.currentMana = Mathf.Min(owner.maxMana, owner.currentMana + manaGainOnHit);
+                        }
 
                         if (ShadowVFXManager.Instance != null)
                         {

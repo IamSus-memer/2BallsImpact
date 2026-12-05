@@ -33,7 +33,7 @@ namespace ShadowFight2D.Network
         LanIP = 1
     }
 
-    public class ShadowNetworkManager : NetworkManager
+    public partial class ShadowNetworkManager : NetworkManager
     {
         public static ShadowNetworkManager Instance { get; private set; }
 
@@ -275,6 +275,12 @@ namespace ShadowFight2D.Network
         // --- STEAM HOST / CLIENT COMMANDS (FIZZYSTEAMWORKS) ---
         public void StartSteamHostMatch(bool asSpectator = false)
         {
+            if (FightHUD.Instance != null && (FightHUD.Instance.matchState != MatchState.Selection || FightHUD.Instance.isStoryModeMatch || FightHUD.Instance.HasActiveStoryModal))
+            {
+                FightHUD.Instance.EndMatchAndReset(false);
+                FightHUD.Instance.currentMenuMode = GameMenuMode.OnlineSetup;
+            }
+
             if (IsNetworkActive)
             {
                 StopMatch(leaveSteamLobby: false);
@@ -376,6 +382,12 @@ namespace ShadowFight2D.Network
                 return;
             }
 #endif
+
+            if (FightHUD.Instance != null && (FightHUD.Instance.matchState != MatchState.Selection || FightHUD.Instance.isStoryModeMatch || FightHUD.Instance.HasActiveStoryModal))
+            {
+                FightHUD.Instance.EndMatchAndReset(false);
+                FightHUD.Instance.currentMenuMode = GameMenuMode.OnlineSetup;
+            }
 
             if (IsNetworkActive)
             {
@@ -520,6 +532,7 @@ namespace ShadowFight2D.Network
             desiredJoinAsSpectator = false;
             ConnectedTargetLabel = "";
             ClearSpectatorAndReplacementState();
+            ClearBossRaidRoomState();
             if (GameManager.Instance != null && GameManager.Instance.IsPaused)
             {
                 GameManager.Instance.ResumeGame();
@@ -575,11 +588,18 @@ namespace ShadowFight2D.Network
             NetworkServer.RegisterHandler<MatchStateMsg>(OnServerReceiveMatchState);
             NetworkServer.RegisterHandler<RequestJoinRoleMsg>(OnServerReceiveJoinRole);
             NetworkServer.RegisterHandler<ReplacementResponseMsg>(OnServerReceiveReplacementResponse);
+            RegisterRaidServerHandlers();
         }
 
         public override void OnServerConnect(NetworkConnectionToClient conn)
         {
             base.OnServerConnect(conn);
+
+            if (isBossRaidNetworkSession)
+            {
+                HandleRaidServerConnect(conn);
+                return;
+            }
 
             ConnectedClientsCount++;
 
@@ -673,6 +693,11 @@ namespace ShadowFight2D.Network
         public override void OnServerDisconnect(NetworkConnectionToClient conn)
         {
             base.OnServerDisconnect(conn);
+            if (isBossRaidNetworkSession)
+            {
+                HandleRaidServerDisconnect(conn);
+                return;
+            }
             ConnectedClientsCount = Mathf.Max(0, ConnectedClientsCount - 1);
             _pendingRoleConnections.Remove(conn.connectionId);
             _spectatorOrder.Remove(conn.connectionId);
@@ -916,6 +941,7 @@ namespace ShadowFight2D.Network
             NetworkClient.RegisterHandler<ReplacementOfferMsg>(OnClientReceiveReplacementOffer);
             NetworkClient.RegisterHandler<ReplacementOfferCancelledMsg>(OnClientReceiveReplacementOfferCancelled);
             NetworkClient.RegisterHandler<RestartMatchMsg>(OnClientReceiveRestartMatch);
+            RegisterRaidClientHandlers();
         }
 
         private void OnClientReceivePlayerAssign(PlayerAssignMsg msg)
@@ -949,6 +975,12 @@ namespace ShadowFight2D.Network
         {
             base.OnClientConnect();
             Debug.Log("[ShadowNetwork] Successfully connected to Server.");
+
+            if (isBossRaidNetworkSession)
+            {
+                HandleRaidClientConnect();
+                return;
+            }
 
             if (!NetworkServer.active)
             {
@@ -1035,6 +1067,11 @@ namespace ShadowFight2D.Network
             base.OnClientDisconnect();
             Debug.Log("[ShadowNetwork] Disconnected from server.");
 
+            if (isBossRaidNetworkSession)
+            {
+                HandleRaidClientDisconnect();
+            }
+
             if (!NetworkServer.active)
             {
                 if (SteamLobbyManager.Instance != null)
@@ -1091,6 +1128,7 @@ namespace ShadowFight2D.Network
         public void SyncSelectionChange()
         {
             if (!IsNetworkActive || FightHUD.Instance == null) return;
+            FightHUD.Instance.SanitizePvPLoadouts();
 
             if (NetworkServer.active)
             {
@@ -1128,6 +1166,7 @@ namespace ShadowFight2D.Network
         public void SendMatchStateToAll()
         {
             if (!NetworkServer.active || FightHUD.Instance == null || GameManager.Instance == null) return;
+            FightHUD.Instance.SanitizePvPLoadouts();
 
             if (FightHUD.Instance.p1ColorIndex == FightHUD.Instance.p2ColorIndex)
             {
@@ -1230,6 +1269,7 @@ namespace ShadowFight2D.Network
                 {
                     return; // Spectators cannot modify fighter loadouts
                 }
+                FightHUD.Instance.SanitizePvPLoadouts();
                 FightHUD.Instance.ApplyPreviewToFighters(false);
                 SendMatchStateToAll();
             }
@@ -1242,10 +1282,23 @@ namespace ShadowFight2D.Network
             FighterController target = msg.playerId == 1 ? GameManager.Instance.player1 : GameManager.Instance.player2;
             if (target == null) return;
 
-            if (target.colorIndex != msg.colorIndex || (int)target.skinType != msg.skinType)
+            SkinType syncedSkin = (SkinType)msg.skinType;
+            if (!FighterCustomization.IsPlayablePlayerSkin(syncedSkin)) syncedSkin = SkinType.Classic;
+            if (target.colorIndex != msg.colorIndex || target.skinType != syncedSkin)
             {
                 Color c = FighterCustomization.GetColor(msg.colorIndex);
-                target.ApplyCustomization(c, (SkinType)msg.skinType, msg.colorIndex);
+                target.ApplyCustomization(c, syncedSkin, msg.colorIndex);
+            }
+
+            WeaponType syncedWeapon = (WeaponType)msg.weaponType;
+            SkillId syncedS1 = (SkillId)msg.skill1;
+            SkillId syncedS2 = (SkillId)msg.skill2;
+            if (FighterCustomization.IsPlayablePvPWeapon(syncedWeapon) && FighterCustomization.IsPlayablePvPSkill(syncedS1) && FighterCustomization.IsPlayablePvPSkill(syncedS2))
+            {
+                if (target.weaponType != syncedWeapon || target.skill1 != syncedS1 || target.skill2 != syncedS2)
+                {
+                    target.ApplyLoadout(syncedWeapon, syncedS1, syncedS2);
+                }
             }
 
             if (target.controlType == ControlType.NetworkRemote)
@@ -1326,6 +1379,7 @@ namespace ShadowFight2D.Network
             FightHUD.Instance.p1SelectedArena = (ArenaType)msg.p1Arena;
             FightHUD.Instance.p2SelectedArena = (ArenaType)msg.p2Arena;
             FightHUD.Instance.activeMatchArena = (ArenaType)msg.activeArena;
+            FightHUD.Instance.SanitizePvPLoadouts();
             if (!string.IsNullOrEmpty(msg.mapVoteSummary))
             {
                 FightHUD.Instance.mapVoteSummaryText = msg.mapVoteSummary;

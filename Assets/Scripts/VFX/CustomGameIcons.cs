@@ -4,7 +4,7 @@ using ShadowFight2D.Core;
 
 namespace ShadowFight2D.VFX
 {
-    public static class CustomGameIcons
+    public static partial class CustomGameIcons
     {
         private static Texture2D _onlineLogo;
         private static Texture2D _offlineLogo;
@@ -136,7 +136,7 @@ namespace ShadowFight2D.VFX
                 case WeaponType.Katana:  return _katanaBtnIcon ??= CreateKatanaBtnIcon();
                 case WeaponType.Spear:   return _spearBtnIcon ??= CreateSpearBtnIcon();
                 case WeaponType.Ranged:  return _rangedBtnIcon ??= CreateRangedBtnIcon();
-                default: return _katanaBtnIcon ??= CreateKatanaBtnIcon();
+                default: return GetStoryWeaponBtnIcon(type);
             }
         }
 
@@ -150,7 +150,7 @@ namespace ShadowFight2D.VFX
                 case SkillId.MeteorSlam:     return _skillMeteorBtn ??= CreateSkillMeteorBtn();
                 case SkillId.ShadowCounter:  return _skillCounterBtn ??= CreateSkillCounterBtn();
                 case SkillId.ExecutionLaser: return _skillLaserBtn ??= CreateSkillLaserBtn();
-                default: return _skillBlinkBtn ??= CreateSkillBlinkBtn();
+                default: return GetStorySkillBtnIcon(id);
             }
         }
 
@@ -162,7 +162,7 @@ namespace ShadowFight2D.VFX
                 case WeaponType.Katana:  return KatanaIcon;
                 case WeaponType.Spear:   return SpearIcon;
                 case WeaponType.Ranged:  return RangedIcon;
-                default: return KatanaIcon;
+                default: return GetStoryWeaponIcon(type);
             }
         }
 
@@ -176,7 +176,7 @@ namespace ShadowFight2D.VFX
                 case SkillId.MeteorSlam:     return SkillMeteor;
                 case SkillId.ShadowCounter:  return SkillCounter;
                 case SkillId.ExecutionLaser: return SkillLaser;
-                default: return SkillBlink;
+                default: return GetStorySkillIcon(id);
             }
         }
 

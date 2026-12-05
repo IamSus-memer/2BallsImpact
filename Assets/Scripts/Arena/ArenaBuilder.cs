@@ -16,11 +16,97 @@ namespace ShadowFight2D.Arena
         public float zoomLimiter = 20f;
         public float smoothSpeed = 8f;
 
+        /// <summary>
+        /// Boss Raid Spectator / Downed camera focus mode:
+        /// -1 = Auto (Alive Party Centroid + Boss), 0..2 = Specific Raid Player + Boss, 3 = Boss Close-up.
+        /// </summary>
+        public int raidSpectatorFocusMode = -1;
+
         private Camera _cam;
         private Vector3 _shakeOffset = Vector3.zero;
         private float _shakeIntensity = 0f;
         private float _shakeDuration = 0f;
         private float _zoomPunch = 0f;
+
+        // Cinematic focus lock (used during Final Boss 2.8s Phase 1 -> Phase 2 transformation)
+        private Transform _cinematicTarget = null;
+        private float _cinematicZoom = 5.0f;
+        private bool _cinematicFocusActive = false;
+
+        public bool IsCinematicFocusActive => _cinematicFocusActive && _cinematicTarget != null;
+
+        public void SetCinematicFocus(Transform target, float zoom = 5.0f)
+        {
+            _cinematicTarget = target;
+            _cinematicZoom = Mathf.Clamp(zoom, 3.8f, 12.0f);
+            _cinematicFocusActive = target != null;
+        }
+
+        public void ClearCinematicFocus()
+        {
+            _cinematicFocusActive = false;
+            _cinematicTarget = null;
+        }
+
+        public void CycleRaidSpectatorCamera()
+        {
+            if (!Raid.BossRaidManager.IsRaidActiveGlobal)
+            {
+                raidSpectatorFocusMode = -1;
+                return;
+            }
+            int pCount = Raid.BossRaidManager.Instance.RaidPlayers.Count;
+            if (raidSpectatorFocusMode < 0)
+            {
+                raidSpectatorFocusMode = pCount > 0 ? 0 : 3;
+            }
+            else if (raidSpectatorFocusMode < pCount - 1)
+            {
+                raidSpectatorFocusMode++;
+            }
+            else if (raidSpectatorFocusMode < 3)
+            {
+                raidSpectatorFocusMode = 3;
+            }
+            else
+            {
+                raidSpectatorFocusMode = -1;
+            }
+        }
+
+        public void SetRaidSpectatorCameraMode(int mode)
+        {
+            if (!Raid.BossRaidManager.IsRaidActiveGlobal)
+            {
+                raidSpectatorFocusMode = -1;
+                return;
+            }
+            int pCount = Raid.BossRaidManager.Instance.RaidPlayers.Count;
+            if (mode >= 0 && mode <= 2 && mode >= pCount)
+            {
+                raidSpectatorFocusMode = -1;
+                return;
+            }
+            raidSpectatorFocusMode = Mathf.Clamp(mode, -1, 3);
+        }
+
+        public string GetRaidSpectatorCameraLabel()
+        {
+            if (!Raid.BossRaidManager.IsRaidActiveGlobal) return "TOÀN CẢNH";
+            var players = Raid.BossRaidManager.Instance.RaidPlayers;
+            if (raidSpectatorFocusMode >= 0 && raidSpectatorFocusMode < players.Count && players[raidSpectatorFocusMode] != null)
+            {
+                FighterController target = players[raidSpectatorFocusMode];
+                return $"THEO DÕI: {target.fighterName} (SLOT {target.raidSlotIndex + 1})";
+            }
+            if (raidSpectatorFocusMode == 3)
+            {
+                FighterController boss = Raid.BossRaidManager.Instance.RaidBoss;
+                string bName = boss != null && !string.IsNullOrEmpty(boss.fighterName) ? boss.fighterName : "BOSS";
+                return $"CẬN CẢNH BOSS: {bName}";
+            }
+            return "TOÀN CẢNH ĐỘI & BOSS";
+        }
 
         private void Awake()
         {
@@ -30,16 +116,86 @@ namespace ShadowFight2D.Arena
 
         private void LateUpdate()
         {
-            if (p1 == null || p2 == null) return;
             if (Time.timeScale == 0f || (UI.FightHUD.Instance != null && UI.FightHUD.Instance.matchState == Core.MatchState.Paused)) return;
 
-            Vector3 center = (p1.transform.position + p2.transform.position) * 0.5f;
+            if (_cinematicFocusActive && _cinematicTarget != null)
+            {
+                Vector3 focusCenter = _cinematicTarget.position + new Vector3(0f, 0.95f, 0f);
+                focusCenter.z = -10f;
+                if (_cam != null && _cam.orthographic)
+                {
+                    float targetSize = Mathf.Max(3.6f, _cinematicZoom - _zoomPunch * 0.5f);
+                    _zoomPunch = Mathf.MoveTowards(_zoomPunch, 0f, Time.unscaledDeltaTime * 5.5f);
+                    _cam.orthographicSize = Mathf.Lerp(_cam.orthographicSize, targetSize, Time.unscaledDeltaTime * 5.5f);
+                    float halfWidth = _cam.orthographicSize * _cam.aspect;
+                    float arenaHalf = ArenaBuilder.Instance != null ? ArenaBuilder.Instance.arenaWidth * 0.5f : 17f;
+                    float maxCamX = Mathf.Max(0f, arenaHalf - halfWidth * 0.82f);
+                    focusCenter.x = Mathf.Clamp(focusCenter.x, -maxCamX, maxCamX);
+                }
+                transform.position = Vector3.Lerp(transform.position, focusCenter + _shakeOffset, Time.unscaledDeltaTime * 6.5f);
+                if (_shakeDuration > 0f)
+                {
+                    _shakeDuration -= Time.unscaledDeltaTime;
+                    _shakeOffset = (Vector3)Random.insideUnitCircle * _shakeIntensity;
+                }
+                else
+                {
+                    _shakeOffset = Vector3.zero;
+                }
+                return;
+            }
+
+            Vector3 anchorA;
+            Vector3 anchorB;
+            if (Raid.BossRaidManager.IsRaidActiveGlobal && Raid.BossRaidManager.Instance.RaidBoss != null)
+            {
+                FighterController localPlayer = Raid.BossRaidManager.Instance.GetLocalControlledPlayer();
+                anchorB = Raid.BossRaidManager.Instance.RaidBoss.transform.position;
+                if (localPlayer != null && !localPlayer.IsDead && !localPlayer.isDowned)
+                {
+                    // Local-focused Boss Raid framing: Local Alive Player + Boss
+                    anchorA = localPlayer.transform.position;
+                }
+                else
+                {
+                    // Spectator or Downed/Dead player: respect chosen spectator camera focus mode
+                    var rPlayers = Raid.BossRaidManager.Instance.RaidPlayers;
+                    if (raidSpectatorFocusMode == 3)
+                    {
+                        anchorA = anchorB;
+                    }
+                    else if (raidSpectatorFocusMode >= 0 && raidSpectatorFocusMode < rPlayers.Count && rPlayers[raidSpectatorFocusMode] != null)
+                    {
+                        anchorA = rPlayers[raidSpectatorFocusMode].transform.position;
+                    }
+                    else
+                    {
+                        anchorA = Raid.BossRaidManager.Instance.GetAlivePartyCentroid();
+                    }
+                }
+            }
+            else
+            {
+                raidSpectatorFocusMode = -1;
+                if (p1 == null || p2 == null) return;
+                anchorA = p1.transform.position;
+                anchorB = p2.transform.position;
+            }
+
+            Vector3 center = (anchorA + anchorB) * 0.5f;
             center.y = Mathf.Max(center.y + 1.25f, 0.2f);
             center.z = -10f;
 
-            float distance = Vector2.Distance(p1.transform.position, p2.transform.position);
-            float targetZoom = Mathf.Lerp(minZoom, maxZoom, distance / zoomLimiter);
-            float punchedZoom = Mathf.Max(minZoom * 0.82f, targetZoom - _zoomPunch);
+            bool isWideBossArena = ArenaBuilder.Instance != null
+                && (ArenaBuilder.Instance.currentArenaType == Core.ArenaType.ChaosThrone
+                    || ArenaBuilder.Instance.currentArenaType == Core.ArenaType.RaidArena);
+            float effectiveMinZoom = isWideBossArena ? Mathf.Max(minZoom, 6.2f) : minZoom;
+            float effectiveMaxZoom = isWideBossArena ? Mathf.Max(maxZoom, 13.5f) : maxZoom;
+            float effectiveZoomLimiter = isWideBossArena ? Mathf.Max(zoomLimiter, 28f) : zoomLimiter;
+
+            float distance = Vector2.Distance(anchorA, anchorB);
+            float targetZoom = Mathf.Lerp(effectiveMinZoom, effectiveMaxZoom, distance / effectiveZoomLimiter);
+            float punchedZoom = Mathf.Max(effectiveMinZoom * 0.82f, targetZoom - _zoomPunch);
             _zoomPunch = Mathf.MoveTowards(_zoomPunch, 0f, Time.unscaledDeltaTime * 6.5f);
 
             if (_cam != null && _cam.orthographic)
@@ -86,6 +242,7 @@ namespace ShadowFight2D.Arena
             _shakeDuration = 0f;
             _zoomPunch = 0f;
             _shakeOffset = Vector3.zero;
+            ClearCinematicFocus();
             if (_cam == null) _cam = GetComponent<Camera>();
             if (_cam == null) _cam = Camera.main;
             if (_cam != null && _cam.orthographic)
@@ -949,12 +1106,13 @@ namespace ShadowFight2D.Arena
         }
     }
 
-    public class ArenaBuilder : MonoBehaviour
+    public partial class ArenaBuilder : MonoBehaviour
     {
         public static ArenaBuilder Instance;
 
         public float arenaWidth = 34f;
         public float groundY = -4.5f;
+        public float FloorTopY => groundY + 0.70f;
         public Core.ArenaType currentArenaType = Core.ArenaType.CyberCity;
 
         public List<Collider2D> oneWayPlatforms = new List<Collider2D>();
@@ -994,7 +1152,14 @@ namespace ShadowFight2D.Arena
         {
             if (_arenaRoot != null)
             {
-                Destroy(_arenaRoot.gameObject);
+                if (Application.isPlaying)
+                {
+                    Destroy(_arenaRoot.gameObject);
+                }
+                else
+                {
+                    DestroyImmediate(_arenaRoot.gameObject);
+                }
             }
             oneWayPlatforms.Clear();
             _shrineOrbTransform = null;
@@ -1005,6 +1170,10 @@ namespace ShadowFight2D.Arena
             _windStreamVisuals[1] = null;
             _p1HpAccumulator = 0f;
             _p2HpAccumulator = 0f;
+            ResetStoryMapReferences();
+            ResetRaidArenaReferences();
+
+            arenaWidth = (currentArenaType == Core.ArenaType.ChaosThrone || currentArenaType == Core.ArenaType.RaidArena) ? 50f : 34f;
 
             GameObject rootObj = new GameObject($"ArenaRoot_{currentArenaType}");
             rootObj.transform.SetParent(transform, false);
@@ -1023,6 +1192,15 @@ namespace ShadowFight2D.Arena
                     break;
                 case Core.ArenaType.CosmicGalaxy:
                     BuildCosmicGalaxyArena();
+                    break;
+                case Core.ArenaType.StoryPath:
+                    BuildStoryPathArena(storyPathChapterIndex);
+                    break;
+                case Core.ArenaType.ChaosThrone:
+                    BuildChaosThroneArena();
+                    break;
+                case Core.ArenaType.RaidArena:
+                    BuildRaidArena(raidArenaChapterIndex);
                     break;
                 default:
                     BuildCyberCityArena();
@@ -1063,10 +1241,8 @@ namespace ShadowFight2D.Arena
 
         private void SetSpriteWorldSize(GameObject obj, Sprite sprite, float worldWidth, float worldHeight)
         {
-            if (obj == null || sprite == null) return;
-            float baseW = Mathf.Max(0.01f, sprite.rect.width / sprite.pixelsPerUnit);
-            float baseH = Mathf.Max(0.01f, sprite.rect.height / sprite.pixelsPerUnit);
-            obj.transform.localScale = new Vector3(worldWidth / baseW, worldHeight / baseH, 1f);
+            if (obj == null) return;
+            ProceduralSprites.SetWorldSize(obj.transform, sprite, worldWidth, worldHeight);
         }
 
         private void BuildFullBleedSky(string name, Color bottomCol, Color midCol, Color topCol, string id)
@@ -1158,10 +1334,22 @@ namespace ShadowFight2D.Arena
                 }
             }
 
+            UpdateStoryMapsVisuals();
+            UpdateRaidArenaVisuals();
+
             if (UI.FightHUD.Instance == null || UI.FightHUD.Instance.matchState != Core.MatchState.Fighting)
                 return;
 
-            if (Core.GameManager.Instance != null)
+            if (Raid.BossRaidManager.IsRaidActiveGlobal)
+            {
+                var rPlayers = Raid.BossRaidManager.Instance.RaidPlayers;
+                for (int i = 0; i < rPlayers.Count; i++)
+                {
+                    ProcessTacticalZonesForFighter(rPlayers[i]);
+                }
+                ProcessTacticalZonesForFighter(Raid.BossRaidManager.Instance.RaidBoss);
+            }
+            else if (Core.GameManager.Instance != null)
             {
                 if (_bloodMoonCage != null)
                 {
@@ -1180,10 +1368,21 @@ namespace ShadowFight2D.Arena
         {
             if (f == null || f.IsDead) return;
 
-            f.SetArenaGravityScale(currentArenaType == Core.ArenaType.CosmicGalaxy ? 0.65f : 1.0f);
+            if (!f.isStoryGravityLocked && (f.bossMechanic == null || !f.bossMechanic.isFlying))
+            {
+                f.SetArenaGravityScale(currentArenaType == Core.ArenaType.CosmicGalaxy ? 0.65f : 1.0f);
+            }
             f.dashCooldownMultiplier = 1.0f;
             string buffLabel = "";
             Color buffColor = Color.white;
+
+            if (currentArenaType == Core.ArenaType.StoryPath
+                || currentArenaType == Core.ArenaType.ChaosThrone
+                || currentArenaType == Core.ArenaType.RaidArena)
+            {
+                ProcessStoryArenaZonesForFighter(f);
+                return;
+            }
 
             if (currentArenaType == Core.ArenaType.AncientTemple)
             {
@@ -1245,25 +1444,38 @@ namespace ShadowFight2D.Arena
                 {
                     f.dashCooldownMultiplier = 0.70f;
                     f.currentMana = Mathf.Min(f.maxMana, f.currentMana + 5.5f * Time.deltaTime);
-                    buffLabel = "💧 +4 HP/s  -30% DASH";
-                    buffColor = new Color(0.32f, 1f, 0.75f);
+                    bool blockPassiveBossHeal = UI.FightHUD.Instance != null
+                        && UI.FightHUD.Instance.isStoryModeMatch
+                        && UI.FightHUD.Instance.activeStoryStage != null
+                        && UI.FightHUD.Instance.activeStoryStage.IsBossOrElite;
 
-                    if (f.playerId == Core.PlayerId.Player1)
+                    if (blockPassiveBossHeal)
                     {
-                        _p1HpAccumulator += 4.0f * Time.deltaTime;
-                        while (_p1HpAccumulator >= 1f)
-                        {
-                            _p1HpAccumulator -= 1f;
-                            if (f.currentHealth < f.maxHealth) f.currentHealth += 1;
-                        }
+                        buffLabel = "💧 +5.5 MP/s  -30% DASH";
+                        buffColor = new Color(0.32f, 1f, 0.75f);
                     }
                     else
                     {
-                        _p2HpAccumulator += 4.0f * Time.deltaTime;
-                        while (_p2HpAccumulator >= 1f)
+                        buffLabel = "💧 +4 HP/s  -30% DASH";
+                        buffColor = new Color(0.32f, 1f, 0.75f);
+
+                        if (f.playerId == Core.PlayerId.Player1)
                         {
-                            _p2HpAccumulator -= 1f;
-                            if (f.currentHealth < f.maxHealth) f.currentHealth += 1;
+                            _p1HpAccumulator += 4.0f * Time.deltaTime;
+                            while (_p1HpAccumulator >= 1f)
+                            {
+                                _p1HpAccumulator -= 1f;
+                                if (f.currentHealth < f.maxHealth) f.currentHealth += 1;
+                            }
+                        }
+                        else
+                        {
+                            _p2HpAccumulator += 4.0f * Time.deltaTime;
+                            while (_p2HpAccumulator >= 1f)
+                            {
+                                _p2HpAccumulator -= 1f;
+                                if (f.currentHealth < f.maxHealth) f.currentHealth += 1;
+                            }
                         }
                     }
                 }

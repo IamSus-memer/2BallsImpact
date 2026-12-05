@@ -1,0 +1,25 @@
+﻿=== UNITY ENGINE VERIFICATION: BOSS RAID STEP 6 (VFX, SFX & WORLD ENTITY PROXIES) ===
+Unity Version: 6000.5.9f1
+Timestamp: 2026-12-05 14:58:00
+
+  [PASS] Mirror IL Weaver GeneratedNetworkCode.InitReadWriters() present
+  [PASS] Mirror Weaver binary round-trip: RaidVfxEventMsg preserves all fields
+  [PASS] Mirror Weaver binary round-trip: RaidSoundEventMsg preserves all fields
+  [PASS] Mirror Weaver binary round-trip: RaidWorldEntitySyncMsg preserves array & struct fields
+  [PASS] 2P Elite5 Raid started cleanly for entity proxy test
+  [PASS] Live Host entities spawned (Pillar, Twin, Lava, 2x LaserWall, HealOrb, 2x Wormhole)
+  [PASS] Host snapshot -> Mirror wire captured exact 8 entities (actual=8)
+  [PASS] Client created exact 8 cosmetic proxies (actual=8)
+  [PASS] Scene contains 8 RaidClientProxy roots (actual=8)
+  [PASS] Client proxies are 100% cosmetic (Collider2D=0, Rigidbody2D=0)
+  [PASS] Found AstralPillar Client Visual Proxy root
+  [PASS] Client Pillar HP bar shrunk accurately after 50% damage (before=8,000, after=4,000)
+  [PASS] Host snapshot empty after entity clear (actual=0)
+  [PASS] Client auto-destroyed all stale proxies (remaining=0)
+  [PASS] Re-populated 2 proxies for explicit clear test
+  [PASS] ClearAllClientProxies() leaves 0 active proxies
+  [PASS] All 25 RaidVfxKind events replayed cleanly with IsSuppressingBroadcast restored (25/25)
+  [PASS] ApplySoundEvent completes with IsSuppressingBroadcast == false
+  [PASS] CleanupRaid() leaves Raid inactive and 0 client proxies
+
+TOTAL: 19 PASSED, 0 FAILED

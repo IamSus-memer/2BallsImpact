@@ -1,0 +1,22 @@
+﻿=== UNITY ENGINE MASTER VERIFICATION: BOSS RAID STEP 8 (FULL REGRESSION + ACCEPTANCE) ===
+Unity Version: 6000.5.9f1
+Timestamp: 2026-12-05 14:58:20
+
+  [PASS] Regression: Story Mode retains exact 21 stages
+  [PASS] Regression: All 5 original PvP 34m arenas remain playable & non-story-only
+  [PASS] Boss Raid 50m RaidArena is strictly excluded from PvP 1v1 map picker
+  [PASS] Invariant: ALLOW_ALLY_BOTS == false (0 AI ally bots)
+  [PASS] Invariant: Unified 4-person room with max 3 active fighters + spectators
+  [PASS] Acceptance: 1P Solo Boss scale matches 100% Story original (1.05..1.15, Final 1.45/1.75) & 0 revives
+  [PASS] Acceptance: 2P Final Boss = P1×1 + P2×2, P2 scale=1,92x <= 1.92x
+  [PASS] Acceptance: 3P Final Boss = P1×2 + P2×2, P2 scale=2,02x <= 2.02x
+  [PASS] Acceptance: Boss Raid unlocks full 9 weapons & 11 skills (actual=9W/11S)
+  [PASS] Acceptance: Final Boss exclusive weapons strictly locked in Boss Raid
+  [PASS] Regression: PvP CyberCity keeps exact 34m width (width=34)
+  [PASS] Acceptance: Boss Raid RaidArena builds exact 50m width (width=50)
+  [PASS] Mirror IL Weaver GeneratedNetworkCode initialized cleanly
+  [PASS] Acceptance: 3P Final Boss Raid launches cleanly with 3 human players, 3 shared revives & Boss
+  [PASS] Acceptance: Final Boss Phase 2 runtime HUD title updates to CHÚA TỂ HỖN MANG
+  [PASS] Regression: Returning from Boss Raid restores clean PvP P1/P2 bindings & 0 leaked proxies
+
+TOTAL: 16 PASSED, 0 FAILED

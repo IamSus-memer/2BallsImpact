@@ -24,6 +24,7 @@ namespace ShadowFight2D.Network
         public int memberCount;
         public int maxMembers;
         public int playerCount;
+        public bool isBossRaid;
     }
 
     public class SteamLobbyManager : MonoBehaviour
@@ -36,6 +37,9 @@ namespace ShadowFight2D.Network
         private const string KEY_HOST_NAME = "HostName";
         private const string KEY_LOBBY_NAME = "LobbyName";
         private const string KEY_PLAYER_COUNT = "PlayerCount";
+        private const string KEY_ROOM_MODE = "RoomMode";
+        public const string ROOM_MODE_PVP = "PvP";
+        public const string ROOM_MODE_BOSS_RAID = "BossRaid";
 
         public bool IsCreatingLobby { get; private set; }
         public bool IsSearchingLobbies { get; private set; }
@@ -43,6 +47,7 @@ namespace ShadowFight2D.Network
         public bool showLobbyBrowserModal = false;
         public bool pendingHostAsSpectator { get; private set; } = false;
         public bool pendingJoinAsSpectator { get; private set; } = false;
+        public bool pendingCreateBossRaid { get; private set; } = false;
         public string LastStatusMessage { get; private set; } = "";
         public readonly List<SteamLobbyInfo> FoundLobbies = new List<SteamLobbyInfo>();
 
@@ -213,6 +218,16 @@ namespace ShadowFight2D.Network
 
         public void CreateLobby(bool asSpectator = false, ELobbyType lobbyType = ELobbyType.k_ELobbyTypePublic, int maxMembers = 10)
         {
+            CreateLobbyInternal(asSpectator, isBossRaid: false, lobbyType: lobbyType, maxMembers: maxMembers);
+        }
+
+        public void CreateBossRaidLobby(bool asSpectator = false, ELobbyType lobbyType = ELobbyType.k_ELobbyTypePublic)
+        {
+            CreateLobbyInternal(asSpectator, isBossRaid: true, lobbyType: lobbyType, maxMembers: Raid.BossRaidCatalog.MAX_ROOM_PLAYERS);
+        }
+
+        private void CreateLobbyInternal(bool asSpectator, bool isBossRaid, ELobbyType lobbyType, int maxMembers)
+        {
             TryInitializeSteamCallbacks();
             if (!IsSteamInitialized)
             {
@@ -230,9 +245,10 @@ namespace ShadowFight2D.Network
             LeaveLobby();
 
             pendingHostAsSpectator = asSpectator;
+            pendingCreateBossRaid = isBossRaid;
             IsCreatingLobby = true;
-            LastStatusMessage = "Đang tạo phòng trên Steam...";
-            ShowStatusBanner("[STEAM] ĐANG TẠO PHÒNG TRÊN STEAM...", 2.5f);
+            LastStatusMessage = isBossRaid ? "Đang tạo phòng Boss Raid 4 người trên Steam..." : "Đang tạo phòng trên Steam...";
+            ShowStatusBanner(isBossRaid ? "[RAID STEAM] ĐANG TẠO PHÒNG 4 NGƯỜI TRÊN STEAM..." : "[STEAM] ĐANG TẠO PHÒNG TRÊN STEAM...", 2.5f);
 
             SteamAPICall_t apiCall = SteamMatchmaking.CreateLobby(lobbyType, maxMembers);
             _crLobbyCreated.Set(apiCall);
@@ -295,11 +311,11 @@ namespace ShadowFight2D.Network
             _crLobbyEntered.Set(apiCall);
         }
 
-        public void UpdateLobbyPlayerCount(int playerCount)
+        public void UpdateLobbyPlayerCount(int playerCount, int maxFighters = 2)
         {
             if (InLobby && NetworkServer.active)
             {
-                SteamMatchmaking.SetLobbyData(CurrentLobbyId, KEY_PLAYER_COUNT, Mathf.Clamp(playerCount, 0, 2).ToString());
+                SteamMatchmaking.SetLobbyData(CurrentLobbyId, KEY_PLAYER_COUNT, Mathf.Clamp(playerCount, 0, Mathf.Max(2, maxFighters)).ToString());
             }
         }
 
@@ -350,15 +366,23 @@ namespace ShadowFight2D.Network
             SteamMatchmaking.SetLobbyData(CurrentLobbyId, KEY_GAME, GAME_LOBBY_KEY);
             SteamMatchmaking.SetLobbyData(CurrentLobbyId, KEY_HOST_ADDR, mySteamId);
             SteamMatchmaking.SetLobbyData(CurrentLobbyId, KEY_HOST_NAME, myName);
-            SteamMatchmaking.SetLobbyData(CurrentLobbyId, KEY_LOBBY_NAME, $"Phòng của {myName}");
+            SteamMatchmaking.SetLobbyData(CurrentLobbyId, KEY_ROOM_MODE, pendingCreateBossRaid ? ROOM_MODE_BOSS_RAID : ROOM_MODE_PVP);
+            SteamMatchmaking.SetLobbyData(CurrentLobbyId, KEY_LOBBY_NAME, pendingCreateBossRaid ? $"[RAID] Phòng của {myName}" : $"Phòng của {myName}");
             SteamMatchmaking.SetLobbyData(CurrentLobbyId, KEY_PLAYER_COUNT, pendingHostAsSpectator ? "0" : "1");
 
-            LastStatusMessage = $"Đã mở phòng Steam ({myName})";
-            Debug.Log($"[SteamLobby] Lobby created: {CurrentLobbyId}, HostAddress={mySteamId}, HostAsSpectator={pendingHostAsSpectator}");
+            LastStatusMessage = pendingCreateBossRaid ? $"Đã mở phòng Boss Raid Steam ({myName})" : $"Đã mở phòng Steam ({myName})";
+            Debug.Log($"[SteamLobby] Lobby created: {CurrentLobbyId}, HostAddress={mySteamId}, HostAsSpectator={pendingHostAsSpectator}, BossRaid={pendingCreateBossRaid}");
 
             if (ShadowNetworkManager.Instance != null)
             {
-                ShadowNetworkManager.Instance.StartSteamHostMatch(pendingHostAsSpectator);
+                if (pendingCreateBossRaid)
+                {
+                    ShadowNetworkManager.Instance.StartSteamBossRaidHost(pendingHostAsSpectator);
+                }
+                else
+                {
+                    ShadowNetworkManager.Instance.StartSteamHostMatch(pendingHostAsSpectator);
+                }
             }
         }
 
@@ -385,9 +409,12 @@ namespace ShadowFight2D.Network
 
                 string hostName = SteamMatchmaking.GetLobbyData(lobbyId, KEY_HOST_NAME);
                 string lobbyName = SteamMatchmaking.GetLobbyData(lobbyId, KEY_LOBBY_NAME);
+                string roomMode = SteamMatchmaking.GetLobbyData(lobbyId, KEY_ROOM_MODE);
+                bool isRaidLobby = string.Equals(roomMode, ROOM_MODE_BOSS_RAID, StringComparison.OrdinalIgnoreCase);
                 int members = SteamMatchmaking.GetNumLobbyMembers(lobbyId);
                 string playerCountRaw = SteamMatchmaking.GetLobbyData(lobbyId, KEY_PLAYER_COUNT);
-                int parsedPlayers = int.TryParse(playerCountRaw, out int pc) ? Mathf.Clamp(pc, 0, 2) : Mathf.Min(2, members);
+                int maxCap = isRaidLobby ? Raid.BossRaidCatalog.MAX_ACTIVE_FIGHTERS : 2;
+                int parsedPlayers = int.TryParse(playerCountRaw, out int pc) ? Mathf.Clamp(pc, 0, maxCap) : Mathf.Min(maxCap, members);
 
                 FoundLobbies.Add(new SteamLobbyInfo
                 {
@@ -397,7 +424,8 @@ namespace ShadowFight2D.Network
                     hostSteamId = hostAddr,
                     memberCount = members,
                     maxMembers = SteamMatchmaking.GetLobbyMemberLimit(lobbyId),
-                    playerCount = parsedPlayers
+                    playerCount = parsedPlayers,
+                    isBossRaid = isRaidLobby
                 });
             }
 
@@ -422,6 +450,8 @@ namespace ShadowFight2D.Network
 
             string hostAddress = SteamMatchmaking.GetLobbyData(CurrentLobbyId, KEY_HOST_ADDR);
             string hostName = SteamMatchmaking.GetLobbyData(CurrentLobbyId, KEY_HOST_NAME);
+            string roomMode = SteamMatchmaking.GetLobbyData(CurrentLobbyId, KEY_ROOM_MODE);
+            bool isRaidLobby = string.Equals(roomMode, ROOM_MODE_BOSS_RAID, StringComparison.OrdinalIgnoreCase);
 
             if (string.IsNullOrEmpty(hostAddress))
             {
@@ -434,15 +464,22 @@ namespace ShadowFight2D.Network
             showLobbyBrowserModal = false;
             if (FightHUD.Instance != null)
             {
-                FightHUD.Instance.currentMenuMode = GameMenuMode.OnlineSetup;
+                FightHUD.Instance.currentMenuMode = isRaidLobby ? GameMenuMode.BossRaidSetup : GameMenuMode.OnlineSetup;
             }
 
             LastStatusMessage = $"Đang kết nối tới {hostName}...";
-            Debug.Log($"[SteamLobby] Entered lobby {CurrentLobbyId}, connecting to Host SteamID={hostAddress}");
+            Debug.Log($"[SteamLobby] Entered lobby {CurrentLobbyId} (BossRaid={isRaidLobby}), connecting to Host SteamID={hostAddress}");
 
             if (ShadowNetworkManager.Instance != null)
             {
-                ShadowNetworkManager.Instance.JoinSteamMatch(hostAddress, hostName, pendingJoinAsSpectator);
+                if (isRaidLobby)
+                {
+                    ShadowNetworkManager.Instance.JoinSteamBossRaidMatch(hostAddress, hostName, pendingJoinAsSpectator);
+                }
+                else
+                {
+                    ShadowNetworkManager.Instance.JoinSteamMatch(hostAddress, hostName, pendingJoinAsSpectator);
+                }
             }
         }
 
@@ -451,6 +488,10 @@ namespace ShadowFight2D.Network
             Debug.Log($"[SteamLobby] Friend invite accepted for lobby {callback.m_steamIDLobby}");
             if (FightHUD.Instance != null)
             {
+                if (FightHUD.Instance.matchState != MatchState.Selection || FightHUD.Instance.isStoryModeMatch || FightHUD.Instance.HasActiveStoryModal)
+                {
+                    FightHUD.Instance.EndMatchAndReset(false);
+                }
                 FightHUD.Instance.currentMenuMode = GameMenuMode.OnlineSetup;
             }
             JoinLobby(callback.m_steamIDLobby);
@@ -483,9 +524,14 @@ namespace ShadowFight2D.Network
             ShowStatusBanner("[STEAM] NỀN TẢNG HIỆN TẠI KHÔNG HỖ TRỢ STEAMWORKS!", 4f);
         }
 
+        public void CreateBossRaidLobby(bool asSpectator = false, int lobbyType = 2)
+        {
+            ShowStatusBanner("[RAID STEAM] NỀN TẢNG HIỆN TẠI KHÔNG HỖ TRỢ STEAMWORKS!", 4f);
+        }
+
         public void RefreshLobbyList() { }
         public void JoinLobby(ulong lobbyId, bool asSpectator = false) { }
-        public void UpdateLobbyPlayerCount(int playerCount) { }
+        public void UpdateLobbyPlayerCount(int playerCount, int maxFighters = 2) { }
         public void OpenInviteOverlay() { }
         public void LeaveLobby() { }
 #endif

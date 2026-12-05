@@ -1,0 +1,20 @@
+﻿=== UNITY ENGINE VERIFICATION: MENU OPTION A & ISOLATED DEMO MOD ===
+Unity Version: 6000.5.9f1
+Timestamp: 2026-12-05 14:58:30
+
+  [PASS] Menu Option A: Offline Hub Tab 3 enters BossRaidSetup cleanly
+  [PASS] Menu Option A: Online Hub Tab 2 enters BossRaidSetup cleanly
+  [PASS] DemoMod UnlockAllStoryAndBosses unlocks Final Boss Stage 21
+  [PASS] DemoMod unlocks full 9 playable weapons & 11 playable skills in Story Mode (actual=9W/11S)
+  [PASS] DemoMod keeps Final Boss exclusive weapons safely locked
+  [PASS] CompleteStage(21) under DemoMod still fires full Ending & Chapter Lore Cutscene flags
+  [PASS] Real PlayerPrefs Story progress untouched after disabling Mod (1 == 1)
+  [PASS] GodMode clamps lethal incoming damage on demo human player to 0
+  [PASS] Smart One-Shot (SkipPhases=false): breaks Virtual Shield, deals lethal bar damage & preserves Phase 1 -> Phase 2 morph!
+  [PASS] Smart One-Shot (SkipPhases=true): skips straight to final phase for instant Story Ending finish
+  [PASS] One-Shot shatters Elite 5 Ancient Pillars & Astral Twin in 1 hit
+  [PASS] Safety Lock: IsCombatModAllowed == false when IsNetworkClientMode is active
+  [PASS] Safety Lock: Online Client cannot apply One-Shot or GodMode damage overrides
+  [PASS] ResetAllMods() disables every switch and restores CombatTimeScale to 1.0x
+
+TOTAL: 14 PASSED, 0 FAILED

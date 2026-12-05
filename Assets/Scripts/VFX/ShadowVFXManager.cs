@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace ShadowFight2D.VFX
 {
-    public class ShadowVFXManager : MonoBehaviour
+    public partial class ShadowVFXManager : MonoBehaviour
     {
         private static ShadowVFXManager _instance;
         private Coroutine _hitStopCoroutine;
@@ -205,6 +205,11 @@ namespace ShadowFight2D.VFX
             }
 
             SpawnImpactFlash(position, color, count >= 16 ? 2.8f : 1.6f);
+            ParticleVFXFactory.SpawnHitBurstParticles(position, color, Mathf.Clamp(count, 10, 26), count >= 16 ? 11.5f : 8.5f, count >= 16 ? 1.25f : 0.95f);
+            if (count >= 14 && GraphicsPipelineBootstrap.Instance != null)
+            {
+                GraphicsPipelineBootstrap.Instance.PulseBloom(0.42f, 2.8f);
+            }
         }
 
         private IEnumerator AnimateStreakSpark(GameObject obj, SpriteRenderer sr, Vector2 velocity)
@@ -254,8 +259,15 @@ namespace ShadowFight2D.VFX
         // ==================================================
         public void SpawnShockwave(Vector3 position, Color color, float maxRadius = 3f, float duration = 0.35f)
         {
+            using var _raidVfx = Network.BossRaidNetworkBridge.CanHostBroadcast
+                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.Shockwave, posA = position, color = color, param1 = maxRadius, param2 = duration })
+                : default;
             SpawnRingLayer(position, color, maxRadius, duration, 0.55f, 8, ProceduralSprites.GetDustRing(128));
             SpawnRingLayer(position, Color.Lerp(color, Color.white, 0.5f), maxRadius * 0.65f, duration * 0.65f, 0.9f, 9, ProceduralSprites.GetRing(128, 0.12f));
+            if (maxRadius >= 6.0f && GraphicsPipelineBootstrap.Instance != null)
+            {
+                GraphicsPipelineBootstrap.Instance.PulseBloom(0.55f, 2.0f);
+            }
         }
 
         private void SpawnRingLayer(Vector3 pos, Color col, float maxRadius, float dur, float initAlpha, int sortOrder, Sprite spr)
@@ -608,6 +620,9 @@ namespace ShadowFight2D.VFX
         // ==================================================
         public void SpawnMultiLayerBeam(Vector3 origin, int facingDir, Color color, float duration = 0.32f)
         {
+            using var _raidVfx = Network.BossRaidNetworkBridge.CanHostBroadcast
+                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.MultiLayerBeam, posA = origin, color = color, intParam = facingDir, param1 = duration })
+                : default;
             GameObject beamRoot = new GameObject("ExecutionMultiBeam");
             float len = 17f;
             beamRoot.transform.position = origin + new Vector3(facingDir * len * 0.5f, 0, 0);
@@ -826,6 +841,9 @@ namespace ShadowFight2D.VFX
         // ==================================================
         public void SpawnDamageNumber(Vector3 position, int damage, bool isCrit = false, bool isParry = false)
         {
+            using var _raidVfx = Network.BossRaidNetworkBridge.CanHostBroadcast
+                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.DamageNumber, posA = position, intParam = damage, flag = isCrit, param1 = isParry ? 1f : 0f })
+                : default;
             GameObject shadow = new GameObject("DmgShadow");
             shadow.transform.position = position + new Vector3(Random.Range(-0.3f, 0.3f) + 0.06f, Random.Range(0.4f, 0.8f) - 0.06f, 0f);
             TextMesh stm = shadow.AddComponent<TextMesh>();
@@ -869,6 +887,9 @@ namespace ShadowFight2D.VFX
 
         public void SpawnStatusText(Vector3 position, string message, Color color)
         {
+            using var _raidVfx = Network.BossRaidNetworkBridge.CanHostBroadcast
+                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.StatusText, posA = position, color = color, text = message })
+                : default;
             GameObject txtObj = new GameObject("StatusText");
             txtObj.transform.position = position + new Vector3(0f, 0.95f, 0f);
 

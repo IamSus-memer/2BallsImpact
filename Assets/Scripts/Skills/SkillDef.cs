@@ -99,6 +99,125 @@ namespace ShadowFight2D.Skills
                         castTime = 0.7f
                     };
 
+                // --- 5 ELITE UNLOCKABLE SKILLS ---
+                case SkillId.TempestWindCombo:
+                    return new SkillData
+                    {
+                        id = SkillId.TempestWindCombo,
+                        skillName = "Emerald Waterfall Tempest",
+                        vietnameseTitle = "Bích Thủy Cuồng Phong",
+                        description = "Liên hoàn 3 nhịp hệ Gió: lướt phóng Thủy Phong Trảm, tung lốc Nghịch Lưu hất tung, nếu trúng sẽ dịch chuyển không trung chém 3 nhát rồi dập mạnh xuống đất.",
+                        manaCost = 45,
+                        cooldown = 6.5f,
+                        damage = 145,
+                        castTime = 1.0f
+                    };
+
+                case SkillId.BloodmoonSwords:
+                    return new SkillData
+                    {
+                        id = SkillId.BloodmoonSwords,
+                        skillName = "Bloodmoon Four Swords",
+                        vietnameseTitle = "Huyết Nguyệt Tứ Kiếm",
+                        description = "Phóng 4 thanh huyết kiếm lơ lửng sau lưng lao tới truy đuổi mục tiêu qua 2 nhịp liên tiếp trước khi thu hồi về lưng.",
+                        manaCost = 45,
+                        cooldown = 7.0f,
+                        damage = 140,
+                        castTime = 0.35f
+                    };
+
+                case SkillId.ForgeQuake:
+                    return new SkillData
+                    {
+                        id = SkillId.ForgeQuake,
+                        skillName = "Volcanic Canyon Rupture",
+                        vietnameseTitle = "Cổ Nham Liệt Địa",
+                        description = "Nện búa tạo sóng chấn động lửa đẩy lùi (95 ST) và mở vũng dung nham tồn tại 2.5s đốt cháy liên tục kèm làm chậm 15%.",
+                        manaCost = 50,
+                        cooldown = 7.0f,
+                        damage = 155,
+                        castTime = 0.38f
+                    };
+
+                case SkillId.CyberVanguard:
+                    return new SkillData
+                    {
+                        id = SkillId.CyberVanguard,
+                        skillName = "Photon Vanguard",
+                        vietnameseTitle = "Cận Vệ Quang Tử",
+                        description = "Trong tầm 9m, triệu hồi 2 Drone Quang Ảnh khóa mục tiêu hai bên sườn, lao gọng kìm áp sát rồi kích nổ lưới laser đồng bộ.",
+                        manaCost = 50,
+                        cooldown = 7.5f,
+                        damage = 165,
+                        castTime = 0.45f
+                    };
+
+                case SkillId.WormholeShift:
+                    return new SkillData
+                    {
+                        id = SkillId.WormholeShift,
+                        skillName = "Cosmic Wormhole",
+                        vietnameseTitle = "Tinh Không Lỗ Sâu",
+                        description = "Mở cặp lỗ sâu tồn tại 4 giây và dịch chuyển tức thì ra bên cạnh mục tiêu gây xung chấn; cả hai phe đều có thể đi xuyên qua lỗ sâu.",
+                        manaCost = 35,
+                        cooldown = 7.0f,
+                        damage = 105,
+                        castTime = 0.25f
+                    };
+
+                // --- FINAL BOSS EXCLUSIVE SKILLS (NOT UNLOCKABLE FOR PLAYERS) ---
+                case SkillId.ImperialSwordArray:
+                    return new SkillData
+                    {
+                        id = SkillId.ImperialSwordArray,
+                        skillName = "Imperial Sword Array",
+                        vietnameseTitle = "Thiên Kiếm Hoàng Quyền",
+                        description = "Độc quyền Hoàng Đế Phase 1: Triệu hồi 5 thanh Kiếm Ánh Sáng Hoàng Kim từ đỉnh điện lao xiên cắm xuống sàn tạo hàng rào năng lượng trong 2 giây.",
+                        manaCost = 35,
+                        cooldown = 4.5f,
+                        damage = 148,
+                        castTime = 0.48f
+                    };
+
+                case SkillId.SovereignJudgmentBeam:
+                    return new SkillData
+                    {
+                        id = SkillId.SovereignJudgmentBeam,
+                        skillName = "Sovereign Judgment Beam",
+                        vietnameseTitle = "Long Uy Phán Quyết",
+                        description = "Độc quyền Hoàng Đế Phase 1: Cắm Vương Trượng chiếu tia ngắm vàng-đỏ ngang hành lang 0.50s rồi bắn luồng Quang Trụ Long Uy kèm 3 cột chấn động nứt sàn cẩm thạch.",
+                        manaCost = 40,
+                        cooldown = 5.8f,
+                        damage = 145,
+                        castTime = 0.50f
+                    };
+
+                case SkillId.VoidEclipseDomain:
+                    return new SkillData
+                    {
+                        id = SkillId.VoidEclipseDomain,
+                        skillName = "Void Eclipse Domain",
+                        vietnameseTitle = "Hỗn Mang Nhật Thực",
+                        description = "Độc quyền Chúa Tể Hỗn Mang Phase 2: Combo 3 nhịp tự động — Phong Ấn Thái Cổ hút góc, Nhật Thực Tam Giới xả 5 thiên thạch + 2 laser Cyber, và bổ Đại Liêm chấn động sàn đấu.",
+                        manaCost = 45,
+                        cooldown = 5.2f,
+                        damage = 236,
+                        castTime = 0.45f
+                    };
+
+                case SkillId.ChaosRiftCataclysm:
+                    return new SkillData
+                    {
+                        id = SkillId.ChaosRiftCataclysm,
+                        skillName = "Chaos Rift Cataclysm",
+                        vietnameseTitle = "Hư Không Đoạn Giới",
+                        description = "Độc quyền Chúa Tể Hỗn Mang Phase 2: Dịch chuyển chớp nhoáng 3 nhịp xé tam giác khe nứt không gian quanh mục tiêu rồi đồng loạt kích nổ chấn động, văng đống đổ nát hỗn mang.",
+                        manaCost = 45,
+                        cooldown = 5.8f,
+                        damage = 195,
+                        castTime = 0.40f
+                    };
+
                 default:
                     return GetDefault(SkillId.ShadowStep);
             }
@@ -108,6 +227,16 @@ namespace ShadowFight2D.Skills
         {
             var list = new List<SkillData>();
             foreach (SkillId s in Enum.GetValues(typeof(SkillId)))
+            {
+                list.Add(GetDefault(s));
+            }
+            return list;
+        }
+
+        public static List<SkillData> GetPlayablePvPSkills()
+        {
+            var list = new List<SkillData>();
+            foreach (SkillId s in FighterCustomization.GetPlayablePvPSkills())
             {
                 list.Add(GetDefault(s));
             }

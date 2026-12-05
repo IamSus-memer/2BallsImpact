@@ -1,0 +1,27 @@
+﻿=== UNITY ENGINE VERIFICATION: BOSS RAID STEP 7 (HUD, SPECTATOR & SCOREBOARD) ===
+Unity Version: 6000.5.9f1
+Timestamp: 2026-12-05 14:58:10
+
+  [PASS] Multi-bar Boss HP layers have 3 distinct tier colors (×3 Violet, ×2 Amber, ×1 Crimson)
+  [PASS] Chaos Phase 2 shifts multi-bar palette dynamically
+  [PASS] FormatRaidTime formats mm:ss.f accurately (02:05.4)
+  [PASS] 3P Final Boss Raid started for HUD verification
+  [PASS] Final Boss Phase 1 runtime title correct: '👑 VỊ VUA HẮC HÓA — HOÀNG ĐẾ PHÁN QUYẾT (PHASE 1)'
+  [PASS] Final Boss Phase 2 auto-switches title to: '👑 CHÚA TỂ HỖN MANG (PHASE 2)'
+  [PASS] Alive local fighter: IsLocalRaidSpectator=false, IsLocalRaidSpectatorOrDowned=false
+  [PASS] Downed local fighter: still Fighter (not pure Spectator), spectator camera switcher enabled
+  [PASS] Spectator (slot -1): IsLocalRaidSpectator=true (Action Dock hidden, Spectator Banner active)
+  [PASS] Elite 5 runtime title correct: 'HỘ VỆ TINH TÚ'
+  [PASS] Spectator default camera = Toàn cảnh Đội & Boss
+  [PASS] Spectator camera cycle 1 -> Slot 1 (KiemKhach)
+  [PASS] Spectator camera cycle 2 -> Slot 2
+  [PASS] Spectator camera cycle 3 -> Slot 3
+  [PASS] Spectator camera cycle 4 -> Boss Close-up
+  [PASS] Spectator camera wraps back to Auto (-1)
+  [PASS] Party Scoreboard MatchStats synced accurately for all 3 players (Damage, Combo, Parry, Revives)
+  [PASS] ReturnFromBossRaidToLobby() cleans Raid and returns cleanly to BossRaidSetup
+  [PASS] RestartBossRaidMatch() launches clean 1P Solo Raid (0 AI bots)
+  [PASS] SetRaidSpectatorCameraMode(2) in 1P safely falls back to -1 (Auto)
+  [PASS] ReturnToMainMenu() during Raid cleans up BossRaidManager and restores MainMenu cleanly
+
+TOTAL: 21 PASSED, 0 FAILED

@@ -6,6 +6,7 @@ using ShadowFight2D.UI;
 using ShadowFight2D.Audio;
 using ShadowFight2D.VFX;
 using ShadowFight2D.Network;
+using ShadowFight2D.Story;
 
 namespace ShadowFight2D.Core
 {
@@ -45,9 +46,10 @@ namespace ShadowFight2D.Core
 
         public void InitializeGame()
         {
-            // 1. Audio, VFX & Mirror Networking
+            // 1. Audio, VFX, Raid Coordinator & Mirror Networking
             _ = ProceduralAudio.Instance;
             _ = ShadowVFXManager.Instance;
+            Raid.BossRaidManager.EnsureInitialized();
             ShadowNetworkManager.EnsureInitialized();
             if (GetComponent<ShadowNetworkController>() == null)
             {
@@ -133,11 +135,26 @@ namespace ShadowFight2D.Core
         private int _lastUrgentSecond = 11;
 
         public bool IsPaused => hud != null && hud.matchState == MatchState.Paused;
+        public bool IsRoundEnding => _roundEnding;
+
+        public void CancelPendingRoundEnd()
+        {
+            if (_roundEnding)
+            {
+                StopAllCoroutines();
+                _roundEnding = false;
+                Time.timeScale = 1f;
+            }
+        }
 
         public void TogglePause()
         {
             if (hud == null) return;
             if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.isNetworkPausedForReplacement)
+                return;
+            if (hud.HasActiveStoryModal)
+                return;
+            if (player2 != null && player2.bossMechanic != null && player2.bossMechanic.isBloodmoonCutsceneActive)
                 return;
 
             if (hud.matchState == MatchState.Paused)
@@ -158,10 +175,19 @@ namespace ShadowFight2D.Core
             hud.matchState = MatchState.Paused;
 
             Time.timeScale = 0f;
-            AudioListener.pause = true;
+            ProceduralAudio.SetPaused(true);
 
             if (player1 != null) player1.OnPauseStateChanged(true);
             if (player2 != null) player2.OnPauseStateChanged(true);
+            if (Raid.BossRaidManager.IsRaidActiveGlobal)
+            {
+                var rPlayers = Raid.BossRaidManager.Instance.RaidPlayers;
+                for (int i = 0; i < rPlayers.Count; i++)
+                {
+                    if (rPlayers[i] != null && rPlayers[i] != player1 && rPlayers[i] != player2)
+                        rPlayers[i].OnPauseStateChanged(true);
+                }
+            }
         }
 
         public void ResumeGame()
@@ -169,10 +195,19 @@ namespace ShadowFight2D.Core
             if (hud == null || hud.matchState != MatchState.Paused) return;
 
             Time.timeScale = 1f;
-            AudioListener.pause = false;
+            ProceduralAudio.SetPaused(false);
 
             if (player1 != null) player1.OnPauseStateChanged(false);
             if (player2 != null) player2.OnPauseStateChanged(false);
+            if (Raid.BossRaidManager.IsRaidActiveGlobal)
+            {
+                var rPlayers = Raid.BossRaidManager.Instance.RaidPlayers;
+                for (int i = 0; i < rPlayers.Count; i++)
+                {
+                    if (rPlayers[i] != null && rPlayers[i] != player1 && rPlayers[i] != player2)
+                        rPlayers[i].OnPauseStateChanged(false);
+                }
+            }
 
             hud.matchState = _stateBeforePause;
         }
@@ -203,17 +238,55 @@ namespace ShadowFight2D.Core
         {
             if (hud == null) return;
 
-            if (hud.matchState == MatchState.Selection)
+            if (hud.IsStoryPrologueActive)
+            {
+                ProceduralAudio.PlayBgm(BgmTheme.Prologue);
+            }
+            else if (hud.matchState == MatchState.Selection)
             {
                 ProceduralAudio.PlayBgm(BgmTheme.Menu);
             }
             else if (ArenaBuilder.Instance != null)
             {
-                ProceduralAudio.PlayBgm(ProceduralAudio.GetThemeForArena(ArenaBuilder.Instance.currentArenaType));
+                int storyChapter;
+                bool isEliteStage;
+                bool isFinalBossStage;
+                int bossPhase;
+
+                if (Raid.BossRaidManager.IsRaidActiveGlobal && Raid.BossRaidManager.Instance.ActiveBossEntry != null)
+                {
+                    var raidBossEntry = Raid.BossRaidManager.Instance.ActiveBossEntry;
+                    storyChapter = raidBossEntry.chapterThemeIndex;
+                    isEliteStage = !raidBossEntry.isFinalBoss;
+                    isFinalBossStage = raidBossEntry.isFinalBoss;
+                    var rb = Raid.BossRaidManager.Instance.RaidBoss;
+                    bossPhase = (rb != null && rb.bossMechanic != null && rb.bossMechanic.isActive)
+                        ? rb.bossMechanic.currentBossPhase
+                        : 1;
+                }
+                else
+                {
+                    storyChapter = (hud.isStoryModeMatch && hud.activeStoryStage != null) ? hud.activeStoryStage.chapterIndex : 0;
+                    isEliteStage = hud.isStoryModeMatch && hud.activeStoryStage != null && hud.activeStoryStage.kind == StoryStageKind.Elite;
+                    isFinalBossStage = hud.isStoryModeMatch && hud.activeStoryStage != null && hud.activeStoryStage.kind == StoryStageKind.FinalBoss;
+                    bossPhase = (player2 != null && player2.bossMechanic != null && player2.bossMechanic.isActive)
+                        ? player2.bossMechanic.currentBossPhase
+                        : 1;
+                }
+
+                BgmTheme theme = ProceduralAudio.GetThemeForArena(
+                    ArenaBuilder.Instance.currentArenaType,
+                    storyChapter,
+                    isEliteStage,
+                    isFinalBossStage,
+                    bossPhase
+                );
+                ProceduralAudio.PlayBgm(theme);
             }
 
             if (InputHelper.IsKeyDown(KeyCode.Escape) || InputHelper.IsKeyDown(KeyCode.P))
             {
+                if (DemoMod.DemoModConfig.ShouldConsumeEscape) return;
                 TogglePause();
                 return;
             }
@@ -222,6 +295,10 @@ namespace ShadowFight2D.Core
                 return;
 
             if (hud.isTrainingMode)
+                return;
+
+            // Co-op Boss Raid manages its own timer, Downed/Revive, and party win/wipe conditions
+            if (Raid.BossRaidManager.IsRaidActiveGlobal)
                 return;
 
             hud.matchTimer -= Time.deltaTime;
@@ -252,6 +329,55 @@ namespace ShadowFight2D.Core
 
             Time.timeScale = 0.25f;
             ProceduralAudio.Play(SoundType.KO_Gong, 1f);
+
+            // Story Mode: 1-round decisive match (no 2-round PvP loop, no PvP MatchOver screen)
+            if (hud != null && hud.isStoryModeMatch && hud.activeStoryStage != null)
+            {
+                string enemyUpper = (player2 != null && !string.IsNullOrEmpty(player2.fighterName))
+                    ? player2.fighterName.ToUpper()
+                    : hud.activeStoryStage.enemyName.ToUpper();
+                bool playerWon = false;
+                string storyBanner;
+                if (player1.IsDead && player2.IsDead)
+                {
+                    playerWon = false;
+                    storyBanner = "LƯỠNG BẠI CÂU THƯƠNG — THẤT BẠI!";
+                }
+                else if (player2.IsDead)
+                {
+                    playerWon = true;
+                    storyBanner = $"K.O.! ĐÃ ĐÁNH BẠI {enemyUpper}!";
+                }
+                else if (player1.IsDead)
+                {
+                    playerWon = false;
+                    storyBanner = $"THẤT BẠI TRƯỚC {enemyUpper}!";
+                }
+                else if (hud.activeStoryStage.IsBossOrElite)
+                {
+                    // Boss/Elite stages require a full defeat (prevents timeout cheese skipping Phase 2 / 4 Pillars)
+                    playerWon = false;
+                    storyBanner = $"HẾT GIỜ — KHÔNG KỊP HẠ GỤC {enemyUpper}!";
+                }
+                else
+                {
+                    float p1Ratio = player1.maxHealth > 0 ? (float)player1.currentHealth / player1.maxHealth : 0f;
+                    float p2Ratio = player2.maxHealth > 0 ? (float)player2.currentHealth / player2.maxHealth : 0f;
+                    playerWon = p1Ratio > p2Ratio;
+                    storyBanner = playerWon
+                        ? $"HẾT GIỜ — CHIẾN THẮNG {enemyUpper}!"
+                        : $"HẾT GIỜ — THẤT BẠI TRƯỚC {enemyUpper}!";
+                }
+
+                hud.ShowBanner(storyBanner, 2.2f);
+                yield return new WaitForSecondsRealtime(1.6f);
+                Time.timeScale = 1f;
+
+                bool defeatedInPhase2 = player2 != null && player2.bossMechanic != null && player2.bossMechanic.currentBossPhase >= 2;
+                hud.HandleStoryStageResult(playerWon, defeatedInPhase2: defeatedInPhase2);
+                _roundEnding = false;
+                yield break;
+            }
 
             string winnerText = "";
             if (player1.IsDead && player2.IsDead)

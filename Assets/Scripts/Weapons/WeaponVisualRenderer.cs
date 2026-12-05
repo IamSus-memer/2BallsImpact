@@ -4,7 +4,7 @@ using ShadowFight2D.VFX;
 
 namespace ShadowFight2D.Weapons
 {
-    public class WeaponVisualRenderer : MonoBehaviour
+    public partial class WeaponVisualRenderer : MonoBehaviour
     {
         public WeaponType weaponType;
         public Color glowColor = Color.cyan;
@@ -51,6 +51,7 @@ namespace ShadowFight2D.Weapons
         private void BuildVisuals()
         {
             if (_weaponRoot != null) Destroy(_weaponRoot);
+            CleanupStoryWeaponVisuals();
 
             _weaponRoot = new GameObject("WeaponModel");
             _weaponRoot.transform.SetParent(transform, false);
@@ -72,6 +73,9 @@ namespace ShadowFight2D.Weapons
                 case WeaponType.Ranged:
                     BuildRanged();
                     break;
+                default:
+                    BuildStoryWeaponVisuals();
+                    break;
             }
 
             SetupBladeTrail();
@@ -87,24 +91,32 @@ namespace ShadowFight2D.Weapons
             if (weaponType == WeaponType.Spear) tipX = 1.95f;
             else if (weaponType == WeaponType.Unarmed) tipX = 0.72f;
             else if (weaponType == WeaponType.Ranged) tipX = 0.88f;
+            else if (weaponType != WeaponType.Katana) tipX = GetStoryWeaponTrailTipX(weaponType);
             _trailMount.localPosition = new Vector3(tipX, 0, 0);
 
             _bladeTrail = trailObj.AddComponent<TrailRenderer>();
-            _bladeTrail.time = 0.13f;
-            _bladeTrail.startWidth = (weaponType == WeaponType.Spear || weaponType == WeaponType.Katana) ? 0.38f : 0.26f;
+            _bladeTrail.time = 0.16f;
+            _bladeTrail.startWidth = (weaponType == WeaponType.Spear || weaponType == WeaponType.Katana || weaponType == WeaponType.BossVoidScythe || weaponType == WeaponType.BossScepterBlade) ? 0.44f : 0.30f;
             _bladeTrail.endWidth = 0.02f;
-            _bladeTrail.material = new Material(Shader.Find("Sprites/Default"));
+            _bladeTrail.numCornerVertices = 4;
+            _bladeTrail.numCapVertices = 4;
+            _bladeTrail.minVertexDistance = 0.06f;
+            _bladeTrail.sharedMaterial = GraphicsPipelineBootstrap.GetSharedAdditiveGlowMaterial();
+
+            Color hdrCore = GraphicsPipelineBootstrap.ToHDRColor(Color.Lerp(glowColor, Color.white, 0.72f), 1.65f);
+            Color hdrMid = GraphicsPipelineBootstrap.ToHDRColor(Color.Lerp(glowColor, Color.white, 0.25f), 1.45f);
+            Color hdrTail = GraphicsPipelineBootstrap.ToHDRColor(glowColor, 1.25f);
 
             Gradient grad = new Gradient();
             grad.SetKeys(
                 new GradientColorKey[] {
-                    new GradientColorKey(Color.white, 0f),
-                    new GradientColorKey(Color.Lerp(glowColor, Color.white, 0.4f), 0.35f),
-                    new GradientColorKey(glowColor, 1f)
+                    new GradientColorKey(hdrCore, 0f),
+                    new GradientColorKey(hdrMid, 0.38f),
+                    new GradientColorKey(hdrTail, 1f)
                 },
                 new GradientAlphaKey[] {
-                    new GradientAlphaKey(0.85f, 0f),
-                    new GradientAlphaKey(0.45f, 0.55f),
+                    new GradientAlphaKey(0.95f, 0f),
+                    new GradientAlphaKey(0.55f, 0.55f),
                     new GradientAlphaKey(0f, 1f)
                 }
             );
@@ -508,6 +520,10 @@ namespace ShadowFight2D.Weapons
                 _weaponRoot.transform.localPosition = new Vector3(0.6f + draw, 0, 0);
                 _weaponRoot.transform.localRotation = Quaternion.Euler(0, 0, -40f + tilt);
             }
+            else
+            {
+                AnimateStoryWeaponAttack(progress, hitIndex, isHeavy);
+            }
         }
 
         public void AnimateSkillCast(SkillId skill, float progress)
@@ -556,10 +572,14 @@ namespace ShadowFight2D.Weapons
                     _weaponRoot.transform.localPosition = new Vector3(0.75f + vibrateX, vibrateY, 0);
                     _weaponRoot.transform.localRotation = Quaternion.Euler(0, 0, 0f);
                     break;
+
+                default:
+                    AnimateStorySkillCast(skill, progress);
+                    break;
             }
         }
 
-        public void ResetPosition()
+        public void ResetPosition(bool forceRestoreFloating = false)
         {
             _isAttacking = false;
             if (_bladeTrail != null)
@@ -573,6 +593,7 @@ namespace ShadowFight2D.Weapons
                 _weaponRoot.transform.localRotation = Quaternion.identity;
                 _weaponRoot.transform.localScale = Vector3.one;
             }
+            ResetStoryWeaponPosture(forceRestoreFloating);
         }
     }
 }

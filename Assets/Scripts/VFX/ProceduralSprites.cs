@@ -7,6 +7,18 @@ namespace ShadowFight2D.VFX
     {
         private static Dictionary<string, Sprite> _cache = new Dictionary<string, Sprite>();
 
+        /// <summary>
+        /// Sets a Transform's localScale so the attached Sprite renders at the exact requested world width & height,
+        /// regardless of the sprite's pixel dimensions or PixelsPerUnit. Never call on an object with BoxCollider2D!
+        /// </summary>
+        public static void SetWorldSize(Transform target, Sprite sprite, float worldWidth, float worldHeight)
+        {
+            if (target == null || sprite == null) return;
+            float baseW = Mathf.Max(0.01f, sprite.rect.width / sprite.pixelsPerUnit);
+            float baseH = Mathf.Max(0.01f, sprite.rect.height / sprite.pixelsPerUnit);
+            target.localScale = new Vector3(worldWidth / baseW, worldHeight / baseH, 1f);
+        }
+
         public static Sprite GetCircle(int size = 128)
         {
             string key = "circle_" + size;

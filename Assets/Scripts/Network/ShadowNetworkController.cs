@@ -12,7 +12,11 @@ namespace ShadowFight2D.Network
         public static ShadowNetworkController Instance { get; private set; }
 
         public float syncInterval = 0.033f; // ~30Hz state sync
+        public float raidBossStateInterval = 0.066f; // ~15Hz Boss Raid state sync
+        public float raidEntitySyncInterval = 0.10f; // ~10Hz Persistent Boss Entity visual proxies
         private float _lastSyncTime = 0f;
+        private float _lastRaidBossStateTime = 0f;
+        private float _lastRaidEntitySyncTime = 0f;
 
         private void Awake()
         {
@@ -31,6 +35,13 @@ namespace ShadowFight2D.Network
 
             if (GameManager.Instance == null)
                 return;
+
+            // Dedicated Co-op Boss Raid network sync loop (completely isolated from PvP 1v1)
+            if (ShadowNetworkManager.Instance.isBossRaidNetworkSession)
+            {
+                UpdateBossRaidNetworkSync();
+                return;
+            }
 
             // 1. If Client (Player 2): Send Inputs to Host every frame
             if (NetworkClient.isConnected && !NetworkServer.active)
@@ -134,6 +145,86 @@ namespace ShadowFight2D.Network
             {
                 NetworkServer.SendToAll(msg);
             }
+        }
+
+        private void UpdateBossRaidNetworkSync()
+        {
+            if (!Raid.BossRaidManager.IsRaidActiveGlobal) return;
+
+            var net = ShadowNetworkManager.Instance;
+            if (net == null) return;
+
+            // 1. Client active fighter (Slots 0..2, never Spectator): send RaidInputMsg to Host
+            if (NetworkClient.isConnected && !NetworkServer.active)
+            {
+                SendClientRaidInputsToHost(net);
+                return;
+            }
+
+            // 2. Host authoritative broadcasts: ~30Hz Fighters (1-3P + Boss) & ~15Hz Boss/Arena State
+            if (NetworkServer.active)
+            {
+                if (Time.time - _lastSyncTime >= syncInterval)
+                {
+                    _lastSyncTime = Time.time;
+                    net.BroadcastRaidFighterSync();
+                }
+
+                if (Time.time - _lastRaidBossStateTime >= raidBossStateInterval)
+                {
+                    _lastRaidBossStateTime = Time.time;
+                    net.BroadcastRaidBossState();
+                }
+
+                if (Time.time - _lastRaidEntitySyncTime >= raidEntitySyncInterval)
+                {
+                    _lastRaidEntitySyncTime = Time.time;
+                    BossRaidNetworkBridge.BroadcastWorldEntitySync();
+                }
+            }
+        }
+
+        private void SendClientRaidInputsToHost(ShadowNetworkManager net)
+        {
+            if (FightHUD.Instance != null && FightHUD.Instance.matchState != MatchState.Fighting)
+                return;
+
+            int mySlot = net.raidLocalAssignedSlot;
+            if (mySlot < 0 || mySlot >= ShadowNetworkManager.RAID_MAX_FIGHTER_SLOTS)
+                return; // Spectators never send fighter inputs
+
+            FighterController localFighter = Raid.BossRaidManager.Instance.GetLocalControlledPlayer();
+            if (localFighter != null && (localFighter.IsDead || localFighter.isDowned))
+                return;
+
+            float horizontal = 0f;
+            float vertical = 0f;
+            if (InputHelper.IsKey(KeyCode.A) || InputHelper.IsKey(KeyCode.LeftArrow)) horizontal -= 1f;
+            if (InputHelper.IsKey(KeyCode.D) || InputHelper.IsKey(KeyCode.RightArrow)) horizontal += 1f;
+            if (InputHelper.IsKey(KeyCode.W) || InputHelper.IsKey(KeyCode.UpArrow)) vertical += 1f;
+            if (InputHelper.IsKey(KeyCode.S) || InputHelper.IsKey(KeyCode.DownArrow)) vertical -= 1f;
+
+            bool jump = InputHelper.IsKeyDown(KeyCode.W) || InputHelper.IsKeyDown(KeyCode.Space) || InputHelper.IsKeyDown(KeyCode.UpArrow);
+            bool dash = InputHelper.IsKeyDown(KeyCode.LeftShift) || InputHelper.IsKeyDown(KeyCode.RightShift);
+            bool attack = InputHelper.IsKeyDown(KeyCode.J) || InputHelper.IsKeyDown(KeyCode.Keypad1) || InputHelper.IsKeyDown(KeyCode.B);
+            bool heavy = InputHelper.IsKeyDown(KeyCode.K) || InputHelper.IsKeyDown(KeyCode.Keypad2) || InputHelper.IsKeyDown(KeyCode.N);
+            bool skill1 = InputHelper.IsKeyDown(KeyCode.U) || InputHelper.IsKeyDown(KeyCode.Keypad4) || InputHelper.IsKeyDown(KeyCode.H);
+            bool skill2 = InputHelper.IsKeyDown(KeyCode.I) || InputHelper.IsKeyDown(KeyCode.Keypad5) || InputHelper.IsKeyDown(KeyCode.Y);
+            bool block = InputHelper.IsKey(KeyCode.L) || InputHelper.IsKey(KeyCode.Keypad3) || InputHelper.IsKey(KeyCode.M);
+
+            NetworkClient.Send(new RaidInputMsg
+            {
+                slotIndex = mySlot,
+                horizontal = horizontal,
+                vertical = vertical,
+                jump = jump,
+                dash = dash,
+                attack = attack,
+                heavy = heavy,
+                skill1 = skill1,
+                skill2 = skill2,
+                block = block
+            });
         }
 
         public static void SendCombatAction(int sourcePlayerId, int actionType, Vector2 position, int damage = 0, Vector2 knockback = default, bool isHeavy = false)

@@ -43,6 +43,7 @@
     <UnityVersion>6000.5.9f1</UnityVersion>
   </PropertyGroup>
   <ItemGroup>
+    <Analyzer Include="C:\Users\Gigabyte\.vscode\extensions\visualstudiotoolsforunity.vstuc-1.3.2\Analyzers\Microsoft.Unity.Analyzers.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.5.9f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.SourceGenerators.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.5.9f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.Properties.SourceGenerator.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.5.9f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.UIToolkit.SourceGenerator.dll" />
@@ -54,24 +55,50 @@
   <ItemGroup>
     <Compile Include="Assets\Scripts\Arena\ArenaBuilder.cs" />
     <Compile Include="Assets\Scripts\UI\FightHUD.cs" />
+    <Compile Include="Assets\Scripts\DemoMod\DemoModRuntimeController.cs" />
+    <Compile Include="Assets\Scripts\UI\FightHUD.LoadoutLayout.cs" />
     <Compile Include="Assets\Scripts\Network\ShadowNetworkMessages.cs" />
+    <Compile Include="Assets\Scripts\Arena\ArenaVisualCraft.cs" />
+    <Compile Include="Assets\Scripts\VFX\ArtAssetLoader.cs" />
+    <Compile Include="Assets\Scripts\Arena\ArenaBuilder.BossRaid.cs" />
+    <Compile Include="Assets\Scripts\Story\BossMechanicController.cs" />
+    <Compile Include="Assets\Scripts\Network\ShadowNetworkManager.BossRaid.cs" />
+    <Compile Include="Assets\Scripts\VFX\ShadowVFXManager.StoryVFX.cs" />
     <Compile Include="Assets\Scripts\Steamworks.NET\SteamManager.cs" />
     <Compile Include="Assets\Scripts\Weapons\WeaponVisualRenderer.cs" />
+    <Compile Include="Assets\Scripts\Story\StoryHealOrb.cs" />
+    <Compile Include="Assets\Scripts\VFX\ParticleVFXFactory.cs" />
     <Compile Include="Assets\Scripts\VFX\ShadowVFXManager.cs" />
+    <Compile Include="Assets\Scripts\Fighters\FighterController.StoryBosses.cs" />
+    <Compile Include="Assets\Scripts\Story\StoryData.cs" />
     <Compile Include="Assets\Scripts\Core\CombatEnums.cs" />
+    <Compile Include="Assets\Scripts\Network\BossRaidNetworkBridge.cs" />
+    <Compile Include="Assets\Scripts\Network\RaidNetworkMessages.cs" />
+    <Compile Include="Assets\Scripts\UI\FightHUD.StoryMode.cs" />
+    <Compile Include="Assets\Scripts\Story\StoryProgressManager.cs" />
+    <Compile Include="Assets\Scripts\VFX\BossVisualOverhaulRig.cs" />
+    <Compile Include="Assets\Scripts\Weapons\WeaponVisualRenderer.StoryWeapons.cs" />
     <Compile Include="Assets\Scripts\Network\ShadowNetworkController.cs" />
     <Compile Include="Assets\Scripts\Network\ShadowNetworkManager.cs" />
     <Compile Include="Assets\Scripts\VFX\ProceduralSprites.cs" />
     <Compile Include="Assets\Scripts\VFX\CustomGameIcons.cs" />
+    <Compile Include="Assets\Scripts\Raid\BossRaidTypes.cs" />
     <Compile Include="Assets\Scripts\Core\InputHelper.cs" />
+    <Compile Include="Assets\Scripts\VFX\GraphicsPipelineBootstrap.cs" />
     <Compile Include="Assets\Scripts\Combat\CombatProjectile.cs" />
+    <Compile Include="Assets\Scripts\VFX\CustomGameIcons.StoryIcons.cs" />
+    <Compile Include="Assets\Scripts\DemoMod\DemoModConfig.cs" />
+    <Compile Include="Assets\Scripts\Story\StoryDatabase.cs" />
     <Compile Include="Assets\Scripts\Weapons\WeaponDef.cs" />
     <Compile Include="Assets\Scripts\Core\GameManager.cs" />
     <Compile Include="Assets\Scripts\Skills\SkillDef.cs" />
+    <Compile Include="Assets\Scripts\Arena\ArenaBuilder.StoryMaps.cs" />
     <Compile Include="Assets\Scripts\Network\SteamLobbyManager.cs" />
+    <Compile Include="Assets\Scripts\Raid\BossRaidManager.cs" />
     <Compile Include="Assets\Scripts\Audio\ProceduralAudio.cs" />
     <Compile Include="Assets\Scripts\AI\FighterAI.cs" />
     <Compile Include="Assets\Scripts\Fighters\FighterController.cs" />
+    <Compile Include="Assets\Scripts\UI\FightHUD.BossRaid.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\Mirror\Plugins\Mono.Cecil\Mono.CecilX.dll" />

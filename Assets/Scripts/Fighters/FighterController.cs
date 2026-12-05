@@ -11,7 +11,7 @@ using ShadowFight2D.Combat;
 namespace ShadowFight2D.Fighters
 {
     [RequireComponent(typeof(Rigidbody2D), typeof(CircleCollider2D))]
-    public class FighterController : MonoBehaviour
+    public partial class FighterController : MonoBehaviour
     {
         [Header("Identity")]
         public PlayerId playerId = PlayerId.Player1;
@@ -38,8 +38,13 @@ namespace ShadowFight2D.Fighters
         public float moveSpeed = 8.5f;
         public float jumpForce = 15.5f;
         public float speedMultiplier = 1f;
+        public float storySlowMultiplier = 1f;
         public float jumpMultiplier = 1f;
         public float damageMultiplier = 1f;
+        public float baseDamageMultiplier = 1f;
+        public bool isStoryGravityLocked = false;
+        private Coroutine _hitStunCoroutine;
+        private float _hitStunEndTime = -10f;
         public int maxJumps = 2;
         private int _jumpsRemaining = 2;
         private float _jumpBufferTimer = 0f;
@@ -72,6 +77,15 @@ namespace ShadowFight2D.Fighters
         public bool isGrounded = false;
         public int facingDirection = 1; // 1 = right, -1 = left
         public FighterController opponent;
+
+        [Header("Co-op Boss Raid State")]
+        public bool isRaidPlayer = false;
+        public bool isRaidBoss = false;
+        public int raidSlotIndex = -1;
+        public bool isDowned = false;
+        public float reviveProgress = 0f;
+        public float raidInvulnUntil = -10f;
+        public float raidStunImmunityUntil = -10f;
 
         // Block & Parry
         private bool _isBlocking = false;
@@ -120,8 +134,8 @@ namespace ShadowFight2D.Fighters
         public SkillData Skill2Data { get; private set; }
 
         public bool IsDead => currentHealth <= 0;
-        public bool IsInvulnerable => _isDashing || state == FighterState.Dead || (UI.FightHUD.Instance != null && UI.FightHUD.Instance.matchState != MatchState.Fighting);
-        public bool CanAct => !IsDead && UI.FightHUD.Instance != null && UI.FightHUD.Instance.matchState == MatchState.Fighting;
+        public bool IsInvulnerable => _isDashing || isDowned || Time.time < raidInvulnUntil || state == FighterState.Dead || (UI.FightHUD.Instance != null && UI.FightHUD.Instance.matchState != MatchState.Fighting);
+        public bool CanAct => !IsDead && !isDowned && UI.FightHUD.Instance != null && UI.FightHUD.Instance.matchState == MatchState.Fighting;
         public bool IsDashing => _isDashing;
         public bool IsBlocking => _isBlocking;
         public float EffectiveDashCooldown => dashCooldown * Mathf.Max(0.25f, dashCooldownMultiplier);
@@ -137,6 +151,15 @@ namespace ShadowFight2D.Fighters
         public float ParryCooldownProgress => Mathf.Clamp01((Time.time - _lastParryTime) / parryCooldown);
         public float Skill1CooldownProgress => Mathf.Clamp01((Time.time - _lastSkill1Time) / Skill1Data.cooldown);
         public float Skill2CooldownProgress => Mathf.Clamp01((Time.time - _lastSkill2Time) / Skill2Data.cooldown);
+
+        public void ResetAllCooldowns()
+        {
+            _lastDashTime = -100f;
+            _lastHeavyAttackEndTime = -100f;
+            _lastParryTime = -100f;
+            _lastSkill1Time = -100f;
+            _lastSkill2Time = -100f;
+        }
         public int ComboHits => _currentComboCount;
         private Vector2 _savedVelocityBeforePause;
 
@@ -145,6 +168,88 @@ namespace ShadowFight2D.Fighters
             matchTotalDamageDealt = 0;
             matchMaxCombo = 0;
             matchParryCount = 0;
+        }
+
+        public bool IsHostileTo(FighterController target)
+        {
+            return Raid.BossRaidManager.AreHostile(this, target);
+        }
+
+        public int GetActiveHostileTargets(List<FighterController> buffer)
+        {
+            return Raid.BossRaidManager.PopulateHostileTargets(this, opponent, buffer);
+        }
+
+        public int GetMaxMultiTargetHits()
+        {
+            if (isRaidBoss && bossMechanic != null && bossMechanic.isActive && bossMechanic.isRaidMode)
+            {
+                return Mathf.Max(1, bossMechanic.raidMaxMultiTargetHits);
+            }
+            return 3;
+        }
+
+        public void EnterRaidDownedState()
+        {
+            if (isDowned) return;
+            StopAllCoroutines();
+            _hitStunCoroutine = null;
+            _hitStunEndTime = -10f;
+            _isDashing = false;
+            _isBlocking = false;
+            _isCounterStance = false;
+            isDowned = true;
+            reviveProgress = 0f;
+            currentHealth = 1;
+            state = FighterState.KnockedDown;
+            if (_rb != null)
+            {
+                _rb.linearVelocity = new Vector2(0f, Mathf.Min(0f, _rb.linearVelocity.y));
+                _rb.gravityScale = 3.6f;
+            }
+            if (_bodyRenderer != null)
+            {
+                _bodyRenderer.color = new Color(0.32f, 0.34f, 0.40f, 0.72f);
+            }
+            if (ShadowVFXManager.Instance != null)
+            {
+                ShadowVFXManager.Instance.SpawnShockwave(transform.position, new Color(0.22f, 0.96f, 0.68f), 2.8f, 0.35f);
+                ShadowVFXManager.Instance.SpawnStatusText(transform.position + Vector3.up * 0.85f, "GỤC NGÃ — CẦN CỨU HỘ!", new Color(1f, 0.72f, 0.24f));
+            }
+            ProceduralAudio.Play(SoundType.ArmorBreak, 0.80f, 0.72f);
+        }
+
+        public void CompleteRaidRevive(float healPercent)
+        {
+            if (!isDowned) return;
+            isDowned = false;
+            reviveProgress = 0f;
+            int targetHp = Mathf.Clamp(Mathf.RoundToInt(EffectiveMaxHealth * Mathf.Clamp01(healPercent)), 1, EffectiveMaxHealth);
+            currentHealth = targetHp;
+            currentStamina = maxStamina * 0.75f;
+            state = FighterState.Idle;
+            raidInvulnUntil = Time.time + 1.5f;
+            _squashStretch = new Vector2(0.82f, 1.24f);
+            _attackTilt = 0f;
+            if (_bodyRenderer != null)
+            {
+                _bodyRenderer.color = GetBaseBodyColor();
+            }
+            if (ShadowVFXManager.Instance != null)
+            {
+                ShadowVFXManager.Instance.SpawnHealBurst(transform.position, new Color(0.22f, 0.98f, 0.62f), 2.2f);
+                ShadowVFXManager.Instance.SpawnShockwave(transform.position, new Color(0.22f, 0.98f, 0.62f), 3.4f, 0.32f);
+                ShadowVFXManager.Instance.SpawnStatusText(transform.position + Vector3.up * 0.9f, $"ĐƯỢC CỨU! (+{targetHp} HP)", new Color(0.25f, 1f, 0.62f));
+            }
+            ProceduralAudio.Play(SoundType.HealChime, 0.95f, 1.08f);
+        }
+
+        public void ForceKillFromRaidWipe()
+        {
+            isDowned = false;
+            reviveProgress = 0f;
+            currentHealth = 0;
+            Die();
         }
 
         public void RegisterHitCombo()
@@ -376,7 +481,13 @@ namespace ShadowFight2D.Fighters
         private void BuildSkinDecorators()
         {
             if (_visualBody == null) return;
-            if (_skinDecorRoot != null) Destroy(_skinDecorRoot);
+            if (_skinDecorRoot != null)
+            {
+                if (Application.isPlaying) Destroy(_skinDecorRoot);
+                else DestroyImmediate(_skinDecorRoot);
+            }
+            if (_bodyRenderer != null) _bodyRenderer.enabled = true;
+            if (_eyeRenderer != null) _eyeRenderer.enabled = true;
 
             _skinDecorRoot = new GameObject("SkinDecor");
             _skinDecorRoot.transform.SetParent(_visualBody.transform, false);
@@ -733,6 +844,9 @@ namespace ShadowFight2D.Fighters
                     }
                     break;
                 }
+                default:
+                    BuildStorySkinDecorators(brightTheme, darkTheme, goldAccent);
+                    break;
             }
         }
 
@@ -783,6 +897,7 @@ namespace ShadowFight2D.Fighters
             if (Time.time - _lastStaminaSpendTime >= staminaRegenDelay && state != FighterState.Attack && state != FighterState.HeavyAttack && !_isDashing)
             {
                 float sRate = _isBlocking ? 8f : staminaRegenRate;
+                if (suffocationTimer > 0f) sRate *= 0.40f;
                 currentStamina = Mathf.Min(maxStamina, currentStamina + sRate * Time.deltaTime);
             }
 
@@ -809,6 +924,28 @@ namespace ShadowFight2D.Fighters
                 }
             }
 
+            // Downed teammate in Co-op Boss Raid: cannot act, stays grounded awaiting 3.0s rescue
+            if (isDowned)
+            {
+                if (_rb != null)
+                {
+                    _rb.linearVelocity = new Vector2(0f, _rb.linearVelocity.y);
+                }
+                state = FighterState.KnockedDown;
+                if (_bodyRenderer != null)
+                {
+                    float pulse = 0.52f + 0.25f * Mathf.Sin(Time.time * 6f);
+                    Color downedTint = Color.Lerp(new Color(0.32f, 0.34f, 0.40f), new Color(0.22f, 0.95f, 0.66f), reviveProgress);
+                    downedTint.a = pulse + reviveProgress * 0.25f;
+                    _bodyRenderer.color = downedTint;
+                }
+                _attackTilt = -facingDirection * 65f;
+                CheckGrounded();
+                UpdateVisualTransform();
+                ClampWithinArenaBounds();
+                return;
+            }
+
             // Handle Input if human controlled (offline only)
             // In network mode, ShadowNetworkController handles input collection and calls ExecuteNetworkInputs directly.
             if (controlType == ControlType.Human && (!Mirror.NetworkClient.active || Mirror.NetworkServer.active))
@@ -823,6 +960,7 @@ namespace ShadowFight2D.Fighters
                 _eyeRenderer.transform.localPosition = new Vector3(0.22f, 0.12f + vertGaze, 0);
             }
 
+            UpdateStoryFighterSystems();
             UpdateVisualTransform();
             ClampWithinArenaBounds();
         }
@@ -942,6 +1080,7 @@ namespace ShadowFight2D.Fighters
                     var hitCol = castHits[i].collider;
                     if (hitCol != null && hitCol.gameObject != gameObject &&
                         (opponent == null || hitCol.gameObject != opponent.gameObject) &&
+                        hitCol.GetComponent<FighterController>() == null &&
                         !IsIgnoredOneWayPlatform(hitCol))
                     {
                         if (castHits[i].normal.y > 0.3f)
@@ -989,6 +1128,7 @@ namespace ShadowFight2D.Fighters
                 var hitCol = hits[i].collider;
                 if (hitCol != null && hitCol.gameObject != gameObject &&
                     (opponent == null || hitCol.gameObject != opponent.gameObject) &&
+                    hitCol.GetComponent<FighterController>() == null &&
                     !hitCol.isTrigger && !IsIgnoredOneWayPlatform(hitCol))
                 {
                     if (hits[i].normal.y > 0.3f)
@@ -1003,6 +1143,7 @@ namespace ShadowFight2D.Fighters
         private void OnCollisionEnter2D(Collision2D col)
         {
             if (opponent != null && col.gameObject == opponent.gameObject) return;
+            if (col.gameObject.GetComponent<FighterController>() != null) return;
             if (IsIgnoredOneWayPlatform(col.collider)) return;
             for (int i = 0; i < col.contactCount; i++)
             {
@@ -1018,6 +1159,7 @@ namespace ShadowFight2D.Fighters
         private void OnCollisionStay2D(Collision2D col)
         {
             if (opponent != null && col.gameObject == opponent.gameObject) return;
+            if (col.gameObject.GetComponent<FighterController>() != null) return;
             if (IsIgnoredOneWayPlatform(col.collider)) return;
             for (int i = 0; i < col.contactCount; i++)
             {
@@ -1085,6 +1227,68 @@ namespace ShadowFight2D.Fighters
             _currentComboCount = combo;
         }
 
+        public void SyncRaidNetworkState(
+            Vector2 pos,
+            Vector2 vel,
+            int facing,
+            int hp,
+            int maxHp,
+            float mp,
+            float sta,
+            FighterState st,
+            int combo,
+            float scale,
+            bool downed,
+            float revProg,
+            WeaponType wType,
+            SkillId sk1,
+            SkillId sk2,
+            int colIdx,
+            SkinType skType)
+        {
+            Vector3 targetPos = new Vector3(pos.x, pos.y, transform.position.z);
+            float distSqr = (transform.position - targetPos).sqrMagnitude;
+            // Snap instantly across teleports/wormholes (> 4m) or when deltaTime is 0; smoothly interpolate otherwise
+            if (distSqr > 16f || Time.deltaTime <= 0f)
+            {
+                transform.position = targetPos;
+            }
+            else
+            {
+                transform.position = Vector3.Lerp(transform.position, targetPos, Mathf.Clamp01(Time.deltaTime * 22f));
+            }
+
+            if (_rb != null)
+            {
+                _rb.linearVelocity = vel;
+            }
+
+            SetFacing(facing);
+            if (maxHp > 0) maxHealth = maxHp;
+            currentHealth = hp;
+            currentMana = mp;
+            currentStamina = sta;
+            state = st;
+            _currentComboCount = combo;
+            isDowned = downed;
+            reviveProgress = Mathf.Clamp01(revProg);
+
+            float safeScale = Mathf.Clamp(scale, 0.5f, 2.5f);
+            transform.localScale = Vector3.one * safeScale;
+
+            if (skinType != skType || colorIndex != colIdx)
+            {
+                Color c = isRaidBoss && skType == SkinType.BossVoidSovereign
+                    ? new Color(0.95f, 0.12f, 0.45f)
+                    : FighterCustomization.GetColor(colIdx);
+                ApplyCustomization(c, skType, colIdx);
+            }
+            if (weaponType != wType || skill1 != sk1 || skill2 != sk2)
+            {
+                ApplyLoadout(wType, sk1, sk2);
+            }
+        }
+
         public void SetFacing(int dir)
         {
             if (dir == 0 || dir == facingDirection) return;
@@ -1109,7 +1313,7 @@ namespace ShadowFight2D.Fighters
             bool skill2Down = false;
             bool blockPressed = false;
 
-            if (playerId == PlayerId.Player1)
+            if (playerId == PlayerId.Player1 || isRaidPlayer)
             {
                 if (InputHelper.IsKey(KeyCode.A)) horizontal -= 1f;
                 if (InputHelper.IsKey(KeyCode.D)) horizontal += 1f;
@@ -1181,6 +1385,8 @@ namespace ShadowFight2D.Fighters
         {
             if (_isDashing || state == FighterState.Attack || state == FighterState.HeavyAttack || state == FighterState.SkillCast)
                 return;
+            if (bossMechanic != null && bossMechanic.isFlying)
+                return;
 
             if (_isBlocking)
             {
@@ -1196,14 +1402,14 @@ namespace ShadowFight2D.Fighters
             }
 
             // Horizontal Move & player-controlled facing
-            _rb.linearVelocity = new Vector2(horizontal * moveSpeed * speedMultiplier, _rb.linearVelocity.y);
+            _rb.linearVelocity = new Vector2(horizontal * moveSpeed * speedMultiplier * storySlowMultiplier, _rb.linearVelocity.y);
             if (Mathf.Abs(horizontal) > 0.05f)
             {
                 SetFacing(horizontal > 0f ? 1 : -1);
             }
 
             // Jump buffer & execution
-            if (jump)
+            if (jump && superGravityJumpLockTimer <= 0f)
             {
                 _jumpBufferTimer = 0.2f;
             }
@@ -1263,7 +1469,7 @@ namespace ShadowFight2D.Fighters
             else if (!_isBlocking && state == FighterState.Block)
             {
                 state = FighterState.Idle;
-                _bodyRenderer.color = new Color(0.08f, 0.08f, 0.1f);
+                _bodyRenderer.color = GetBaseBodyColor();
             }
         }
 
@@ -1314,7 +1520,6 @@ namespace ShadowFight2D.Fighters
             float ghostTimer = 0f;
 
             // Zero out gravity during dash for true omnidirectional flight
-            float origGrav = _rb.gravityScale;
             _rb.gravityScale = 0f;
 
             while (elapsed < dashDuration)
@@ -1340,7 +1545,21 @@ namespace ShadowFight2D.Fighters
                 yield return null;
             }
 
-            _rb.gravityScale = origGrav;
+            // Recompute live gravity rather than restoring a stale pre-dash value (protects Elite 1 flight & Phase 2 gravity shifts)
+            if (isStoryGravityLocked || (bossMechanic != null && bossMechanic.isFlying))
+            {
+                _rb.gravityScale = 0f;
+            }
+            else
+            {
+                float gravMult = 1.0f;
+                if (Arena.ArenaBuilder.Instance != null)
+                {
+                    if (Arena.ArenaBuilder.Instance.currentArenaType == ArenaType.CosmicGalaxy) gravMult = 0.65f;
+                    else if (Arena.ArenaBuilder.Instance.currentArenaType == ArenaType.ChaosThrone) gravMult = Arena.ArenaBuilder.Instance.chaosGravityOverride;
+                }
+                _rb.gravityScale = 3.6f * gravMult;
+            }
             _rb.linearVelocity = direction * (dashSpeed * 0.3f);
             _squashStretch = Vector2.one;
             _attackTilt = 0f;
@@ -1368,6 +1587,12 @@ namespace ShadowFight2D.Fighters
         {
             state = FighterState.Attack;
             int damage = WeaponData.comboDamage[Mathf.Clamp(hitIdx, 0, WeaponData.comboDamage.Length - 1)];
+
+            if (TryExecuteStoryNormalAttack(hitIdx, damage, out IEnumerator storyNormalRoutine))
+            {
+                yield return StartCoroutine(storyNormalRoutine);
+                yield break;
+            }
 
             ProceduralAudio.Play(weaponType == WeaponType.Unarmed ? SoundType.SwingLight : SoundType.SwingHeavy, 0.7f, 1f + hitIdx * 0.15f);
 
@@ -1476,6 +1701,11 @@ namespace ShadowFight2D.Fighters
         private IEnumerator HeavyAttackRoutine()
         {
             state = FighterState.HeavyAttack;
+            if (TryExecuteStoryHeavyAttack(out IEnumerator storyHeavyRoutine))
+            {
+                yield return StartCoroutine(storyHeavyRoutine);
+                yield break;
+            }
             ProceduralAudio.Play(SoundType.SwingHeavy, 0.9f, 0.85f);
 
             float duration = 0.45f;
@@ -1652,41 +1882,59 @@ namespace ShadowFight2D.Fighters
 
         private void CheckMeleeHit(float range, int damage, Vector2 knockback, bool isHeavy = false)
         {
-            if (opponent == null || opponent.IsDead) return;
-
-            float dist = Vector2.Distance(transform.position, opponent.transform.position);
-
-            if (dist <= range + 0.5f)
+            // Also allow melee attacks to hit Story targets (Elite 5 Astral Twin & 4 Ancient Pillars)
+            if (StoryTargetRegistry.TryDamageMelee(this, range, damage))
             {
-                // In front of us
-                bool inFront = (facingDirection > 0 && opponent.transform.position.x >= transform.position.x - 0.4f) ||
-                               (facingDirection < 0 && opponent.transform.position.x <= transform.position.x + 0.4f);
+                currentMana = Mathf.Min(maxMana, currentMana + (WeaponData != null ? WeaponData.manaGainOnHit : 12));
+            }
 
-                if (inFront)
+            List<FighterController> targets = new List<FighterController>(4);
+            GetActiveHostileTargets(targets);
+            if (targets.Count == 0) return;
+
+            int maxHits = GetMaxMultiTargetHits();
+            int hitCount = 0;
+            for (int tIdx = 0; tIdx < targets.Count && hitCount < maxHits; tIdx++)
+            {
+                FighterController target = targets[tIdx];
+                if (target == null || target.IsDead || target.isDowned) continue;
+
+                float dist = Vector2.Distance(transform.position, target.transform.position);
+                if (dist <= range + 0.5f)
                 {
-                    opponent.TakeDamage(damage, knockback, this, true);
-                    currentMana = Mathf.Min(maxMana, currentMana + WeaponData.manaGainOnHit);
-                    Network.ShadowNetworkController.SendCombatAction((int)playerId, 6, opponent.transform.position, damage, knockback, isHeavy);
+                    bool inFront = (facingDirection > 0 && target.transform.position.x >= transform.position.x - 0.4f) ||
+                                   (facingDirection < 0 && target.transform.position.x <= transform.position.x + 0.4f);
 
-                    SoundType snd = (weaponType == WeaponType.Unarmed) ? SoundType.HitPunch : (weaponType == WeaponType.Katana ? SoundType.HitSlash : SoundType.HitBlunt);
-                    ProceduralAudio.Play(snd, 0.88f, Random.Range(0.93f, 1.07f));
-
-                    if (ShadowVFXManager.Instance != null)
+                    if (inFront)
                     {
-                        ShadowVFXManager.Instance.SpawnHitSparks(opponent.transform.position, themeColor, isHeavy ? 18 : 10);
-                        ShadowVFXManager.Instance.TriggerHitStop(isHeavy ? 0.068f : 0.032f);
+                        hitCount++;
+                        target.TakeDamage(damage, knockback, this, true);
+                        currentMana = Mathf.Min(maxMana, currentMana + WeaponData.manaGainOnHit);
+                        Network.ShadowNetworkController.SendCombatAction((int)playerId, 6, target.transform.position, damage, knockback, isHeavy);
 
-                        if (isHeavy)
+                        if (hitCount == 1)
                         {
-                            ShadowVFXManager.Instance.SpawnShockwave(opponent.transform.position, themeColor, 2.8f, 0.28f);
-                            ShadowVFXManager.Instance.SpawnImpactFlash(opponent.transform.position, Color.white, 3.0f);
+                            SoundType snd = (weaponType == WeaponType.Unarmed) ? SoundType.HitPunch : (weaponType == WeaponType.Katana ? SoundType.HitSlash : SoundType.HitBlunt);
+                            ProceduralAudio.Play(snd, 0.88f, Random.Range(0.93f, 1.07f));
                         }
-                    }
 
-                    if (GameManager.Instance != null && GameManager.Instance.gameCamera != null)
-                    {
-                        GameManager.Instance.gameCamera.Shake(isHeavy ? 0.35f : 0.14f, isHeavy ? 0.22f : 0.1f);
-                        GameManager.Instance.gameCamera.PunchZoom(isHeavy ? 1.05f : 0.48f);
+                        if (ShadowVFXManager.Instance != null)
+                        {
+                            ShadowVFXManager.Instance.SpawnHitSparks(target.transform.position, themeColor, isHeavy ? 18 : 10);
+                            if (hitCount == 1) ShadowVFXManager.Instance.TriggerHitStop(isHeavy ? 0.068f : 0.032f);
+
+                            if (isHeavy)
+                            {
+                                ShadowVFXManager.Instance.SpawnShockwave(target.transform.position, themeColor, 2.8f, 0.28f);
+                                ShadowVFXManager.Instance.SpawnImpactFlash(target.transform.position, Color.white, 3.0f);
+                            }
+                        }
+
+                        if (hitCount == 1 && GameManager.Instance != null && GameManager.Instance.gameCamera != null)
+                        {
+                            GameManager.Instance.gameCamera.Shake(isHeavy ? 0.35f : 0.14f, isHeavy ? 0.22f : 0.1f);
+                            GameManager.Instance.gameCamera.PunchZoom(isHeavy ? 1.05f : 0.48f);
+                        }
                     }
                 }
             }
@@ -1698,7 +1946,17 @@ namespace ShadowFight2D.Fighters
             SkillData skill = slot == 1 ? Skill1Data : Skill2Data;
             float lastTime = slot == 1 ? _lastSkill1Time : _lastSkill2Time;
 
-            if (skill == null || currentMana < skill.manaCost || Time.time - lastTime < skill.cooldown || _isDashing || state == FighterState.SkillCast || IsDead)
+            if (sealedSkillSlot == slot && sealedSkillTimer > 0f)
+            {
+                if (ShadowVFXManager.Instance != null)
+                {
+                    ShadowVFXManager.Instance.SpawnStatusText(transform.position + Vector3.up * 0.65f, "CHIÊU BỊ PHONG ẤN!", new Color(0.96f, 0.72f, 0.25f));
+                }
+                return false;
+            }
+
+            float effCd = GetEffectiveSkillCooldown(skill);
+            if (skill == null || currentMana < skill.manaCost || Time.time - lastTime < effCd || _isDashing || state == FighterState.SkillCast || IsDead)
                 return false;
 
             currentMana -= skill.manaCost;
@@ -1714,6 +1972,16 @@ namespace ShadowFight2D.Fighters
             state = FighterState.SkillCast;
             ProceduralAudio.Play(SoundType.EnergyCharge, 0.85f);
 
+            // Notify BossMechanicController hooks for ALL skills (6 default + 5 Elite)
+            if (opponent != null && opponent.bossMechanic != null && opponent.bossMechanic.isActive)
+            {
+                opponent.bossMechanic.OnPlayerSkillUsed(skill.id);
+            }
+            if (bossMechanic != null && bossMechanic.isActive)
+            {
+                bossMechanic.OnBossSkillUsed(skill.id);
+            }
+
             // Ground charging sigil & gathering energy motes
             if (ShadowVFXManager.Instance != null)
             {
@@ -1722,8 +1990,10 @@ namespace ShadowFight2D.Fighters
             }
 
             // Cast animation / charge-up phase with dynamic hover & power tremor
+            // Story/Elite/Boss skills with built-in telegraph/windup skip duplicate castTime here
+            float effectiveCastTime = HasBuiltInStoryWindup(skill.id) ? 0f : skill.castTime;
             float elapsed = 0f;
-            while (elapsed < skill.castTime)
+            while (elapsed < effectiveCastTime)
             {
                 while (Time.timeScale == 0f || (UI.FightHUD.Instance != null && UI.FightHUD.Instance.matchState == MatchState.Paused))
                 {
@@ -1731,7 +2001,7 @@ namespace ShadowFight2D.Fighters
                 }
 
                 elapsed += Time.deltaTime;
-                float progress = elapsed / Mathf.Max(0.01f, skill.castTime);
+                float progress = elapsed / Mathf.Max(0.01f, effectiveCastTime);
 
                 // Charging float / levitation + power vibration
                 float hover = Mathf.Sin(progress * Mathf.PI * 2f) * 0.16f;
@@ -1866,12 +2136,23 @@ namespace ShadowFight2D.Fighters
                     ShadowVFXManager.Instance.SpawnEnergyPillar(transform.position, themeColor, 3f, 0.55f);
                     for (int i = 0; i < 6; i++)
                     {
-                        if (opponent != null && Vector2.Distance(transform.position, opponent.transform.position) < 3.2f)
+                        StoryTargetRegistry.TryDamageAtPoint(transform.position, 3.2f, Mathf.Max(1, skill.damage / 6), this);
+                        List<FighterController> spinTargets = new List<FighterController>(4);
+                        GetActiveHostileTargets(spinTargets);
+                        int spinHits = 0;
+                        int spinCap = GetMaxMultiTargetHits();
+                        for (int ti = 0; ti < spinTargets.Count && spinHits < spinCap; ti++)
                         {
-                            Vector2 pull = (transform.position - opponent.transform.position).normalized * 4.5f;
-                            opponent.GetComponent<Rigidbody2D>().linearVelocity = pull;
-                            opponent.TakeDamage(skill.damage / 6, Vector2.zero, this, false);
-                            ShadowVFXManager.Instance.SpawnHitSparks(opponent.transform.position, themeColor, 6);
+                            FighterController tgt = spinTargets[ti];
+                            if (tgt != null && !tgt.IsDead && !tgt.isDowned && Vector2.Distance(transform.position, tgt.transform.position) < 3.2f)
+                            {
+                                spinHits++;
+                                Vector2 pull = (transform.position - tgt.transform.position).normalized * 4.5f;
+                                var trb = tgt.GetComponent<Rigidbody2D>();
+                                if (trb != null) trb.linearVelocity = pull;
+                                tgt.TakeDamage(skill.damage / 6, Vector2.zero, this, false);
+                                ShadowVFXManager.Instance.SpawnHitSparks(tgt.transform.position, themeColor, 6);
+                            }
                         }
                         int arcDir = (i % 2 == 0) ? 1 : -1;
                         ShadowVFXManager.Instance.SpawnSlashArc(transform.position, arcDir, (i % 3 - 1) * 18f, themeColor, 2.5f, 0.14f);
@@ -1889,17 +2170,35 @@ namespace ShadowFight2D.Fighters
                         }
                         yield return new WaitForSeconds(0.08f);
                     }
-                    if (opponent != null && Vector2.Distance(transform.position, opponent.transform.position) < 3.5f)
+                    StoryTargetRegistry.TryDamageAtPoint(transform.position, 3.5f, 40, this);
                     {
-                        opponent.TakeDamage(40, new Vector2(facingDirection * 12f, 7f), this, false);
-                        ProceduralAudio.Play(SoundType.EnergyBlast, 0.8f);
-                        ShadowVFXManager.Instance.SpawnShockwave(transform.position, Color.white, 3.6f, 0.24f);
-                        ShadowVFXManager.Instance.SpawnFireBurst(transform.position, themeColor, 12, 1.4f);
-                        ShadowVFXManager.Instance.SpawnDustCloud(transform.position, themeColor, 6);
-                        if (GameManager.Instance != null && GameManager.Instance.gameCamera != null)
+                        List<FighterController> finTargets = new List<FighterController>(4);
+                        GetActiveHostileTargets(finTargets);
+                        bool hitFin = false;
+                        int finHits = 0;
+                        int finCap = GetMaxMultiTargetHits();
+                        for (int ti = 0; ti < finTargets.Count && finHits < finCap; ti++)
                         {
-                            GameManager.Instance.gameCamera.Shake(0.48f, 0.3f);
-                            GameManager.Instance.gameCamera.PunchZoom(1.35f);
+                            FighterController tgt = finTargets[ti];
+                            if (tgt != null && !tgt.IsDead && !tgt.isDowned && Vector2.Distance(transform.position, tgt.transform.position) < 3.5f)
+                            {
+                                finHits++;
+                                hitFin = true;
+                                float pushDir = tgt.transform.position.x >= transform.position.x ? 1f : -1f;
+                                tgt.TakeDamage(40, new Vector2(pushDir * 12f, 7f), this, false);
+                            }
+                        }
+                        if (hitFin)
+                        {
+                            ProceduralAudio.Play(SoundType.EnergyBlast, 0.8f);
+                            ShadowVFXManager.Instance.SpawnShockwave(transform.position, Color.white, 3.6f, 0.24f);
+                            ShadowVFXManager.Instance.SpawnFireBurst(transform.position, themeColor, 12, 1.4f);
+                            ShadowVFXManager.Instance.SpawnDustCloud(transform.position, themeColor, 6);
+                            if (GameManager.Instance != null && GameManager.Instance.gameCamera != null)
+                            {
+                                GameManager.Instance.gameCamera.Shake(0.48f, 0.3f);
+                                GameManager.Instance.gameCamera.PunchZoom(1.35f);
+                            }
                         }
                     }
                     break;
@@ -1921,8 +2220,14 @@ namespace ShadowFight2D.Fighters
                     _squashStretch = new Vector2(0.68f, 1.6f);
                     _attackTilt = facingDirection * 15f;
 
-                    while (!isGrounded)
+                    float slamAirElapsed = 0f;
+                    while (!isGrounded && slamAirElapsed < 1.6f)
                     {
+                        while (Time.timeScale == 0f || (UI.FightHUD.Instance != null && UI.FightHUD.Instance.matchState == MatchState.Paused))
+                        {
+                            yield return null;
+                        }
+                        slamAirElapsed += Time.deltaTime;
                         ShadowVFXManager.Instance.SpawnAfterimage(transform.position, transform.rotation, _visualBody.transform.localScale, themeColor, 0.14f);
                         if (Random.value > 0.5f)
                         {
@@ -1949,10 +2254,23 @@ namespace ShadowFight2D.Fighters
                         GameManager.Instance.gameCamera.PunchZoom(1.65f);
                     }
 
-                    if (opponent != null && Vector2.Distance(transform.position, opponent.transform.position) < 4f)
+                    StoryTargetRegistry.TryDamageAtPoint(transform.position, 4.0f, skill.damage, this);
                     {
-                        opponent.TakeDamage(skill.damage, new Vector2(facingDirection * 6f, 16f), this, false);
-                        ShadowVFXManager.Instance.SpawnHitSparks(opponent.transform.position, themeColor, 24);
+                        List<FighterController> slamTargets = new List<FighterController>(4);
+                        GetActiveHostileTargets(slamTargets);
+                        int slamHits = 0;
+                        int slamCap = GetMaxMultiTargetHits();
+                        for (int ti = 0; ti < slamTargets.Count && slamHits < slamCap; ti++)
+                        {
+                            FighterController tgt = slamTargets[ti];
+                            if (tgt != null && !tgt.IsDead && !tgt.isDowned && Vector2.Distance(transform.position, tgt.transform.position) < 4f)
+                            {
+                                slamHits++;
+                                float pushDir = tgt.transform.position.x >= transform.position.x ? 1f : -1f;
+                                tgt.TakeDamage(skill.damage, new Vector2(pushDir * 6f, 16f), this, false);
+                                ShadowVFXManager.Instance.SpawnHitSparks(tgt.transform.position, themeColor, 24);
+                            }
+                        }
                     }
                     break;
 
@@ -2015,7 +2333,7 @@ namespace ShadowFight2D.Fighters
                             GameManager.Instance.gameCamera.PunchZoom(1.45f);
                         }
                     }
-                    _bodyRenderer.color = new Color(0.08f, 0.08f, 0.1f);
+                    _bodyRenderer.color = GetBaseBodyColor();
                     break;
 
                 case SkillId.ExecutionLaser:
@@ -2045,18 +2363,40 @@ namespace ShadowFight2D.Fighters
                         ShadowVFXManager.Instance.SpawnLightningStrike(beamPt, themeColor, 0.16f);
                     }
 
-                    // Damage in beam
-                    if (opponent != null && Mathf.Abs(opponent.transform.position.y - transform.position.y) < 1.6f)
+                    // Damage in beam (also damages Story targets along laser path)
+                    for (int step = 1; step <= 6; step++)
                     {
-                        bool inLaser = (facingDirection > 0 && opponent.transform.position.x > transform.position.x) ||
-                                       (facingDirection < 0 && opponent.transform.position.x < transform.position.x);
-                        if (inLaser)
+                        Vector3 samplePt = transform.position + new Vector3(facingDirection * (step * 2.8f), 0f, 0f);
+                        if (StoryTargetRegistry.TryDamageAtPoint(samplePt, 1.8f, skill.damage, this))
+                            break;
+                    }
+                    {
+                        List<FighterController> laserTargets = new List<FighterController>(4);
+                        GetActiveHostileTargets(laserTargets);
+                        int laserHits = 0;
+                        int laserCap = GetMaxMultiTargetHits();
+                        for (int ti = 0; ti < laserTargets.Count && laserHits < laserCap; ti++)
                         {
-                            opponent.TakeDamage(skill.damage, new Vector2(facingDirection * 16f, 5f), this, false);
-                            ShadowVFXManager.Instance.SpawnHitSparks(opponent.transform.position, themeColor, 30);
-                            ShadowVFXManager.Instance.SpawnFireBurst(opponent.transform.position, themeColor, 12, 1.5f);
+                            FighterController tgt = laserTargets[ti];
+                            if (tgt == null || tgt.IsDead || tgt.isDowned) continue;
+                            if (Mathf.Abs(tgt.transform.position.y - transform.position.y) < 1.6f)
+                            {
+                                bool inLaser = (facingDirection > 0 && tgt.transform.position.x > transform.position.x) ||
+                                               (facingDirection < 0 && tgt.transform.position.x < transform.position.x);
+                                if (inLaser)
+                                {
+                                    laserHits++;
+                                    tgt.TakeDamage(skill.damage, new Vector2(facingDirection * 16f, 5f), this, false);
+                                    ShadowVFXManager.Instance.SpawnHitSparks(tgt.transform.position, themeColor, 30);
+                                    ShadowVFXManager.Instance.SpawnFireBurst(tgt.transform.position, themeColor, 12, 1.5f);
+                                }
+                            }
                         }
                     }
+                    break;
+
+                default:
+                    yield return StartCoroutine(ExecuteStorySkillRoutine(skill));
                     break;
             }
 
@@ -2072,6 +2412,13 @@ namespace ShadowFight2D.Fighters
         public void TakeDamage(int rawDamage, Vector2 knockback, FighterController attacker, bool canBeParried)
         {
             if (IsInvulnerable || IsDead) return;
+            if (attacker != null && !attacker.IsHostileTo(this)) return;
+            DemoMod.DemoModConfig.EvaluateBeforeTakeDamage(this, attacker, ref rawDamage);
+
+            if (OnStoryBeforeTakeDamage(ref rawDamage, ref knockback, attacker, canBeParried))
+            {
+                return;
+            }
 
             if (_isCounterStance)
             {
@@ -2102,6 +2449,7 @@ namespace ShadowFight2D.Fighters
                 currentMana = Mathf.Min(maxMana, currentMana + 22f);
                 RestoreStamina(25f);
                 matchParryCount++;
+                OnStoryPerfectParrySuccess(attacker);
 
                 if (attacker != null)
                 {
@@ -2110,18 +2458,36 @@ namespace ShadowFight2D.Fighters
                 return;
             }
 
-            int scaledDamage = attacker != null ? Mathf.RoundToInt(rawDamage * attacker.damageMultiplier) : rawDamage;
+            int scaledDamage = attacker != null ? Mathf.RoundToInt(rawDamage * attacker.damageMultiplier * attacker.baseDamageMultiplier) : rawDamage;
             int finalDamage = scaledDamage;
             bool guardBroken = false;
             if (_isBlocking)
             {
-                currentStamina = Mathf.Max(0f, currentStamina - 10f);
+                float blockStaminaDrain = 10f;
+                float blockDamageMult = 0.25f;
+                if (attacker != null && attacker.bossMechanic != null && attacker.bossMechanic.isActive)
+                {
+                    if (attacker.bossMechanic.isRoyalGuardBreakerActive)
+                    {
+                        // Phase 1 Decree B: pierces 60% of block mitigation (takes 70% instead of 25%) + heavy stamina drain
+                        blockDamageMult = 0.70f;
+                        blockStaminaDrain = 18f;
+                    }
+                    else if (attacker.bossMechanic.isTriRealmHighGravityPhase)
+                    {
+                        // Phase 2 Tri-Realm second half: +35% guard stamina drain
+                        blockStaminaDrain = 13.5f;
+                    }
+                }
+
+                currentStamina = Mathf.Max(0f, currentStamina - blockStaminaDrain);
                 _lastStaminaSpendTime = Time.time;
                 if (currentStamina <= 0.1f)
                 {
                     guardBroken = true;
                     SetBlocking(false);
                     finalDamage = Mathf.RoundToInt(scaledDamage * 0.55f);
+                    ProceduralAudio.Play(SoundType.ArmorBreak, 0.88f, 1.15f);
                     if (ShadowVFXManager.Instance != null)
                     {
                         ShadowVFXManager.Instance.SpawnStatusText(transform.position, "PHÁ THỦ!", new Color(1f, 0.3f, 0.2f));
@@ -2129,8 +2495,9 @@ namespace ShadowFight2D.Fighters
                 }
                 else
                 {
-                    finalDamage = Mathf.RoundToInt(scaledDamage * 0.25f);
+                    finalDamage = Mathf.RoundToInt(scaledDamage * blockDamageMult);
                     currentMana = Mathf.Min(maxMana, currentMana + 10f);
+                    ProceduralAudio.Play(SoundType.BlockHit, 0.82f, Random.Range(0.94f, 1.08f));
                 }
             }
             else if (attacker != null)
@@ -2141,13 +2508,20 @@ namespace ShadowFight2D.Fighters
             if (attacker != null)
             {
                 attacker.matchTotalDamageDealt += finalDamage;
+                if (isRaidBoss)
+                {
+                    Raid.BossRaidManager.NotifyDamageToBoss(attacker, finalDamage);
+                }
             }
 
             _lastCombatActivityTime = Time.time;
             bool inTraining = UI.FightHUD.Instance != null && UI.FightHUD.Instance.isTrainingMode;
-            currentHealth = inTraining
+            bool keepAlive = inTraining || DemoMod.DemoModConfig.IsProtectedGodMode(this);
+            currentHealth = keepAlive
                 ? Mathf.Max(1, currentHealth - finalDamage)
                 : Mathf.Max(0, currentHealth - finalDamage);
+
+            OnStoryAfterTakeDamage(finalDamage, attacker, canBeParried);
 
             _squashStretch = new Vector2(0.76f, 1.26f);
             ShadowVFXManager.Instance.SpawnDamageNumber(transform.position, finalDamage, finalDamage > 100);
@@ -2158,34 +2532,66 @@ namespace ShadowFight2D.Fighters
             }
             else if (!_isBlocking)
             {
-                ApplyHitStun(0.24f, knockback);
+                bool skipNormalStun = bossMechanic != null && bossMechanic.isActive && bossMechanic.hasSuperArmor
+                    && attacker != null && attacker.state == FighterState.Attack;
+                if (!skipNormalStun)
+                {
+                    ApplyHitStun(0.24f, knockback);
+                }
             }
             else
             {
                 _rb.linearVelocity = knockback * 0.25f;
             }
 
-            if (!inTraining && currentHealth <= 0)
+            if (!keepAlive && currentHealth <= 0)
             {
-                Die();
+                if (!OnStoryInterceptDeath())
+                {
+                    if (isRaidPlayer && Raid.BossRaidManager.TryInterceptPlayerDeathToDowned(this))
+                    {
+                        return;
+                    }
+                    Die();
+                }
             }
         }
 
         public void ApplyHitStun(float duration, Vector2 knockback)
         {
-            StartCoroutine(HitStunRoutine(duration, knockback));
+            if (isDowned || state == FighterState.Dead) return;
+
+            // Boss Raid 2P/3P stun-lock protection: Boss still takes knockback/damage but resists repeated HitStun
+            if (isRaidBoss && bossMechanic != null && bossMechanic.isActive && bossMechanic.IsRaidStunImmune())
+            {
+                if (_rb != null)
+                {
+                    _rb.linearVelocity = new Vector2(knockback.x * 0.35f, _rb.linearVelocity.y);
+                }
+                return;
+            }
+
+            float proposedEnd = Time.time + duration;
+            float effectiveDuration = Mathf.Max(duration, _hitStunEndTime - Time.time);
+            _hitStunEndTime = Mathf.Max(_hitStunEndTime, proposedEnd);
+
+            if (_hitStunCoroutine != null)
+            {
+                StopCoroutine(_hitStunCoroutine);
+            }
+            _hitStunCoroutine = StartCoroutine(HitStunRoutine(effectiveDuration, knockback));
         }
 
         private IEnumerator HitStunRoutine(float duration, Vector2 knockback)
         {
             state = FighterState.HitStun;
-            _rb.linearVelocity = knockback;
+            if (_rb != null) _rb.linearVelocity = knockback;
 
             float knockDir = knockback.x != 0 ? Mathf.Sign(knockback.x) : -facingDirection;
             _attackTilt = -knockDir * 24f;
 
             float elapsed = 0f;
-            Color baseBodyColor = new Color(0.08f, 0.08f, 0.1f);
+            Color baseBodyColor = GetBaseBodyColor();
             Color hitFlashColor = Color.white;
             Color damageTint = new Color(0.75f, 0.12f, 0.12f);
 
@@ -2196,7 +2602,7 @@ namespace ShadowFight2D.Fighters
                     yield return null;
                 }
                 elapsed += Time.deltaTime;
-                float t = elapsed / duration;
+                float t = elapsed / Mathf.Max(0.01f, duration);
 
                 // Hit flinch trembling jitter
                 float shakeIntensity = (1f - t) * 0.15f;
@@ -2210,27 +2616,36 @@ namespace ShadowFight2D.Fighters
                 _squashStretch = new Vector2(1f - wobble, 1f + wobble);
 
                 // Flash: white -> red -> base
-                if (t < 0.22f)
+                if (_bodyRenderer != null)
                 {
-                    _bodyRenderer.color = Color.Lerp(hitFlashColor, damageTint, t / 0.22f);
-                }
-                else
-                {
-                    _bodyRenderer.color = Color.Lerp(damageTint, baseBodyColor, (t - 0.22f) / 0.78f);
+                    if (t < 0.22f)
+                    {
+                        _bodyRenderer.color = Color.Lerp(hitFlashColor, damageTint, t / 0.22f);
+                    }
+                    else
+                    {
+                        _bodyRenderer.color = Color.Lerp(damageTint, baseBodyColor, (t - 0.22f) / 0.78f);
+                    }
                 }
 
                 _attackTilt = Mathf.Lerp(-knockDir * 24f, 0f, t);
                 yield return null;
             }
 
-            _bodyRenderer.color = baseBodyColor;
+            if (_bodyRenderer != null) _bodyRenderer.color = GetBaseBodyColor();
             _attackTilt = 0f;
             _squashStretch = Vector2.one;
             if (_visualBody != null) _visualBody.transform.localPosition = Vector3.zero;
+            _hitStunCoroutine = null;
+            _hitStunEndTime = -10f;
 
             if (state == FighterState.HitStun)
             {
                 state = FighterState.Idle;
+            }
+            if (isRaidBoss && bossMechanic != null && bossMechanic.isActive)
+            {
+                bossMechanic.NotifyRaidBossHitStunEnded();
             }
         }
 
@@ -2238,8 +2653,14 @@ namespace ShadowFight2D.Fighters
         {
             state = FighterState.Dead;
             ProceduralAudio.Play(SoundType.KO_Gong, 1f);
-            ShadowVFXManager.Instance.SpawnShockwave(transform.position, Color.red, 4f, 0.5f);
-            _bodyRenderer.color = new Color(0.2f, 0.2f, 0.2f, 0.5f);
+            if (ShadowVFXManager.Instance != null)
+            {
+                ShadowVFXManager.Instance.SpawnShockwave(transform.position, Color.red, 4f, 0.5f);
+            }
+            if (_bodyRenderer != null)
+            {
+                _bodyRenderer.color = new Color(0.2f, 0.2f, 0.2f, 0.5f);
+            }
         }
 
         public void ResetForRound(Vector3 spawnPosition)
@@ -2276,6 +2697,14 @@ namespace ShadowFight2D.Fighters
             _jumpBufferTimer = 0f;
             _dropThroughTimer = 0f;
             speedMultiplier = 1f;
+            storySlowMultiplier = 1f;
+            isStoryGravityLocked = false;
+            _hitStunCoroutine = null;
+            _hitStunEndTime = -10f;
+            isDowned = false;
+            reviveProgress = 0f;
+            raidInvulnUntil = -10f;
+            raidStunImmunityUntil = -10f;
             jumpMultiplier = 1f;
             damageMultiplier = 1f;
             activeArenaBuffText = "";
@@ -2288,18 +2717,19 @@ namespace ShadowFight2D.Fighters
 
             if (_weaponRenderer != null)
             {
-                _weaponRenderer.ResetPosition();
+                _weaponRenderer.ResetPosition(forceRestoreFloating: true);
             }
 
             if (_bodyRenderer != null)
             {
-                _bodyRenderer.color = new Color(0.08f, 0.08f, 0.1f);
+                _bodyRenderer.color = GetBaseBodyColor();
             }
+            ResetStoryFighterState();
         }
 
         public void SetArenaGravityScale(float scale)
         {
-            if (_rb != null && !_isDashing)
+            if (_rb != null && !_isDashing && !isStoryGravityLocked && (bossMechanic == null || !bossMechanic.isFlying))
             {
                 _rb.gravityScale = 3.6f * scale;
             }
@@ -2307,7 +2737,7 @@ namespace ShadowFight2D.Fighters
 
         public void ApplyUpdraftLift(float minUpwardVelocity)
         {
-            if (_rb != null && state != FighterState.HitStun && state != FighterState.Dead && !_isDashing)
+            if (_rb != null && state != FighterState.HitStun && state != FighterState.Dead && state != FighterState.SkillCast && !_isDashing && !isStoryGravityLocked)
             {
                 if (_rb.linearVelocity.y < minUpwardVelocity)
                 {
@@ -2318,7 +2748,7 @@ namespace ShadowFight2D.Fighters
 
         public void ApplyBouncePad(float bounceVelocity)
         {
-            if (_rb != null && state != FighterState.HitStun && state != FighterState.Dead && !_isDashing)
+            if (_rb != null && state != FighterState.HitStun && state != FighterState.Dead && state != FighterState.SkillCast && !_isDashing && !isStoryGravityLocked)
             {
                 if (_rb.linearVelocity.y < -5.5f)
                 {
