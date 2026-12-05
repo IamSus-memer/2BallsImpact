@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2BallsImpact — Shadow Fight: Duel of Spheres | Final Presentation</title>
+  <style>
+    :root {
+      --bg-top: #030512;
+      --bg-mid: #0d1229;
+      --bg-card: rgba(15, 23, 36, 0.82);
+      --bg-card-hover: rgba(22, 34, 54, 0.94);
+      --border-subtle: rgba(0, 230, 255, 0.18);
+      --cyan: #00e6ff;
+      --crimson: #e02438;
+      --crimson-bright: #ff5761;
+      --amber: #ffad38;
+      --magenta: #eb38ad;
+      --violet: #9d5cff;
+      --green: #2ee59d;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      --font-mono: "Cascadia Code", "Consolas", "Fira Code", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 20%, var(--bg-mid) 0%, var(--bg-top) 75%);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      user-select: none;
+    }
+
+    /* Cyber Grid & Ambient Glow */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0, 230, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 230, 255, 0.035) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .ambient-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(110px);
+      opacity: 0.16;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .orb-cyan { width: 480px; height: 480px; background: var(--cyan); top: -140px; left: -120px; }
+    .orb-crimson { width: 460px; height: 460px; background: var(--crimson); bottom: -150px; right: -100px; }
+
+    /* Deck Container */
+    .deck {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 44px 64px 72px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      opacity: 0;
+      transform: translateX(36px) scale(0.985);
+      pointer-events: none;
+      transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1), transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .slide.active {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .slide.prev {
+      transform: translateX(-36px) scale(0.985);
+    }
+
+    /* Slide Header */
+    .slide-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 14px;
+      margin-bottom: 22px;
+    }
+
+    .slide-kicker {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .slide-kicker::before {
+      content: "";
+      display: inline-block;
+      width: 18px;
+      height: 2px;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+    }
+
+    .slide-title {
+      font-size: clamp(26px, 3vw, 38px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-top: 4px;
+      background: linear-gradient(90deg, #ffffff 0%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .time-badge {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 36, 0.65);
+    }
+
+    /* Common Layout Helpers */
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 20px;
+      min-height: 0;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 20px 22px;
+      backdrop-filter: blur(10px);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(0, 230, 255, 0.45);
+    }
+
+    .card-accent-top {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--cyan);
+    }
+    .card-crimson .card-accent-top { background: var(--crimson-bright); }
+    .card-amber .card-accent-top { background: var(--amber); }
+    .card-violet .card-accent-top { background: var(--violet); }
+    .card-magenta .card-accent-top { background: var(--magenta); }
+    .card-green .card-accent-top { background: var(--green); }
+
+    .card-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: #fff;
+    }
+
+    .card-sub {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .pill {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(0, 230, 255, 0.1);
+      border: 1px solid rgba(0, 230, 255, 0.28);
+      color: var(--cyan);
+      font-weight: 600;
+    }
+    .pill.crimson { background: rgba(224, 36, 56, 0.14); border-color: rgba(255, 87, 97, 0.35); color: var(--crimson-bright); }
+    .pill.amber { background: rgba(255, 173, 56, 0.12); border-color: rgba(255, 173, 56, 0.35); color: var(--amber); }
+    .pill.violet { background: rgba(157, 92, 255, 0.14); border-color: rgba(157, 92, 255, 0.35); color: #c49eff; }
+    .pill.green { background: rgba(46, 229, 157, 0.12); border-color: rgba(46, 229, 157, 0.35); color: var(--green); }
+
+    .metric-big {
+      font-family: var(--font-mono);
+      font-size: 32px;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--cyan);
+    }
+
+    /* Slide 1: Hero Duel */
+    .hero-wrap {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 36px;
+      align-items: center;
+      height: 100%;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      color: var(--cyan);
+      background: rgba(0, 230, 255, 0.08);
+      border: 1px solid rgba(0, 230, 255, 0.3);
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+
+    .hero-title {
+      font-size: clamp(42px, 5vw, 64px);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.04;
+      margin-bottom: 12px;
+    }
+
+    .hero-title span {
+      background: linear-gradient(90deg, var(--cyan) 0%, #ffffff 50%, var(--crimson-bright) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-subtitle {
+      font-size: 20px;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 24px;
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .stat-box {
+      background: rgba(15, 23, 36, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 12px;
+      padding: 14px 12px;
+      text-align: center;
+    }
+
+    .stat-box .val {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--cyan);
+    }
+
+    .stat-box:nth-child(2) .val { color: var(--crimson-bright); }
+    .stat-box:nth-child(3) .val { color: var(--amber); }
+    .stat-box:nth-child(4) .val { color: var(--violet); }
+
+    .stat-box .lbl {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .duel-stage {
+      background: radial-gradient(circle at 50% 55%, rgba(0, 230, 255, 0.1), rgba(15, 23, 36, 0.9) 70%);
+      border: 1px solid rgba(0, 230, 255, 0.25);
+      border-radius: 20px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      height: 360px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55), inset 0 0 40px rgba(0, 230, 255, 0.06);
+    }
+
+    /* Architecture Flow (Slide 2) */
+    .arch-flow {
+      display: grid;
+      grid-template-columns: 1fr auto 1.25fr auto 1fr;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .arch-arrow {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      color: var(--cyan);
+      opacity: 0.7;
+      text-align: center;
+    }
+
+    .arch-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Combat Mechanics (Slide 3) */
+    .combat-bottom {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+    }
+
+    .parry-bar {
+      margin-top: 12px;
+      height: 22px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      display: flex;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .parry-perfect {
+      width: 28%;
+      background: linear-gradient(90deg, var(--cyan), #38bdf8);
+      color: #030512;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .parry-block {
+      width: 72%;
+      background: rgba(255, 173, 56, 0.22);
+      color: var(--amber);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Story Timeline (Slide 4) */
+    .chapter-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .chapter-node {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: center;
+      position: relative;
+    }
+
+    .chapter-node .ch-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--amber);
+    }
+
+    .chapter-node .ch-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-top: 3px;
+    }
+
+    /* Network / Camera Diagram (Slide 5) */
+    .net-diagram {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(3, 5, 18, 0.55);
+      border: 1px dashed rgba(0, 230, 255, 0.25);
+    }
+
+    .net-node {
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      background: rgba(0, 230, 255, 0.12);
+      border: 1px solid var(--cyan);
+      color: #fff;
+    }
+
+    .net-node.boss {
+      background: rgba(224, 36, 56, 0.18);
+      border-color: var(--crimson-bright);
+      color: var(--crimson-bright);
+    }
+
+    .net-node.spec {
+      background: rgba(148, 163, 184, 0.12);
+      border-color: var(--text-muted);
+      color: var(--text-muted);
+    }
+
+    /* Arena & Swatches (Slide 6) */
+    .swatch-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+      align-items: center;
+    }
+
+    .swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 0 12px currentColor;
+    }
+
+    /* Live Demo Flow (Slide 7) */
+    .demo-step {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+    }
+
+    .step-num {
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 900;
+      color: rgba(0, 230, 255, 0.25);
+      margin-bottom: 8px;
+    }
+
+    .hotkey-strip {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+      flex-wrap: wrap;
+      padding: 14px 20px;
+      background: rgba(15, 23, 36, 0.85);
+      border: 1px solid rgba(0, 230, 255, 0.25);
+      border-radius: 12px;
+    }
+
+    .hotkey-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    kbd {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cyan);
+      background: rgba(0, 230, 255, 0.1);
+      border: 1px solid rgba(0, 230, 255, 0.4);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    /* Bottom Controls & Progress Bar */
+    .hud-footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 54px;
+      padding: 0 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(3, 5, 18, 0.82);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
+      z-index: 20;
+    }
+
+    .progress-track {
+      position: fixed;
+      bottom: 54px;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.06);
+      z-index: 21;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--cyan), var(--crimson-bright));
+      box-shadow: 0 0 10px var(--cyan);
+      transition: width 0.35s ease;
+    }
+
+    .footer-brand {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+    }
+
+    .footer-brand strong { color: var(--cyan); }
+
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-btn {
+      background: rgba(15, 23, 36, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .nav-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .slide-counter {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      min-width: 64px;
+      text-align: center;
+    }
+
+    /* Overview Grid Mode */
+    .overview-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 5, 18, 0.95);
+      z-index: 50;
+      padding: 40px 60px;
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+    }
+
+    .overview-overlay.open { display: flex; }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .overview-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 18px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .overview-card:hover, .overview-card.current {
+      border-color: var(--cyan);
+      box-shadow: 0 0 20px rgba(0, 230, 255, 0.18);
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    .float-anim { animation: floatSlow 3.4s ease-in-out infinite; }
+
+    @media (max-width: 1024px) {
+      .slide { padding: 28px 28px 68px; }
+      .hero-wrap, .grid-4, .grid-3, .grid-2, .combat-bottom, .arch-flow {
+        grid-template-columns: 1fr;
+      }
+      .arch-arrow { transform: rotate(90deg); }
+      .duel-stage { height: 240px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="ambient-orb orb-cyan"></div>
+  <div class="ambient-orb orb-crimson"></div>
+
+  <main class="deck" id="deck">
+
+    <!-- SLIDE 1: GIỚI THIỆU & CONCEPT -->
+    <section class="slide active" data-title="Giới thiệu & Concept">
+      <div class="slide-body">
+        <div class="hero-wrap">
+          <div>
+            <div class="hero-badge">FINAL SHOWCASE • UNITY 6 • 2D ACTION FIGHTING</div>
+            <h1 class="hero-title"><span>2BallsImpact</span></h1>
+            <p class="hero-subtitle">Shadow Fight: Duel of Spheres</p>
+            <p class="card-sub" style="font-size: 15.5px; max-width: 540px;">
+              Đối kháng 2D tốc độ cao lấy cảm hứng từ <em>Shadow Fight</em> với đấu thủ hình cầu <strong>Shadow Spheres</strong> — đồ họa &amp; âm thanh sinh hoàn toàn bằng code, chiến đấu kỹ thuật và hỗ trợ đa chế độ từ Solo đến Co-op 4 người.
+            </p>
+
+            <div class="hero-stats">
+              <div class="stat-box"><div class="val">4</div><div class="lbl">Nhóm Vũ Khí</div></div>
+              <div class="stat-box"><div class="val">6</div><div class="lbl">Tuyệt Kỹ</div></div>
+              <div class="stat-box"><div class="val">21</div><div class="lbl">Màn Story</div></div>
+              <div class="stat-box"><div class="val">4P</div><div class="lbl">Co-op Raid</div></div>
+            </div>
+          </div>
+
+          <div class="duel-stage">
+            <svg viewBox="0 0 400 260" width="100%" height="100%">
+              <defs>
+                <radialGradient id="p1Glow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#00e6ff" stop-opacity="0.9"/>
+                  <stop offset="100%" stop-color="#00e6ff" stop-opacity="0"/>
+                </radialGradient>
+                <radialGradient id="p2Glow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#ff5761" stop-opacity="0.9"/>
+                  <stop offset="100%" stop-color="#ff5761" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <!-- Arena Floor -->
+              <line x1="30" y1="210" x2="370" y2="210" stroke="#00e6ff" stroke-width="2" stroke-opacity="0.6"/>
+              <line x1="60" y1="218" x2="340" y2="218" stroke="#eb38ad" stroke-width="1" stroke-opacity="0.4"/>
+              <!-- Center Clash -->
+              <polygon points="200,95 210,132 245,140 210,148 200,185 190,148 155,140 190,132" fill="#ffad38" opacity="0.85"/>
+              <circle cx="200" cy="140" r="36" fill="none" stroke="#ffad38" stroke-width="1.5" stroke-dasharray="6 4" opacity="0.7"/>
+              <!-- Player 1 Sphere (Cyan) -->
+              <g class="float-anim">
+                <circle cx="110" cy="140" r="52" fill="url(#p1Glow)" opacity="0.35"/>
+                <circle cx="110" cy="140" r="34" fill="#0f1724" stroke="#00e6ff" stroke-width="3.5"/>
+                <circle cx="110" cy="140" r="18" fill="none" stroke="#00e6ff" stroke-width="1.5" opacity="0.7"/>
+                <circle cx="122" cy="134" r="5" fill="#00e6ff"/>
+                <!-- Katana Slash -->
+                <path d="M 138 118 Q 178 108 194 134" fill="none" stroke="#00e6ff" stroke-width="4" stroke-linecap="round"/>
+                <text x="110" y="200" text-anchor="middle" fill="#00e6ff" font-family="monospace" font-size="11" font-weight="bold">P1 • CYAN</text>
+              </g>
+              <!-- Player 2 Sphere (Crimson) -->
+              <g class="float-anim" style="animation-delay: -1.5s;">
+                <circle cx="290" cy="140" r="52" fill="url(#p2Glow)" opacity="0.35"/>
+                <circle cx="290" cy="140" r="34" fill="#180a10" stroke="#ff5761" stroke-width="3.5"/>
+                <circle cx="290" cy="140" r="18" fill="none" stroke="#ff5761" stroke-width="1.5" opacity="0.7"/>
+                <circle cx="278" cy="134" r="5" fill="#ff5761"/>
+                <!-- Spear Thrust -->
+                <line x1="258" y1="142" x2="208" y2="140" stroke="#ff5761" stroke-width="3.5" stroke-linecap="round"/>
+                <text x="290" y="200" text-anchor="middle" fill="#ff5761" font-family="monospace" font-size="11" font-weight="bold">P2 • CRIMSON</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: CÔNG NGHỆ & KIẾN TRÚC -->
+    <section class="slide" data-title="Công nghệ & Kiến trúc">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">02 • ARCHITECTURE &amp; TECH STACK</div>
+          <h2 class="slide-title">Công Nghệ &amp; Kiến Trúc Tách Lớp</h2>
+        </div>
+        <div class="time-badge">1.5 phút</div>
+      </div>
+
+      <div class="slide-body">
+        <div class="arch-flow">
+          <div class="arch-stack">
+            <div class="card">
+              <div class="card-accent-top"></div>
+              <div class="card-title">Unity 6 + URP 2D</div>
+              <div class="card-sub">Phiên bản <code>6000.5.9f1</code> kết hợp Pipeline 2D hiện đại (<code>URP 17.6.0</code>).</div>
+              <div class="tag-row"><span class="pill">C# .NET</span><span class="pill">Input System 1.20</span></div>
+            </div>
+            <div class="card card-amber">
+              <div class="card-accent-top"></div>
+              <div class="card-title">Procedural Engine</div>
+              <div class="card-sub">100% Sprite đấu thủ, vũ khí, VFX &amp; âm thanh tổng hợp trực tiếp bằng C#.</div>
+              <div class="tag-row"><span class="pill amber">ProceduralSprites.cs</span></div>
+            </div>
+          </div>
+
+          <div class="arch-arrow">➔</div>
+
+          <div class="card card-violet" style="padding: 26px;">
+            <div class="card-accent-top"></div>
+            <div class="card-title" style="font-size: 19px;">Core Gameplay &amp; Separation</div>
+            <div class="card-sub">Kiến trúc tách lớp độc lập — thêm Boss Raid &amp; Demo Mod với <strong>0% hồi quy</strong> lên PvP 1v1 và Story Mode.</div>
+            <div class="tag-row" style="margin-top: 14px;">
+              <span class="pill violet">FighterController</span>
+              <span class="pill violet">Dynamic Aggro</span>
+              <span class="pill violet">InputHelper.cs</span>
+              <span class="pill green">DemoMod (Tách biệt)</span>
+            </div>
+          </div>
+
+          <div class="arch-arrow">➔</div>
+
+          <div class="arch-stack">
+            <div class="card card-crimson">
+              <div class="card-accent-top"></div>
+              <div class="card-title">Mirror Networking 96.0.1</div>
+              <div class="card-sub">Mô hình <strong>Server / Host-Authoritative</strong>, hỗ trợ Host-Client &amp; Dedicated Server.</div>
+              <div class="tag-row"><span class="pill crimson">KcpTransport (LAN)</span><span class="pill crimson">FizzySteamworks</span></div>
+            </div>
+            <div class="card card-green">
+              <div class="card-accent-top"></div>
+              <div class="card-title">BossRaidNetworkBridge</div>
+              <div class="card-sub">Đồng bộ real-time 100% chiêu Boss, Laser, Cột Đá Cổ &amp; Song Thể cho Client/Khán giả.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: HỆ THỐNG CHIẾN ĐẤU CỐT LÕI -->
+    <section class="slide" data-title="Hệ thống Chiến đấu Cốt lõi">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">03 • CORE COMBAT SYSTEM</div>
+          <h2 class="slide-title">4 Vũ Khí • 6 Tuyệt Kỹ • Dash &amp; Perfect Parry</h2>
+        </div>
+        <div class="time-badge">1.5 phút</div>
+      </div>
+
+      <div class="slide-body">
+        <div class="grid-4">
+          <div class="card">
+            <div class="card-accent-top"></div>
+            <div class="card-title">🥊 Quyền Giáp</div>
+            <div class="card-sub">Áp sát cực nhanh, combo 3 đòn, hồi Mana nhanh.</div>
+            <div class="tag-row"><span class="pill">Thăng Long Quyền</span></div>
+          </div>
+          <div class="card card-crimson">
+            <div class="card-accent-top"></div>
+            <div class="card-title">⚔️ Katana</div>
+            <div class="card-sub">Cân bằng, tầm đánh trung bình, lướt chém sắc bén.</div>
+            <div class="tag-row"><span class="pill crimson">Nhất Trảm Phân Thân</span></div>
+          </div>
+          <div class="card card-amber">
+            <div class="card-accent-top"></div>
+            <div class="card-title">🔱 Thương (Spear)</div>
+            <div class="card-sub">Tầm với xa, kiểm soát khoảng cách &amp; đẩy lùi.</div>
+            <div class="tag-row"><span class="pill amber">Xoay Thương Đẩy Lùi</span></div>
+          </div>
+          <div class="card card-violet">
+            <div class="card-accent-top"></div>
+            <div class="card-title">🏹 Cung &amp; Phi Tiêu</div>
+            <div class="card-sub">Bắn Kunai liên tục, giữ khoảng cách an toàn.</div>
+            <div class="tag-row"><span class="pill violet">Tên Xuyên Giáp Nổ</span></div>
+          </div>
+        </div>
+
+        <div class="combat-bottom">
+          <div class="card">
+            <div class="card-title">⚡ 6 Tuyệt Kỹ Tự Chọn <span class="pill" style="margin-left:auto;">Chọn 2 / Trận</span></div>
+            <div class="tag-row" style="gap: 10px; margin-top: 12px;">
+              <span class="pill">Shadow Step</span>
+              <span class="pill crimson">Dark Surge</span>
+              <span class="pill amber">Cyclone Spin</span>
+              <span class="pill violet">Meteor Slam</span>
+              <span class="pill green">Shadow Counter</span>
+              <span class="pill crimson">Execution Laser</span>
+            </div>
+          </div>
+
+          <div class="card card-green">
+            <div class="card-title">🛡️ Dash 8 Hướng &amp; Perfect Parry</div>
+            <div class="card-sub"><strong>Dash:</strong> Vệt tàn ảnh + khung hình bất tử (<em>i-frames</em>).</div>
+            <div class="parry-bar">
+              <div class="parry-perfect">0.18s PARRY (100% + STUN)</div>
+              <div class="parry-block">HOLD BLOCK (-75% DMG)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: CHẾ ĐỘ CHƠI OFFLINE -->
+    <section class="slide" data-title="Chế độ Chơi Offline">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">04 • OFFLINE HUB (3 TABS)</div>
+          <h2 class="slide-title">Chế Độ Chơi Offline &amp; Story Mode 21 Màn</h2>
+        </div>
+        <div class="time-badge">1.5 phút</div>
+      </div>
+
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-accent-top"></div>
+            <div class="card-title">🤖 Đấu Tự Do / Luyện Tập</div>
+            <div class="card-sub">Đấu <strong>Bot AI</strong> (Dễ • Vừa • Khó), <strong>PvP 2 người</strong> chung bàn phím (hỗ trợ phím phụ Laptop), và phòng <strong>Luyện Tập</strong> combo.</div>
+            <div class="tag-row"><span class="pill">3 Cấp Bot AI</span><span class="pill">Local 2P</span></div>
+          </div>
+
+          <div class="card card-amber">
+            <div class="card-accent-top"></div>
+            <div class="card-title">📜 Story Mode (21 Màn)</div>
+            <div class="card-sub">Hành trình minh oan của đệ tử Thái Cổ Môn tìm <em>Ảnh Tâm Ngọc</em>. Hội thoại tuần tự &amp; <strong>5 Elite + Boss Cuối 2 Phase</strong>.</div>
+            <div class="tag-row"><span class="pill amber">5 Chương</span><span class="pill crimson">Boss 2 Phase</span></div>
+          </div>
+
+          <div class="card card-violet">
+            <div class="card-accent-top"></div>
+            <div class="card-title">💀 Boss Raid Solo (1P)</div>
+            <div class="card-sub">Chinh phục Boss Raid độc lập trên đấu trường <code>50m</code>, tích hợp nút chuyển nhanh sang Co-op Online.</div>
+            <div class="tag-row"><span class="pill violet">50m Arena</span><span class="pill green">Quick Switch</span></div>
+          </div>
+        </div>
+
+        <div class="card" style="padding: 16px 20px;">
+          <div class="card-title" style="margin-bottom: 4px;">🗺️ Tiến Trình Cốt Truyện 5 Chương (21 Màn)</div>
+          <div class="chapter-bar">
+            <div class="chapter-node"><div class="ch-num">CHƯƠNG 1</div><div class="ch-name">Vết Nứt Sơn Môn</div></div>
+            <div class="chapter-node"><div class="ch-num">CHƯƠNG 2</div><div class="ch-name">Phái Huyết Nguyệt</div></div>
+            <div class="chapter-node"><div class="ch-num">CHƯƠNG 3</div><div class="ch-name">Lò Rèn Hoàng Gia</div></div>
+            <div class="chapter-node"><div class="ch-num">CHƯƠNG 4</div><div class="ch-name">Thành Trì Công Nghệ</div></div>
+            <div class="chapter-node" style="border-color: var(--crimson-bright);"><div class="ch-num" style="color: var(--crimson-bright);">CHƯƠNG 5</div><div class="ch-name">Ngai Vàng Hỗn Mang</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: CHẾ ĐỘ CHƠI ONLINE & CO-OP -->
+    <section class="slide" data-title="Chế độ Chơi Online & Co-op">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">05 • ONLINE HUB (STEAM / LAN)</div>
+          <h2 class="slide-title">PvP 1v1 &amp; Co-op Boss Raid 4 Người</h2>
+        </div>
+        <div class="time-badge">1.5 phút</div>
+      </div>
+
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-accent-top"></div>
+            <div class="card-title">⚔️ Đấu PvP 1v1 (Steam / LAN)</div>
+            <div class="card-sub">Thể thức <strong>Best-of-3</strong> đồng bộ qua Mirror. Hỗ trợ cả 2 mô hình kết nối:</div>
+            <div class="tag-row" style="margin-top: 14px;">
+              <span class="pill">Host - Client (2 Máy)</span>
+              <span class="pill green">Dedicated Server (Trọng tài)</span>
+            </div>
+            <div class="net-diagram">
+              <div class="net-node">P1 / HOST</div>
+              <div style="color: var(--cyan); font-family: monospace;">⇄ KCP / STEAM ⇄</div>
+              <div class="net-node" style="border-color: var(--crimson-bright);">P2 / CLIENT</div>
+            </div>
+          </div>
+
+          <div class="card card-crimson">
+            <div class="card-accent-top"></div>
+            <div class="card-title">🐉 Co-op Boss Raid 4P (1–3 Đánh + Khán Giả)</div>
+            <div class="card-sub">100% người chơi thật (không Bot đồng đội). Chọn Skin/Vũ khí cập nhật real-time cả 3 màn hình.</div>
+            <div class="tag-row">
+              <span class="pill crimson">Dynamic Aggro Target</span>
+              <span class="pill amber">Camera Raid Thông Minh</span>
+            </div>
+            <div class="net-diagram">
+              <div class="net-node">P1 • P2 • P3</div>
+              <div style="color: var(--amber); font-family: monospace;">➔ AGGRO ➔</div>
+              <div class="net-node boss">RAID BOSS</div>
+              <div class="net-node spec">👁️ KHÁN GIẢ</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="padding: 14px 20px; display: flex; align-items: center; justify-content: space-between;">
+          <div>
+            <strong style="color: var(--cyan);">🎥 Camera Raid Chống Loạn (50m Arena):</strong>
+            <span class="card-sub" style="margin-left: 8px;">Bám theo <code>(Local Player + Boss)</code>; khi Gục Ngã hoặc Khán giả tự động chuyển sang <code>(Trung điểm đồng đội sống + Boss)</code>.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: ĐẤU TRƯỜNG & TÙY BIẾN -->
+    <section class="slide" data-title="Đấu trường & Tùy biến">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">06 • ARENAS &amp; CUSTOMIZATION</div>
+          <h2 class="slide-title">Đấu Trường Đa Tầng &amp; Tùy Biến Nhân Vật</h2>
+        </div>
+        <div class="time-badge">1 phút</div>
+      </div>
+
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-accent-top"></div>
+            <div class="card-title">🏙️ 3 Đấu Trường Chuyên Biệt</div>
+            <div class="card-sub" style="margin-bottom: 12px;">
+              <strong>Cyber City Arena (34m):</strong> 6 sàn nhảy 1 chiều phân tầng, 2 ống phóng phản trọng lực &amp; Lõi Năng Lượng Trung Tâm.<br/>
+              <strong>Raid Arena (50m) &amp; Chaos Throne (50m):</strong> Không gian rộng cho Boss Raid &amp; Boss Cuối.
+            </div>
+            <!-- Mini Cyber City Schematic -->
+            <svg viewBox="0 0 360 110" width="100%" height="96" style="background: rgba(3,5,18,0.6); border-radius: 10px; border: 1px solid rgba(0,230,255,0.2);">
+              <line x1="15" y1="92" x2="345" y2="92" stroke="#00e6ff" stroke-width="2.5"/>
+              <!-- 6 One-way platforms -->
+              <rect x="45" y="66" width="55" height="5" rx="2" fill="#00e6ff" opacity="0.8"/>
+              <rect x="260" y="66" width="55" height="5" rx="2" fill="#00e6ff" opacity="0.8"/>
+              <rect x="95" y="44" width="55" height="5" rx="2" fill="#eb38ad" opacity="0.8"/>
+              <rect x="210" y="44" width="55" height="5" rx="2" fill="#eb38ad" opacity="0.8"/>
+              <rect x="150" y="24" width="60" height="5" rx="2" fill="#ffad38" opacity="0.9"/>
+              <!-- Launch tubes & Core -->
+              <rect x="18" y="65" width="12" height="27" rx="3" fill="none" stroke="#2ee59d" stroke-width="1.5"/>
+              <rect x="330" y="65" width="12" height="27" rx="3" fill="none" stroke="#2ee59d" stroke-width="1.5"/>
+              <circle cx="180" cy="64" r="10" fill="rgba(0,230,255,0.25)" stroke="#00e6ff" stroke-width="1.5"/>
+              <text x="180" y="105" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="9">CYBER CITY ARENA • 34M • 6 PLATFORMS • 2 TUBES</text>
+            </svg>
+          </div>
+
+          <div class="card card-magenta">
+            <div class="card-accent-top"></div>
+            <div class="card-title">🎨 5 Skin Đa Tầng &amp; 8 Màu Neon</div>
+            <div class="card-sub">Tạo hình hoàn toàn bằng code (<code>ProceduralSprites.cs</code>) kèm <strong>thuật toán chống trùng màu</strong> giữa các đấu thủ.</div>
+            <div class="swatch-row">
+              <span class="swatch" style="background:#00e6ff; color:#00e6ff;"></span>
+              <span class="swatch" style="background:#ff5761; color:#ff5761;"></span>
+              <span class="swatch" style="background:#ffad38; color:#ffad38;"></span>
+              <span class="swatch" style="background:#2ee59d; color:#2ee59d;"></span>
+              <span class="swatch" style="background:#9d5cff; color:#9d5cff;"></span>
+              <span class="swatch" style="background:#eb38ad; color:#eb38ad;"></span>
+              <span class="swatch" style="background:#38bdf8; color:#38bdf8;"></span>
+              <span class="swatch" style="background:#f8fafc; color:#f8fafc;"></span>
+            </div>
+            <div class="tag-row" style="margin-top: 16px;">
+              <span class="pill">F1: Sổ Tay Võ Học</span>
+              <span class="pill amber">Tab: Đổi Trang Bị</span>
+              <span class="pill green">F2: Demo Mod</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: DEMO TRỰC TIẾP -->
+    <section class="slide" data-title="Demo Trực Tiếp (Live Demo)">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">07 • LIVE DEMO SCRIPT</div>
+          <h2 class="slide-title">Kịch Bản Trình Diễn Trực Tiếp</h2>
+        </div>
+        <div class="time-badge">2.5 phút</div>
+      </div>
+
+      <div class="slide-body">
+        <div class="grid-4">
+          <div class="card demo-step">
+            <div class="card-accent-top"></div>
+            <div>
+              <div class="step-num">01</div>
+              <div class="card-title">Menu 2 Trụ &amp; Loadout</div>
+              <div class="card-sub">Show giao diện Online / Offline, chọn Vũ khí, 2 Tuyệt kỹ, Skin &amp; Màu Neon.</div>
+            </div>
+          </div>
+          <div class="card card-crimson demo-step">
+            <div class="card-accent-top"></div>
+            <div>
+              <div class="step-num" style="color: rgba(255,87,97,0.3);">02</div>
+              <div class="card-title">Combat &amp; Parry</div>
+              <div class="card-sub">Đấu Katana / Quyền Giáp, trình diễn Dash 8 hướng &amp; Perfect Parry <code>0.18s</code>.</div>
+            </div>
+          </div>
+          <div class="card card-amber demo-step">
+            <div class="card-accent-top"></div>
+            <div>
+              <div class="step-num" style="color: rgba(255,173,56,0.3);">03</div>
+              <div class="card-title">Boss Raid (Demo Mod)</div>
+              <div class="card-sub">Bật <code>F2</code> God Mode ngắm VFX Boss, nhấn <code>F4</code> ép Phase 2 &amp; <code>F3</code> One-Shot xem cốt truyện.</div>
+            </div>
+          </div>
+          <div class="card card-green demo-step">
+            <div class="card-accent-top"></div>
+            <div>
+              <div class="step-num" style="color: rgba(46,229,157,0.3);">04</div>
+              <div class="card-title">Online / Co-op</div>
+              <div class="card-sub">Kết nối Host–Client qua LAN/Steam, đồng bộ vị trí, sát thương &amp; chọn đồ real-time.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hotkey-strip">
+          <div class="hotkey-item"><kbd>F1</kbd> Sổ Tay Võ Học</div>
+          <div class="hotkey-item"><kbd>F2</kbd> Mở Demo Mod</div>
+          <div class="hotkey-item"><kbd>F3</kbd> One-Shot Thông Minh</div>
+          <div class="hotkey-item"><kbd>F4</kbd> Ép Boss Phase 2</div>
+          <div class="hotkey-item"><kbd>Tab</kbd> Đổi Vũ Khí / Chiêu</div>
+          <div class="hotkey-item"><kbd>R</kbd> Quick Restart</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="progress-track">
+    <div class="progress-fill" id="progressFill" style="width: 14.28%;"></div>
+  </div>
+
+  <footer class="hud-footer">
+    <div class="footer-brand"><strong>2BallsImpact</strong> • Shadow Fight: Duel of Spheres</div>
+    <div class="nav-controls">
+      <button class="nav-btn" id="btnOverview" title="Tổng quan Slide (Phím G)">⊞ Grid (G)</button>
+      <button class="nav-btn" id="btnFullscreen" title="Toàn màn hình (Phím F)">⛶ Full (F)</button>
+      <button class="nav-btn" id="btnPrev">◀ Trước</button>
+      <div class="slide-counter" id="slideCounter">01 / 07</div>
+      <button class="nav-btn" id="btnNext">Sau ▶</button>
+    </div>
+  </footer>
+
+  <!-- Overview Grid -->
+  <div class="overview-overlay" id="overviewOverlay">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h2 style="font-size: 22px;">Tổng Quan Slide (Nhấn để chuyển nhanh)</h2>
+      <button class="nav-btn" id="btnCloseOverview">✕ Đóng (G / Esc)</button>
+    </div>
+    <div class="overview-grid" id="overviewGrid"></div>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const counterEl = document.getElementById('slideCounter');
+    const progressEl = document.getElementById('progressFill');
+    const overviewOverlay = document.getElementById('overviewOverlay');
+    const overviewGrid = document.getElementById('overviewGrid');
+    let current = 0;
+
+    function renderOverview() {
+      overviewGrid.innerHTML = '';
+      slides.forEach((s, i) => {
+        const card = document.createElement('div');
+        card.className = 'overview-card' + (i === current ? ' current' : '');
+        card.innerHTML = `
+          <div style="font-family:var(--font-mono); font-size:12px; color:var(--cyan); margin-bottom:6px;">SLIDE 0${i + 1}</div>
+          <div style="font-weight:700; font-size:16px;">${s.dataset.title || ''}</div>
+        `;
+        card.addEventListener('click', () => {
+          goTo(i);
+          toggleOverview(false);
+        });
+        overviewGrid.appendChild(card);
+      });
+    }
+
+    function goTo(index) {
+      if (index < 0) index = 0;
+      if (index >= slides.length) index = slides.length - 1;
+      slides.forEach((s, i) => {
+        s.classList.remove('active', 'prev');
+        if (i === index) s.classList.add('active');
+        else if (i < index) s.classList.add('prev');
+      });
+      current = index;
+      counterEl.textContent = `0${current + 1} / 0${slides.length}`;
+      progressEl.style.width = `${((current + 1) / slides.length) * 100}%`;
+      renderOverview();
+    }
+
+    function toggleOverview(force) {
+      const open = typeof force === 'boolean' ? force : !overviewOverlay.classList.contains('open');
+      overviewOverlay.classList.toggle('open', open);
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    }
+
+    document.getElementById('btnPrev').addEventListener('click', () => goTo(current - 1));
+    document.getElementById('btnNext').addEventListener('click', () => goTo(current + 1));
+    document.getElementById('btnOverview').addEventListener('click', () => toggleOverview());
+    document.getElementById('btnCloseOverview').addEventListener('click', () => toggleOverview(false));
+    document.getElementById('btnFullscreen').addEventListener('click', toggleFullscreen);
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        e.preventDefault();
+        if (!overviewOverlay.classList.contains('open')) goTo(current + 1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        if (!overviewOverlay.classList.contains('open')) goTo(current - 1);
+      } else if (e.key >= '1' && e.key <= '7') {
+        goTo(Number(e.key) - 1);
+        toggleOverview(false);
+      } else if (e.key.toLowerCase() === 'g') {
+        toggleOverview();
+      } else if (e.key.toLowerCase() === 'f') {
+        toggleFullscreen();
+      } else if (e.key === 'Escape') {
+        toggleOverview(false);
+      }
+    });
+
+    goTo(0);
+  </script>
+</body>
+</html>
