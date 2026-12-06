@@ -181,6 +181,8 @@ namespace ShadowFight2D.Network
         public const byte MultiLayerBeam = 22;
         public const byte TriRealmWeaponSlash = 23;
         public const byte WindFlightTelegraph = 24;
+        public const byte VerticalMagmaTelegraph = 25;
+        public const byte ForgeMagmaGeyser = 26;
     }
 
     public struct RaidVfxEventMsg : NetworkMessage

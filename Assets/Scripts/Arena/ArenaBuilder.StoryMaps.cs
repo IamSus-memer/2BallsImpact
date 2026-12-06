@@ -343,11 +343,16 @@ namespace ShadowFight2D.Arena
             BuildSubtleEdgeMarker("ThroneEdgeLeft", -arenaWidth * 0.5f + 0.4f, new Color(1f, 0.80f, 0.28f));
             BuildSubtleEdgeMarker("ThroneEdgeRight", arenaWidth * 0.5f - 0.4f, new Color(1f, 0.80f, 0.28f));
 
-            // 2 symmetrical low outer platforms leaving massive 26m open royal hall in center
-            BuildStoryOneWayPlatform(_arenaRoot, "ThroneWingPlat_Left", -15.5f, -1.5f, 5.4f, 0.42f,
-                new Color(0.16f, 0.13f, 0.14f), new Color(1f, 0.80f, 0.28f), 6);
-            BuildStoryOneWayPlatform(_arenaRoot, "ThroneWingPlat_Right", 15.5f, -1.5f, 5.4f, 0.42f,
-                new Color(0.16f, 0.13f, 0.14f), new Color(1f, 0.80f, 0.28f), 6);
+            // 3 symmetrical Imperial Golden Platforms (Left Wing, Right Wing, and Centered Golden Apex)
+            // forming a balanced royal triangle while keeping a wide open 21m central floor lane!
+            Color royalMarble = new Color(0.18f, 0.14f, 0.12f);
+            Color royalGold = new Color(1.00f, 0.82f, 0.28f);
+            BuildStoryOneWayPlatform(_arenaRoot, "ThroneWingPlat_Left", -13.2f, -1.55f, 5.4f, 0.44f,
+                royalMarble, royalGold, 6);
+            BuildStoryOneWayPlatform(_arenaRoot, "ThroneWingPlat_Right", 13.2f, -1.55f, 5.4f, 0.44f,
+                royalMarble, royalGold, 6);
+            BuildStoryOneWayPlatform(_arenaRoot, "ThroneCenterPlat_Apex", 0f, 1.05f, 6.2f, 0.44f,
+                royalMarble, royalGold, 6);
 
             // Build BOTH visual states cleanly so Phase Transition swaps instantaneously
             _palaceIntactGroup = new GameObject("ChaosThrone_Phase1_GoldenPalace");

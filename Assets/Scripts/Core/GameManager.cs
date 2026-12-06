@@ -40,6 +40,8 @@ namespace ShadowFight2D.Core
                 return;
             }
             Instance = this;
+            // Essential for Online PvP & Co-op Boss Raid: prevents Alt-Tab from freezing Mirror heartbeat & dropping matches
+            Application.runInBackground = true;
 
             InitializeGame();
         }
@@ -291,6 +293,7 @@ namespace ShadowFight2D.Core
             if (InputHelper.IsKeyDown(KeyCode.Escape) || InputHelper.IsKeyDown(KeyCode.P))
             {
                 if (DemoMod.DemoModConfig.ShouldConsumeEscape) return;
+                if (Story.BossMechanicController.IsAnyBossOwningTimeScale()) return;
                 TogglePause();
                 return;
             }

@@ -17,10 +17,14 @@ namespace ShadowFight2D.VFX
         private Transform _coreFlare;
         private Transform _wingLeft;
         private Transform _wingRight;
-        private Transform _artBodyTransform;
-        private SpriteRenderer _artBodySr;
+        private Transform _royalCapeOuter;
+        private Transform _royalCapeInner;
+        private Transform _demonWingLeft;
+        private Transform _demonWingRight;
         private SpriteRenderer _rimOutlineSr;
         private Rigidbody2D _ownerRb;
+        private readonly System.Collections.Generic.List<SpriteRenderer> _craftTintRenderers = new System.Collections.Generic.List<SpriteRenderer>();
+        private readonly System.Collections.Generic.List<Color> _craftBaseColors = new System.Collections.Generic.List<Color>();
 
         private float _outerSpinSpeed = -20f;
         private float _innerSpinSpeed = 34f;
@@ -29,19 +33,51 @@ namespace ShadowFight2D.VFX
         private float _flareBaseScale = 1.10f;
         private float _animTime = 0f;
         private Color _rimBaseColor = Color.white;
-        private Vector3 _artBaseScale = Vector3.one;
 
         public bool HasHighResBossArt { get; private set; } = false;
+        public bool HasHighResAccessory { get; private set; } = false;
+        public bool HasProceduralCraftRig { get; private set; } = false;
+        public bool HasBossEmperorCape => _royalCapeOuter != null;
+        public bool HasBossDemonWings => _demonWingLeft != null && _demonWingRight != null;
+        public bool HasTintableArt => HasHighResBossArt || HasHighResAccessory || _craftTintRenderers.Count > 0;
+        public float AuraScaleMultiplier { get; private set; } = 1.25f;
 
         /// <summary>
-        /// Applies hit-flash, death fade, or reset tint cleanly to High-Res Boss PNG sprites
-        /// when the procedural orb _bodyRenderer is disabled.
+        /// Registers a procedural geometric boss craft renderer (headgear, cape, demon wings, armor plates)
+        /// so hit-flash, death fade, and round reset tint sync seamlessly with the 2D Shadow Sphere body.
+        /// </summary>
+        public void RegisterCraftTintRenderer(SpriteRenderer sr)
+        {
+            if (sr == null) return;
+            _craftTintRenderers.Add(sr);
+            _craftBaseColors.Add(sr.color);
+        }
+
+        /// <summary>
+        /// Applies hit-flash, death fade, or reset tint cleanly to Boss craft sprites
+        /// in sync with the 2D Shadow Sphere body renderer.
         /// </summary>
         public void SetArtTint(Color tint)
         {
-            if (_artBodySr != null)
+            bool isRestore = tint.r >= 0.99f && tint.g >= 0.99f && tint.b >= 0.99f && tint.a >= 0.99f;
+            for (int i = 0; i < _craftTintRenderers.Count; i++)
             {
-                _artBodySr.color = tint;
+                SpriteRenderer sr = _craftTintRenderers[i];
+                if (sr == null) continue;
+                Color baseCol = _craftBaseColors[i];
+                if (isRestore)
+                {
+                    sr.color = baseCol;
+                }
+                else
+                {
+                    // Preserve base hue on alpha fade, brighten cleanly on white hit-flash
+                    float flashMix = (tint.r > 0.9f && tint.g > 0.9f && tint.b > 0.9f && tint.a > 0.9f) ? 0.65f : 0f;
+                    Color c = flashMix > 0f
+                        ? Color.Lerp(baseCol, Color.white, flashMix)
+                        : new Color(baseCol.r * tint.r, baseCol.g * tint.g, baseCol.b * tint.b, baseCol.a * tint.a);
+                    sr.color = c;
+                }
             }
         }
 
@@ -65,7 +101,6 @@ namespace ShadowFight2D.VFX
 
         private void BuildForSkin(SkinType skin, SpriteRenderer bodySr, SpriteRenderer glowSr, SpriteRenderer eyeSr)
         {
-            string artKey;
             Color primaryCol;
             Color secondaryCol;
             string outerVfxName;
@@ -73,18 +108,17 @@ namespace ShadowFight2D.VFX
             string wingVfxName = null;
             float outerScale;
             float innerScale;
-            float outerAlpha = 0.24f;
-            float innerAlpha = 0.30f;
-            float wingScale = 1.15f;
-            float wingAlpha = 0.36f;
-            float auraRate = 10f;
+            float outerAlpha = 0.34f;
+            float innerAlpha = 0.42f;
+            float wingScale = 1.18f;
+            float wingAlpha = 0.44f;
+            float auraRate = 12f;
             bool chaoticVoid = false;
-            float artWorldSize = 2.45f;
+            bool isFinalBoss = false;
 
             switch (skin)
             {
-                case SkinType.BossBrother: // Elite 1 — Đại Sư Huynh (Wind Swordmaster)
-                    artKey = "boss_elite1_wind";
+                case SkinType.BossBrother: // Elite 1 — Đại Sư Huynh
                     primaryCol = new Color(0.24f, 0.94f, 0.96f);
                     secondaryCol = new Color(0.75f, 1.00f, 0.92f);
                     outerVfxName = "twirl_02";
@@ -93,11 +127,10 @@ namespace ShadowFight2D.VFX
                     innerScale = 1.12f;
                     _outerSpinSpeed = -30f;
                     _innerSpinSpeed = 44f;
-                    auraRate = 10f;
+                    auraRate = 12f;
                     break;
 
                 case SkinType.BossBloodLeader: // Elite 2 — Thủ Lĩnh Huyết Nguyệt
-                    artKey = "boss_elite2_bloodmoon";
                     primaryCol = new Color(0.98f, 0.14f, 0.24f);
                     secondaryCol = new Color(1.00f, 0.44f, 0.28f);
                     outerVfxName = "magic_04";
@@ -106,11 +139,10 @@ namespace ShadowFight2D.VFX
                     innerScale = 1.18f;
                     _outerSpinSpeed = -22f;
                     _innerSpinSpeed = 34f;
-                    auraRate = 11f;
+                    auraRate = 13f;
                     break;
 
                 case SkinType.BossForgeMaster: // Elite 3 — Tổng Quản Lò Rèn
-                    artKey = "boss_elite3_forge";
                     primaryCol = new Color(1.00f, 0.48f, 0.10f);
                     secondaryCol = new Color(1.00f, 0.86f, 0.28f);
                     outerVfxName = "scorch_02";
@@ -119,11 +151,10 @@ namespace ShadowFight2D.VFX
                     innerScale = 1.22f;
                     _outerSpinSpeed = -18f;
                     _innerSpinSpeed = 28f;
-                    auraRate = 12f;
+                    auraRate = 14f;
                     break;
 
                 case SkinType.BossCyberCommander: // Elite 4 — Thống Lĩnh Cyber
-                    artKey = "boss_elite4_cyber";
                     primaryCol = new Color(0.05f, 0.94f, 1.00f);
                     secondaryCol = new Color(0.90f, 0.22f, 0.98f);
                     outerVfxName = "magic_05";
@@ -131,15 +162,14 @@ namespace ShadowFight2D.VFX
                     wingVfxName = "spark_05";
                     outerScale = 1.58f;
                     innerScale = 1.18f;
-                    wingScale = 1.18f;
-                    wingAlpha = 0.36f;
+                    wingScale = 1.22f;
+                    wingAlpha = 0.44f;
                     _outerSpinSpeed = -28f;
                     _innerSpinSpeed = 48f;
-                    auraRate = 11f;
+                    auraRate = 13f;
                     break;
 
                 case SkinType.BossAstralGuardian: // Elite 5 — Hộ Vệ Tinh Tú
-                    artKey = "boss_elite5_astral";
                     primaryCol = new Color(0.54f, 0.86f, 1.00f);
                     secondaryCol = new Color(1.00f, 0.86f, 0.36f);
                     outerVfxName = "magic_03";
@@ -147,102 +177,104 @@ namespace ShadowFight2D.VFX
                     wingVfxName = "light_03";
                     outerScale = 1.66f;
                     innerScale = 1.26f;
-                    wingScale = 1.16f;
-                    wingAlpha = 0.34f;
+                    wingScale = 1.20f;
+                    wingAlpha = 0.42f;
                     _outerSpinSpeed = -18f;
                     _innerSpinSpeed = 34f;
-                    auraRate = 12f;
+                    auraRate = 14f;
                     break;
 
-                case SkinType.BossEmperor: // Final Boss Phase 1 — Hoàng Đế Phán Quyết
-                    artKey = "boss_final_p1_emperor";
+                case SkinType.BossEmperor: // Final Boss Phase 1 — Hoàng Đế Phán Quyết (Supreme Crown + Flowing Imperial Cape)
                     primaryCol = new Color(1.00f, 0.84f, 0.24f);
                     secondaryCol = new Color(1.00f, 0.42f, 0.18f);
                     outerVfxName = "magic_01";
                     innerVfxName = "star_07";
+                    wingVfxName = null; // V4 Flowing Multi-Layer Imperial Cape takes center stage cleanly!
                     outerScale = 1.92f;
                     innerScale = 1.44f;
-                    outerAlpha = 0.32f;
-                    innerAlpha = 0.38f;
+                    outerAlpha = 0.40f;
+                    innerAlpha = 0.46f;
                     _outerSpinSpeed = -16f;
                     _innerSpinSpeed = 28f;
-                    auraRate = 14f;
-                    artWorldSize = 2.65f;
+                    auraRate = 18f;
+                    isFinalBoss = true;
                     break;
 
-                case SkinType.BossVoidSovereign: // Final Boss Phase 2 — Chúa Tể Hỗn Mang
-                    artKey = "boss_final_p2_void";
+                case SkinType.BossVoidSovereign: // Final Boss Phase 2 — Chúa Tể Hỗn Mang (Void Horns + Articulated Twin Demon Wings)
                     primaryCol = new Color(0.98f, 0.14f, 0.50f);
                     secondaryCol = new Color(0.60f, 0.18f, 1.00f);
                     outerVfxName = "twirl_03";
                     innerVfxName = "magic_04";
-                    wingVfxName = "flame_05";
+                    wingVfxName = null; // V4 Articulated Twin Demonic Void Wings stand out razor-sharp without fire-blob smudge!
                     outerScale = 2.32f;
                     innerScale = 1.72f;
-                    outerAlpha = 0.40f;
-                    innerAlpha = 0.46f;
-                    wingScale = 1.58f;
-                    wingAlpha = 0.48f;
+                    outerAlpha = 0.46f;
+                    innerAlpha = 0.52f;
                     _outerSpinSpeed = -34f;
                     _innerSpinSpeed = 52f;
                     _wingPulseAmp = 6.5f;
-                    auraRate = 18f;
+                    auraRate = 24f;
                     chaoticVoid = true;
-                    artWorldSize = 2.75f;
+                    isFinalBoss = true;
                     break;
 
                 default:
                     return;
             }
 
+            // V3 Overwhelming Sphere-Boss Aura Scaling: +25% for Elites, +50% for Final Boss (P1 & P2)!
+            float auraMult = isFinalBoss ? 1.50f : 1.25f;
+            AuraScaleMultiplier = auraMult;
+            outerScale *= auraMult;
+            innerScale *= auraMult;
+            wingScale *= auraMult;
+            auraRate *= auraMult;
+
             Material hdrAddMat = GraphicsPipelineBootstrap.GetSharedAdditiveGlowMaterial();
-            _rimBaseColor = GraphicsPipelineBootstrap.ToHDRColor(Color.Lerp(primaryCol, Color.white, 0.32f), 1.30f);
+            _rimBaseColor = GraphicsPipelineBootstrap.ToHDRColor(Color.Lerp(primaryCol, Color.white, 0.30f), 1.40f);
 
-            // 1. High-Res Transparent Boss Character Sprite (center-stage, grounded feet aligned cleanly to collider floor!)
-            float groundedArtY = artWorldSize * 0.45f - 0.52f;
-            Sprite bossArtSpr = ArtAssetLoader.LoadBossSprite(artKey);
-            if (bossArtSpr != null)
+            // Preserve 100% iconic 2D Shadow Sphere identity with crisp procedural geometric craft (zero static PNG stickers!)
+            HasHighResBossArt = false;
+            HasHighResAccessory = false;
+            HasProceduralCraftRig = true;
+            if (bodySr != null) bodySr.enabled = true;
+            if (eyeSr != null) eyeSr.enabled = true;
+
+            // V4 Signature Dynamic Attachments:
+            // - Final Boss Phase 1 (BossEmperor): Flowing multi-layer crimson-gold Royal Imperial Cape!
+            // - Final Boss Phase 2 (BossVoidSovereign): Articulated Twin Demonic Void Wings!
+            if (skin == SkinType.BossEmperor)
             {
-                HasHighResBossArt = true;
-                if (bodySr != null) bodySr.enabled = false;
-                if (eyeSr != null) eyeSr.enabled = false;
-
-                GameObject artObj = new GameObject("BossHighResArtBody");
-                artObj.transform.SetParent(transform, false);
-                artObj.transform.localPosition = new Vector3(0f, groundedArtY, 0f);
-                SpriteRenderer artSr = artObj.AddComponent<SpriteRenderer>();
-                artSr.sprite = bossArtSpr;
-                artSr.color = Color.white;
-                artSr.sortingOrder = 11;
-                float spriteMaxDim = Mathf.Max(bossArtSpr.bounds.size.x, bossArtSpr.bounds.size.y, 0.01f);
-                _artBaseScale = Vector3.one * (artWorldSize / spriteMaxDim);
-                artObj.transform.localScale = _artBaseScale;
-                _artBodyTransform = artObj.transform;
-                _artBodySr = artSr;
+                BuildEmperorFlowingCape(hdrAddMat, primaryCol);
+            }
+            else if (skin == SkinType.BossVoidSovereign)
+            {
+                BuildVoidSovereignDemonWings(hdrAddMat, primaryCol, secondaryCol);
             }
 
-            // 2. Crisp Rim-Light Outline (kept subtle when procedural body is shown; suppressed under full PNG art which already has neon rim)
+            // 2. Crisp Glowing Rim-Light Outline hugging the 2D Shadow Sphere
             GameObject rimObj = new GameObject("BossRimOutline");
             rimObj.transform.SetParent(transform, false);
-            rimObj.transform.localScale = Vector3.one * (chaoticVoid ? 1.24f : 1.18f);
+            rimObj.transform.localScale = Vector3.one * (chaoticVoid ? 1.28f : 1.22f);
             _rimOutlineSr = rimObj.AddComponent<SpriteRenderer>();
             Sprite rimSpr = ArtAssetLoader.LoadKenneyVfxSprite("circle_05") ?? ProceduralSprites.GetRing(128, 0.14f);
             _rimOutlineSr.sprite = rimSpr;
             _rimOutlineSr.sharedMaterial = hdrAddMat;
-            _rimOutlineSr.color = new Color(_rimBaseColor.r, _rimBaseColor.g, _rimBaseColor.b, HasHighResBossArt ? 0.14f : 0.65f);
-            _rimOutlineSr.sortingOrder = 9;
+            _rimOutlineSr.color = new Color(_rimBaseColor.r, _rimBaseColor.g, _rimBaseColor.b, 0.72f);
+            _rimOutlineSr.sortingOrder = 10;
 
-            // Keep base glow refined so weapon & skill effects always stay the brightest visual elements
+            // Boost base sphere glow aura cleanly per Elite (+25%) / Boss (+50%)
             if (glowSr != null)
             {
                 glowSr.sharedMaterial = hdrAddMat;
-                Color gCol = GraphicsPipelineBootstrap.ToHDRColor(primaryCol, 1.15f);
-                gCol.a = chaoticVoid ? 0.36f : 0.24f;
+                glowSr.transform.localScale = Vector3.one * (1.85f * auraMult);
+                Color gCol = GraphicsPipelineBootstrap.ToHDRColor(primaryCol, isFinalBoss ? 1.35f : 1.20f);
+                gCol.a = chaoticVoid ? 0.48f : (isFinalBoss ? 0.40f : 0.34f);
                 glowSr.color = gCol;
             }
 
-            // 3. Compact, Disciplined Counter-Rotating Kenney Magic Halo behind Boss shoulders
-            Vector3 haloCenter = HasHighResBossArt ? new Vector3(0f, groundedArtY + 0.08f, 0.02f) : new Vector3(0f, 0.05f, 0.02f);
+            // 3. Overwhelming Counter-Rotating Kenney HDR Magic Halos centered behind the 2D Shadow Sphere
+            Vector3 haloCenter = new Vector3(0f, 0.06f, 0.02f);
             Sprite outerSpr = ArtAssetLoader.LoadKenneyVfxSprite(outerVfxName) ?? ProceduralSprites.GetBaguaRing(128);
             GameObject outerObj = new GameObject("BossOuterVfxHalo");
             outerObj.transform.SetParent(transform, false);
@@ -251,7 +283,7 @@ namespace ShadowFight2D.VFX
             SpriteRenderer outerSr = outerObj.AddComponent<SpriteRenderer>();
             outerSr.sprite = outerSpr;
             outerSr.sharedMaterial = hdrAddMat;
-            Color oc = GraphicsPipelineBootstrap.ToHDRColor(secondaryCol, 1.18f);
+            Color oc = GraphicsPipelineBootstrap.ToHDRColor(secondaryCol, 1.25f);
             oc.a = outerAlpha;
             outerSr.color = oc;
             outerSr.sortingOrder = 5;
@@ -265,29 +297,29 @@ namespace ShadowFight2D.VFX
             SpriteRenderer innerSr = innerObj.AddComponent<SpriteRenderer>();
             innerSr.sprite = innerSpr;
             innerSr.sharedMaterial = hdrAddMat;
-            Color ic = GraphicsPipelineBootstrap.ToHDRColor(primaryCol, 1.22f);
+            Color ic = GraphicsPipelineBootstrap.ToHDRColor(primaryCol, 1.30f);
             ic.a = innerAlpha;
             innerSr.color = ic;
             innerSr.sortingOrder = 6;
             _innerHalo = innerObj.transform;
 
-            // Subtle Core Accent Flare behind shoulders
-            _flareBaseScale = chaoticVoid ? 1.45f : 1.05f;
+            // Core Accent Flare behind Sphere
+            _flareBaseScale = (chaoticVoid ? 1.45f : 1.08f) * auraMult;
             Sprite flareSpr = ArtAssetLoader.LoadKenneyVfxSprite("flare_01") ?? ProceduralSprites.GetGlowHalo(128);
             GameObject flareObj = new GameObject("BossCoreFlare");
             flareObj.transform.SetParent(transform, false);
-            flareObj.transform.localPosition = haloCenter + new Vector3(0f, 0.05f, -0.01f);
+            flareObj.transform.localPosition = haloCenter + new Vector3(0f, 0.04f, -0.01f);
             flareObj.transform.localScale = Vector3.one * _flareBaseScale;
             SpriteRenderer flareSr = flareObj.AddComponent<SpriteRenderer>();
             flareSr.sprite = flareSpr;
             flareSr.sharedMaterial = hdrAddMat;
-            Color fc = GraphicsPipelineBootstrap.ToHDRColor(Color.Lerp(primaryCol, Color.white, 0.4f), 1.15f);
-            fc.a = chaoticVoid ? 0.34f : 0.18f;
+            Color fc = GraphicsPipelineBootstrap.ToHDRColor(Color.Lerp(primaryCol, Color.white, 0.4f), 1.22f);
+            fc.a = chaoticVoid ? 0.42f : (isFinalBoss ? 0.34f : 0.26f);
             flareSr.color = fc;
             flareSr.sortingOrder = 7;
             _coreFlare = flareObj.transform;
 
-            // 4. Disciplined Energy Wing Accents (ONLY on winged archetypes: Cyber, Astral & Final Boss P2)
+            // 4. Grand Energy Wing Accents (Cyber, Astral, Final Boss P1 & P2 — scaled by +25% / +50%)
             if (!string.IsNullOrEmpty(wingVfxName))
             {
                 Sprite wingSpr = ArtAssetLoader.LoadKenneyVfxSprite(wingVfxName);
@@ -298,28 +330,106 @@ namespace ShadowFight2D.VFX
                 }
             }
 
-            // 5. Sleek Ground Power Sigil right beneath Boss feet
+            // 5. Grand Ground Power Sigil beneath the Shadow Sphere (scaled by +25% / +50%)
             GameObject footSigil = new GameObject("BossFootPowerSigil");
             footSigil.transform.SetParent(transform, false);
             footSigil.transform.localPosition = new Vector3(0f, -0.58f, 0.03f);
-            footSigil.transform.localScale = new Vector3(chaoticVoid ? 1.85f : 1.45f, chaoticVoid ? 0.42f : 0.32f, 1f);
+            footSigil.transform.localScale = new Vector3((chaoticVoid ? 1.85f : 1.48f) * auraMult, (chaoticVoid ? 0.42f : 0.34f) * auraMult, 1f);
             SpriteRenderer footSr = footSigil.AddComponent<SpriteRenderer>();
             footSr.sprite = ArtAssetLoader.LoadKenneyVfxSprite("magic_02") ?? ProceduralSprites.GetRing(128, 0.14f);
             footSr.sharedMaterial = hdrAddMat;
-            Color fCol = GraphicsPipelineBootstrap.ToHDRColor(primaryCol, 1.18f);
-            fCol.a = 0.38f;
+            Color fCol = GraphicsPipelineBootstrap.ToHDRColor(primaryCol, 1.25f);
+            fCol.a = 0.46f;
             footSr.color = fCol;
             footSr.sortingOrder = 4;
 
-            // 6. Refined Unity ParticleSystem Boss Aura (focused radius so it frames without cluttering)
+            // 6. Overwhelming Unity ParticleSystem Boss Aura (scaled by +25% Elite / +50% Boss)
             ParticleVFXFactory.AttachBossAuraParticles(
                 transform,
                 primaryCol,
                 secondaryCol,
-                radius: chaoticVoid ? 0.95f : 0.72f,
+                radius: (chaoticVoid ? 0.95f : 0.74f) * auraMult,
                 emissionRate: auraRate,
                 chaoticVoid: chaoticVoid
             );
+        }
+
+        private void BuildEmperorFlowingCape(Material addMat, Color goldCol)
+        {
+            Sprite capeSpr = ProceduralSprites.GetImperialCape(256, 192);
+
+            // Outer billowing crimson-gold imperial mantle streaming behind Boss Phase 1
+            GameObject outerCape = new GameObject("EmperorFlowingCape_Outer");
+            outerCape.transform.SetParent(transform, false);
+            outerCape.transform.localPosition = new Vector3(-0.18f, 0.28f, 0.02f);
+            outerCape.transform.localScale = new Vector3(0.92f, 0.86f, 1f);
+            SpriteRenderer osr = outerCape.AddComponent<SpriteRenderer>();
+            osr.sprite = capeSpr;
+            osr.color = Color.white;
+            osr.sortingOrder = 8;
+            RegisterCraftTintRenderer(osr);
+            _royalCapeOuter = outerCape.transform;
+
+            // Secondary darker inner under-drape trailing slightly out of phase for rich cloth motion
+            GameObject innerCape = new GameObject("EmperorFlowingCape_Inner");
+            innerCape.transform.SetParent(transform, false);
+            innerCape.transform.localPosition = new Vector3(-0.22f, 0.16f, 0.03f);
+            innerCape.transform.localScale = new Vector3(0.80f, 0.72f, 1f);
+            SpriteRenderer isr = innerCape.AddComponent<SpriteRenderer>();
+            isr.sprite = capeSpr;
+            isr.color = new Color(0.55f, 0.20f, 0.28f, 0.92f);
+            isr.sortingOrder = 7;
+            RegisterCraftTintRenderer(isr);
+            _royalCapeInner = innerCape.transform;
+
+            // Golden Shoulder Clasp pinning the cape cleanly to the royal sphere
+            GameObject clasp = new GameObject("EmperorCapeGoldClasp");
+            clasp.transform.SetParent(transform, false);
+            clasp.transform.localPosition = new Vector3(-0.22f, 0.28f, -0.01f);
+            clasp.transform.localScale = Vector3.one * 0.28f;
+            SpriteRenderer csr = clasp.AddComponent<SpriteRenderer>();
+            csr.sprite = ProceduralSprites.GetDiamondStar(64);
+            csr.color = goldCol;
+            csr.sortingOrder = 13;
+            RegisterCraftTintRenderer(csr);
+        }
+
+        private void BuildVoidSovereignDemonWings(Material addMat, Color voidCrimson, Color voidPurple)
+        {
+            Sprite wingSpr = ProceduralSprites.GetDemonWing(256, 192);
+
+            for (int side = -1; side <= 1; side += 2)
+            {
+                GameObject pivot = new GameObject(side < 0 ? "VoidDemonWing_Left" : "VoidDemonWing_Right");
+                pivot.transform.SetParent(transform, false);
+                pivot.transform.localPosition = new Vector3(side * 0.24f, 0.14f, 0.02f);
+
+                // Solid obsidian-crimson multi-ribbed demon wing silhouette
+                GameObject wingBody = new GameObject("DemonWingMembrane");
+                wingBody.transform.SetParent(pivot.transform, false);
+                wingBody.transform.localScale = new Vector3(side * 1.18f, 1.14f, 1f);
+                SpriteRenderer wsr = wingBody.AddComponent<SpriteRenderer>();
+                wsr.sprite = wingSpr;
+                wsr.color = Color.white;
+                wsr.sortingOrder = 8;
+                RegisterCraftTintRenderer(wsr);
+
+                // Secondary additive void-crimson vein glow layer hugging the wing
+                GameObject wingGlow = new GameObject("DemonWingEnergyRim");
+                wingGlow.transform.SetParent(pivot.transform, false);
+                wingGlow.transform.localPosition = new Vector3(0f, 0f, 0.01f);
+                wingGlow.transform.localScale = new Vector3(side * 1.24f, 1.18f, 1f);
+                SpriteRenderer gsr = wingGlow.AddComponent<SpriteRenderer>();
+                gsr.sprite = wingSpr;
+                gsr.sharedMaterial = addMat;
+                Color gc = GraphicsPipelineBootstrap.ToHDRColor(Color.Lerp(voidCrimson, voidPurple, 0.35f), 1.35f);
+                gc.a = 0.42f;
+                gsr.color = gc;
+                gsr.sortingOrder = 7;
+
+                if (side < 0) _demonWingLeft = pivot.transform;
+                else _demonWingRight = pivot.transform;
+            }
         }
 
         private Transform CreateWingLayer(string name, Sprite spr, Material addMat, Color primary, Color secondary, int side, float scale, float alpha, bool doubleTier)
@@ -381,18 +491,15 @@ namespace ShadowFight2D.VFX
                 _coreFlare.Rotate(0f, 0f, 14f * dt);
                 _coreFlare.localScale = Vector3.one * (_flareBaseScale * pulse);
             }
-            if (_artBodyTransform != null)
-            {
-                // Subtle alive combat breathing on high-res Boss PNG character
-                float breatheY = 1.0f + 0.022f * Mathf.Sin(_animTime * 3.2f);
-                float breatheX = 1.0f - 0.012f * Mathf.Sin(_animTime * 3.2f);
-                _artBodyTransform.localScale = new Vector3(_artBaseScale.x * breatheX, _artBaseScale.y * breatheY, 1f);
-            }
 
             float velTilt = 0f;
+            float speedRatio = 0f;
             if (_ownerRb != null)
             {
-                velTilt = Mathf.Clamp(_ownerRb.linearVelocity.x * -1.2f, -12f, 12f);
+                // Compensate for horizontal flip (lossyScale.x < 0) so wings always sweep backward with movement!
+                float facingSign = transform.lossyScale.x < 0f ? -1f : 1f;
+                velTilt = Mathf.Clamp(_ownerRb.linearVelocity.x * -1.2f * facingSign, -12f, 12f);
+                speedRatio = Mathf.Clamp01(Mathf.Abs(_ownerRb.linearVelocity.x) / 14f);
             }
             float wingFlap = Mathf.Sin(_animTime * 3.4f) * _wingPulseAmp;
             if (_wingLeft != null)
@@ -402,6 +509,34 @@ namespace ShadowFight2D.VFX
             if (_wingRight != null)
             {
                 _wingRight.localRotation = Quaternion.Euler(0f, 0f, -(_baseWingAngle + wingFlap) + velTilt);
+            }
+
+            // Animate Final Boss Phase 1 Flowing Imperial Cape (billows smoothly in wind + streams backward on dashes!)
+            if (_royalCapeOuter != null)
+            {
+                float windWave = Mathf.Sin(_animTime * 4.8f) * 9.5f + Mathf.Sin(_animTime * 9.2f) * 3.0f;
+                float stretchX = 0.92f + speedRatio * 0.24f + 0.05f * Mathf.Sin(_animTime * 5.2f);
+                float waveY = 0.86f - speedRatio * 0.08f + 0.04f * Mathf.Cos(_animTime * 4.4f);
+                _royalCapeOuter.localRotation = Quaternion.Euler(0f, 0f, -6f + windWave - speedRatio * 14f);
+                _royalCapeOuter.localScale = new Vector3(stretchX, waveY, 1f);
+            }
+            if (_royalCapeInner != null)
+            {
+                float lagWave = Mathf.Sin(_animTime * 4.8f - 0.85f) * 11.5f;
+                float stretchX = 0.80f + speedRatio * 0.22f;
+                _royalCapeInner.localRotation = Quaternion.Euler(0f, 0f, -14f + lagWave - speedRatio * 12f);
+                _royalCapeInner.localScale = new Vector3(stretchX, 0.72f, 1f);
+            }
+
+            // Animate Final Boss Phase 2 Articulated Demonic Void Wings (powerful wingbeat + dash spread!)
+            if (_demonWingLeft != null && _demonWingRight != null)
+            {
+                float demonBeat = Mathf.Sin(_animTime * 3.8f) * 12f + Mathf.Sin(_animTime * 7.6f) * 2.5f;
+                float spread = 1.0f + speedRatio * 0.14f + 0.04f * Mathf.Sin(_animTime * 3.8f);
+                _demonWingLeft.localRotation = Quaternion.Euler(0f, 0f, 8f + demonBeat + velTilt * 0.55f);
+                _demonWingRight.localRotation = Quaternion.Euler(0f, 0f, -(8f + demonBeat) + velTilt * 0.55f);
+                _demonWingLeft.localScale = Vector3.one * spread;
+                _demonWingRight.localScale = Vector3.one * spread;
             }
 
             if (_rimOutlineSr != null && !HasHighResBossArt)

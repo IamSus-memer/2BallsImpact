@@ -98,14 +98,22 @@ namespace ShadowFight2D.Editor
                 Check(hud.currentMenuMode == GameMenuMode.BossRaidSetup && hud.matchState == MatchState.Selection,
                     "Menu Option A: Online Hub Tab 2 enters BossRaidSetup cleanly");
 
-                // 3. Non-destructive Story & Kit Unlock + Real Save Protection
+                // 3. Non-destructive Story & Kit Unlock + Real Save Protection + Temporary Final Boss Seal Verification
                 int realUnlockedBefore = StoryProgressManager.HighestUnlockedStage;
                 DemoModConfig.UnlockAllStoryAndBosses = true;
                 DemoModConfig.UnlockAllWeaponsAndSkills = true;
                 DemoModConfig.ProtectRealSaveWhenModActive = true;
 
-                Check(StoryProgressManager.IsStageUnlocked(21),
-                    "DemoMod UnlockAllStoryAndBosses unlocks Final Boss Stage 21");
+                if (StoryDatabase.IsFinalBossSealed)
+                {
+                    Check(StoryProgressManager.IsStageUnlocked(20) && !StoryProgressManager.IsStageUnlocked(21) && !StoryProgressManager.IsChapterVisible(6),
+                        "DemoMod respects Final Boss Seal: Stages 1..20 open, Stage 21 & Chapter 6 strictly sealed!");
+                }
+                else
+                {
+                    Check(StoryProgressManager.IsStageUnlocked(21),
+                        "DemoMod UnlockAllStoryAndBosses unlocks Final Boss Stage 21");
+                }
                 var storyWeapons = StoryProgressManager.GetAvailableWeapons(isStoryMode: true, isCoopBoss: false);
                 var storySkills = StoryProgressManager.GetAvailableSkills(isStoryMode: true, isCoopBoss: false);
                 Check(storyWeapons.Count == 9 && storySkills.Count == 11,
@@ -113,9 +121,18 @@ namespace ShadowFight2D.Editor
                 Check(!storyWeapons.Contains(WeaponType.BossScepterBlade) && !storyWeapons.Contains(WeaponType.BossVoidScythe),
                     "DemoMod keeps Final Boss exclusive weapons safely locked");
 
-                StoryCompletionResult comp = StoryProgressManager.CompleteStage(StoryDatabase.GetStage(21));
-                Check(comp.completedEntireStory && comp.unlockedChapterLore,
-                    "CompleteStage(21) under DemoMod still fires full Ending & Chapter Lore Cutscene flags");
+                // Also verify unsealed Stage 21 Ending cutscene hook works cleanly when unsealed on presentation day
+                StoryDatabase.IsFinalBossSealed = false;
+                try
+                {
+                    StoryCompletionResult comp = StoryProgressManager.CompleteStage(StoryDatabase.GetStage(21));
+                    Check(comp.completedEntireStory && comp.unlockedChapterLore,
+                        "CompleteStage(21) under DemoMod fires full Ending & Chapter Lore Cutscene when unsealed");
+                }
+                finally
+                {
+                    StoryDatabase.ResetFinalBossSealToDefault();
+                }
 
                 DemoModConfig.ResetAllMods();
                 Check(StoryProgressManager.HighestUnlockedStage == realUnlockedBefore,

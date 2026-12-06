@@ -164,9 +164,14 @@ namespace ShadowFight2D.VFX
             Sprite spr = ArtAssetLoader.LoadKenneyVfxSprite(kenneyVfxName);
             if (spr == null) return;
 
+            // Normalize 512x512 Kenney sprites (5.12m at 100 PPU) to 1.28m procedural unit convention so bursts stay proportional!
+            float spriteNorm = spr.bounds.size.x > 0.01f ? (1.28f / spr.bounds.size.x) : 1f;
+            float normStart = startScale * spriteNorm;
+            float normEnd = endScale * spriteNorm;
+
             GameObject go = new GameObject($"VFX_Kenney_{kenneyVfxName}");
             go.transform.position = pos;
-            go.transform.localScale = Vector3.one * startScale;
+            go.transform.localScale = Vector3.one * normStart;
             go.transform.rotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
 
             SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
@@ -177,7 +182,7 @@ namespace ShadowFight2D.VFX
             sr.color = hdr;
             sr.sortingOrder = sortingOrder;
 
-            StartCoroutine(AnimateKenneyAdditiveBurst(go, sr, hdr, startScale, endScale, duration, spinDegPerSec));
+            StartCoroutine(AnimateKenneyAdditiveBurst(go, sr, hdr, normStart, normEnd, duration, spinDegPerSec));
         }
 
         private IEnumerator AnimateKenneyAdditiveBurst(GameObject go, SpriteRenderer sr, Color baseHdr, float startScale, float endScale, float duration, float spinDegPerSec)
@@ -277,15 +282,26 @@ namespace ShadowFight2D.VFX
             GameObject root = new GameObject("EmeraldWindTornado");
             root.transform.position = basePosition;
 
-            int ringCount = 6;
+            int ringCount = 8;
             Transform[] rings = new Transform[ringCount];
             SpriteRenderer[] srs = new SpriteRenderer[ringCount];
-            Color jade = new Color(0.31f, 0.89f, 0.93f, 0.88f);
-            Color paleCyan = new Color(0.72f, 0.98f, 1f, 0.92f);
+            Color jade = new Color(0.22f, 0.96f, 0.94f, 0.95f);
+            Color paleCyan = new Color(0.88f, 1.00f, 1.00f, 0.98f);
 
             Material hdrAdd = GraphicsPipelineBootstrap.GetSharedAdditiveGlowMaterial();
             Sprite twirlSpr = ArtAssetLoader.LoadKenneyVfxSprite("twirl_02") ?? ProceduralSprites.GetRing(128, 0.22f);
-            Sprite ringSpr = ArtAssetLoader.LoadKenneyVfxSprite("circle_03") ?? ProceduralSprites.GetRing(128, 0.22f);
+            Sprite ringSpr = ArtAssetLoader.LoadKenneyVfxSprite("slash_02") ?? ProceduralSprites.GetRing(128, 0.22f);
+            float tornadoRingNorm = twirlSpr != null && twirlSpr.bounds.size.x > 0.01f ? (1.28f / twirlSpr.bounds.size.x) : 1f;
+
+            // Dark emerald backing column so the tornado pops crisply even against bright waterfall skies
+            GameObject shadowCol = new GameObject("TornadoContrastBack");
+            shadowCol.transform.SetParent(root.transform, false);
+            shadowCol.transform.localPosition = new Vector3(0f, height * 0.48f, 0.02f);
+            shadowCol.transform.localScale = new Vector3(2.35f, height * 0.98f, 1f);
+            SpriteRenderer scsr = shadowCol.AddComponent<SpriteRenderer>();
+            scsr.sprite = ProceduralSprites.GetGradientVertical(32, 128);
+            scsr.color = new Color(0.02f, 0.20f, 0.26f, 0.52f);
+            scsr.sortingOrder = 18;
 
             for (int i = 0; i < ringCount; i++)
             {
@@ -293,14 +309,14 @@ namespace ShadowFight2D.VFX
                 GameObject rObj = new GameObject($"TornadoRing_{i}");
                 rObj.transform.SetParent(root.transform, false);
                 rObj.transform.localPosition = new Vector3(0f, ratio * height, 0f);
-                float w = Mathf.Lerp(1.25f, 3.15f, ratio);
-                rObj.transform.localScale = new Vector3(w, 0.44f + ratio * 0.18f, 1f);
+                float w = Mathf.Lerp(1.65f, 3.85f, ratio) * tornadoRingNorm;
+                rObj.transform.localScale = new Vector3(w, (0.56f + ratio * 0.22f) * tornadoRingNorm, 1f);
 
                 SpriteRenderer sr = rObj.AddComponent<SpriteRenderer>();
                 sr.sprite = (i % 2 == 0) ? twirlSpr : ringSpr;
                 sr.sharedMaterial = hdrAdd;
-                Color rc = GraphicsPipelineBootstrap.ToHDRColor((i % 2 == 0) ? jade : paleCyan, 1.45f);
-                rc.a = 0.90f;
+                Color rc = GraphicsPipelineBootstrap.ToHDRColor((i % 2 == 0) ? jade : paleCyan, 1.55f);
+                rc.a = 0.95f;
                 sr.color = rc;
                 sr.sortingOrder = 21;
 
@@ -308,20 +324,21 @@ namespace ShadowFight2D.VFX
                 srs[i] = sr;
             }
 
-            // Central rising HDR wind shaft
+            // Central rising blazing white-jade HDR wind shaft
             GameObject core = new GameObject("TornadoCore");
             core.transform.SetParent(root.transform, false);
             core.transform.localPosition = new Vector3(0f, height * 0.5f, 0f);
-            core.transform.localScale = new Vector3(1.65f, height * 1.05f, 1f);
+            core.transform.localScale = new Vector3(2.15f, height * 1.10f, 1f);
             SpriteRenderer csr = core.AddComponent<SpriteRenderer>();
             csr.sprite = ArtAssetLoader.LoadKenneyVfxSprite("light_02") ?? ProceduralSprites.GetGradientVertical(32, 128);
             csr.sharedMaterial = hdrAdd;
-            csr.color = GraphicsPipelineBootstrap.ToHDRColor(new Color(0.55f, 0.98f, 1f, 0.55f), 1.40f);
-            csr.sortingOrder = 19;
+            csr.color = GraphicsPipelineBootstrap.ToHDRColor(new Color(0.75f, 1.00f, 1.00f, 0.80f), 1.55f);
+            csr.sortingOrder = 20;
 
-            SpawnKenneyAdditiveBurst(basePosition + Vector3.up * 0.35f, "twirl_02", jade, 1.4f, 3.8f, duration * 0.9f, 320f, 22, 1.55f, 0.85f);
-            ParticleVFXFactory.SpawnHitBurstParticles(basePosition + Vector3.up * 1.2f, jade, 18, 9.5f, 1.1f);
-            SpawnWindLeavesBurst(basePosition + Vector3.up * 1.4f, 10, jade);
+            SpawnKenneyAdditiveBurst(basePosition + Vector3.up * 0.45f, "twirl_02", jade, 1.8f, 4.6f, duration * 0.95f, 340f, 22, 1.60f, 0.95f);
+            SpawnKenneyAdditiveBurst(basePosition + Vector3.up * 2.2f, "slash_02", paleCyan, 1.4f, 3.6f, duration * 0.72f, -260f, 23, 1.65f, 0.92f);
+            ParticleVFXFactory.SpawnHitBurstParticles(basePosition + Vector3.up * 1.4f, jade, 26, 11.5f, 1.25f);
+            SpawnWindLeavesBurst(basePosition + Vector3.up * 1.6f, 14, jade);
             StartCoroutine(AnimateWindTornado(root, rings, srs, csr, height, duration));
         }
 
@@ -341,7 +358,8 @@ namespace ShadowFight2D.VFX
                     float wobbleX = Mathf.Sin(elapsed * 22f + i * 1.1f) * (0.14f + ratio * 0.22f);
                     rings[i].localPosition = new Vector3(wobbleX, ratio * height * Mathf.Lerp(0.35f, 1.12f, Mathf.Min(1f, t * 2.2f)), 0f);
                     float baseW = Mathf.Lerp(1.05f, 2.85f, ratio) * Mathf.Lerp(0.6f, 1.25f, t);
-                    rings[i].localScale = new Vector3(baseW, 0.34f + ratio * 0.14f, 1f);
+                    float norm = (srs[i] != null && srs[i].sprite != null && srs[i].sprite.bounds.size.x > 0.01f) ? (1.28f / srs[i].sprite.bounds.size.x) : 1f;
+                    rings[i].localScale = new Vector3(baseW * norm, (0.34f + ratio * 0.14f) * norm, 1f);
                     if (srs[i] != null)
                     {
                         Color c = srs[i].color;
@@ -568,17 +586,179 @@ namespace ShadowFight2D.VFX
                 ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.ForgeLavaBurst, posA = position, param1 = radius })
                 : default;
             Color moltenOrange = new Color(1f, 0.37f, 0.10f);  // #FF5E1A
-            Color ancientGold = new Color(0.98f, 0.75f, 0.14f); // #FBBF24
+            Color ancientGold = new Color(1.00f, 0.82f, 0.22f); // #FFD138
+            Color crimsonCore = new Color(1.00f, 0.16f, 0.06f);
 
-            SpawnShockwave(position, moltenOrange, radius * 1.32f, 0.30f);
-            SpawnShockwave(position, ancientGold, radius * 0.84f, 0.22f);
-            SpawnKenneyAdditiveBurst(position + Vector3.up * 0.3f, "fire_02", moltenOrange, radius * 0.45f, radius * 1.55f, 0.42f, 65f, 22, 1.65f, 0.94f);
-            SpawnKenneyAdditiveBurst(position + Vector3.up * 0.4f, "flame_04", ancientGold, radius * 0.38f, radius * 1.25f, 0.34f, -95f, 23, 1.70f, 0.92f);
-            SpawnKenneyAdditiveBurst(position, "scorch_02", moltenOrange, radius * 0.5f, radius * 1.4f, 0.48f, 25f, 18, 1.35f, 0.78f);
-            SpawnFireBurst(position, moltenOrange, 10, radius * 0.48f);
-            SpawnHitSparks(position + Vector3.up * 0.2f, ancientGold, 14);
-            SpawnImpactFlash(position, ancientGold, radius * 0.88f);
-            if (GraphicsPipelineBootstrap.Instance != null) GraphicsPipelineBootstrap.Instance.PulseBloom(0.55f, 2.2f);
+            SpawnShockwave(position, moltenOrange, radius * 1.65f, 0.38f);
+            SpawnShockwave(position, ancientGold, radius * 1.08f, 0.28f);
+            SpawnKenneyAdditiveBurst(position + Vector3.up * 0.55f, "fire_02", moltenOrange, radius * 0.72f, radius * 2.15f, 0.52f, 65f, 22, 1.75f, 0.98f);
+            SpawnKenneyAdditiveBurst(position + Vector3.up * 0.75f, "flame_04", ancientGold, radius * 0.58f, radius * 1.75f, 0.44f, -95f, 23, 1.85f, 0.96f);
+            SpawnKenneyAdditiveBurst(position + Vector3.up * 0.20f, "scorch_02", crimsonCore, radius * 0.75f, radius * 1.85f, 0.58f, 25f, 19, 1.45f, 0.90f);
+            SpawnFireBurst(position + Vector3.up * 0.35f, moltenOrange, 16, radius * 0.62f);
+            ParticleVFXFactory.SpawnHitBurstParticles(position + Vector3.up * 0.55f, moltenOrange, 26, 12.5f, 1.35f);
+            SpawnHitSparks(position + Vector3.up * 0.35f, ancientGold, 18);
+            SpawnImpactFlash(position + Vector3.up * 0.25f, ancientGold, radius * 1.18f);
+            if (GraphicsPipelineBootstrap.Instance != null) GraphicsPipelineBootstrap.Instance.PulseBloom(0.65f, 2.4f);
+        }
+
+        /// <summary>
+        /// High-visibility vertical magma eruption warning beam stretching from floor through all platforms.
+        /// </summary>
+        public void SpawnVerticalMagmaTelegraph(Vector3 basePos, float height = 8.5f, float width = 2.0f, float duration = 0.45f)
+        {
+            using var _raidVfx = Network.BossRaidNetworkBridge.CanHostBroadcast
+                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg
+                {
+                    vfxKind = Network.RaidVfxKind.VerticalMagmaTelegraph,
+                    posA = basePos,
+                    posB = new Vector2(width, height),
+                    param1 = duration
+                })
+                : default;
+            if (!Application.isPlaying) return;
+            Color moltenOrange = new Color(1.00f, 0.38f, 0.08f);
+            Color warnGold = new Color(1.00f, 0.84f, 0.24f);
+            Material hdrAdd = GraphicsPipelineBootstrap.GetSharedAdditiveGlowMaterial();
+
+            GameObject root = new GameObject("VerticalMagmaTelegraph");
+            root.transform.position = basePos;
+
+            GameObject colObj = new GameObject("WarningColumn");
+            colObj.transform.SetParent(root.transform, false);
+            colObj.transform.localPosition = new Vector3(0f, height * 0.5f, 0f);
+            SpriteRenderer csr = colObj.AddComponent<SpriteRenderer>();
+            csr.sprite = ProceduralSprites.GetSolidSquare(32);
+            csr.color = new Color(moltenOrange.r, moltenOrange.g, moltenOrange.b, 0.24f);
+            csr.sortingOrder = 16;
+            ProceduralSprites.SetWorldSize(colObj.transform, csr.sprite, width, height);
+
+            GameObject beamObj = new GameObject("WarningCenterBeam");
+            beamObj.transform.SetParent(root.transform, false);
+            beamObj.transform.localPosition = new Vector3(0f, height * 0.5f, 0f);
+            beamObj.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            SpriteRenderer bsr = beamObj.AddComponent<SpriteRenderer>();
+            bsr.sprite = GetFeatheredBeamSprite();
+            bsr.sharedMaterial = hdrAdd;
+            bsr.color = GraphicsPipelineBootstrap.ToHDRColor(new Color(warnGold.r, warnGold.g, warnGold.b, 0.82f), 1.45f);
+            bsr.sortingOrder = 17;
+            ProceduralSprites.SetWorldSize(beamObj.transform, bsr.sprite, height, width * 0.35f);
+
+            SpawnTelegraphCircle(basePos + Vector3.up * 0.12f, width * 0.72f, moltenOrange, duration);
+            StartCoroutine(AnimateVerticalMagmaTelegraph(root, csr, bsr, moltenOrange, warnGold, duration));
+        }
+
+        private IEnumerator AnimateVerticalMagmaTelegraph(GameObject root, SpriteRenderer csr, SpriteRenderer bsr, Color colA, Color colB, float duration)
+        {
+            float elapsed = 0f;
+            float safeDur = Mathf.Max(0.05f, duration);
+            while (elapsed < safeDur)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / safeDur);
+                float pulse = 0.55f + 0.45f * Mathf.Sin(t * Mathf.PI * 10f);
+                if (csr != null) csr.color = new Color(colA.r, colA.g, colA.b, Mathf.Lerp(0.14f, 0.38f, t) * pulse);
+                if (bsr != null) bsr.color = GraphicsPipelineBootstrap.ToHDRColor(new Color(colB.r, colB.g, colB.b, Mathf.Lerp(0.45f, 0.98f, t)), 1.45f);
+                yield return null;
+            }
+            if (root != null) Destroy(root);
+        }
+
+        /// <summary>
+        /// Towering vertical volcanic magma eruption pillar (cuts through all 5 platforms on VolcanicCanyon!).
+        /// </summary>
+        public void SpawnForgeMagmaGeyser(Vector3 basePos, float height = 8.5f, float width = 2.1f, float duration = 0.65f)
+        {
+            using var _raidVfx = Network.BossRaidNetworkBridge.CanHostBroadcast
+                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg
+                {
+                    vfxKind = Network.RaidVfxKind.ForgeMagmaGeyser,
+                    posA = basePos,
+                    posB = new Vector2(width, height),
+                    param1 = duration
+                })
+                : default;
+            if (!Application.isPlaying) return;
+            Color moltenOrange = new Color(1.00f, 0.34f, 0.06f);
+            Color coreGold = new Color(1.00f, 0.92f, 0.48f);
+            Color darkLava = new Color(0.45f, 0.06f, 0.02f);
+            Material hdrAdd = GraphicsPipelineBootstrap.GetSharedAdditiveGlowMaterial();
+
+            GameObject root = new GameObject("ForgeMagmaGeyser");
+            root.transform.position = basePos;
+
+            // Dark-crimson heat silhouette for bold readability against bright arenas
+            GameObject outerBack = new GameObject("MagmaBackSilhouette");
+            outerBack.transform.SetParent(root.transform, false);
+            outerBack.transform.localPosition = new Vector3(0f, height * 0.5f, 0.01f);
+            SpriteRenderer obsr = outerBack.AddComponent<SpriteRenderer>();
+            obsr.sprite = ProceduralSprites.GetGradientVertical(32, 128);
+            obsr.color = new Color(darkLava.r, darkLava.g, darkLava.b, 0.72f);
+            obsr.sortingOrder = 19;
+            ProceduralSprites.SetWorldSize(outerBack.transform, obsr.sprite, width * 1.18f, height);
+
+            // Blazing outer magma pillar
+            GameObject plume = new GameObject("MagmaOuterPlume");
+            plume.transform.SetParent(root.transform, false);
+            plume.transform.localPosition = new Vector3(0f, height * 0.5f, 0f);
+            plume.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            SpriteRenderer psr = plume.AddComponent<SpriteRenderer>();
+            psr.sprite = GetFeatheredBeamSprite();
+            psr.sharedMaterial = hdrAdd;
+            psr.color = GraphicsPipelineBootstrap.ToHDRColor(moltenOrange, 1.70f);
+            psr.sortingOrder = 21;
+            ProceduralSprites.SetWorldSize(plume.transform, psr.sprite, height * 1.04f, width * 1.15f);
+
+            // White-gold superheated center jet
+            GameObject core = new GameObject("MagmaHotCore");
+            core.transform.SetParent(root.transform, false);
+            core.transform.localPosition = new Vector3(0f, height * 0.5f, -0.01f);
+            core.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            SpriteRenderer csr = core.AddComponent<SpriteRenderer>();
+            csr.sprite = GetFeatheredBeamSprite();
+            csr.sharedMaterial = hdrAdd;
+            csr.color = GraphicsPipelineBootstrap.ToHDRColor(coreGold, 1.90f);
+            csr.sortingOrder = 22;
+            ProceduralSprites.SetWorldSize(core.transform, csr.sprite, height, width * 0.48f);
+
+            // Rising Kenney HDR flame bursts stacked along the entire column height!
+            for (int seg = 0; seg < 4; seg++)
+            {
+                Vector3 segPos = basePos + new Vector3(Random.Range(-0.22f, 0.22f), 0.7f + seg * (height * 0.23f), 0f);
+                SpawnKenneyAdditiveBurst(segPos, seg % 2 == 0 ? "fire_02" : "flame_04",
+                    seg % 2 == 0 ? moltenOrange : coreGold, width * 0.65f, width * 1.45f, duration * 0.85f,
+                    (seg % 2 == 0 ? 90f : -90f), 23, 1.75f, 0.95f);
+            }
+
+            SpawnShockwave(basePos + Vector3.up * 0.2f, moltenOrange, width * 1.55f, 0.34f);
+            SpawnFireBurst(basePos + Vector3.up * 0.5f, moltenOrange, 10, width * 0.55f);
+            ParticleVFXFactory.SpawnHitBurstParticles(basePos + Vector3.up * (height * 0.45f), coreGold, 16, 10.5f, 1.2f);
+            if (GraphicsPipelineBootstrap.Instance != null) GraphicsPipelineBootstrap.Instance.PulseBloom(0.55f, 2.6f);
+
+            StartCoroutine(AnimateForgeMagmaGeyser(root, obsr, psr, csr, duration));
+        }
+
+        private IEnumerator AnimateForgeMagmaGeyser(GameObject root, SpriteRenderer obsr, SpriteRenderer psr, SpriteRenderer csr, float duration)
+        {
+            float elapsed = 0f;
+            float safeDur = Mathf.Max(0.08f, duration);
+            Vector3 initScale = root.transform.localScale;
+            while (elapsed < safeDur)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / safeDur);
+                float riseY = Mathf.Clamp01(t * 5.5f);
+                float widthFactor = t < 0.22f ? Mathf.Lerp(0.45f, 1.22f, t / 0.22f) : Mathf.Lerp(1.22f, 0.15f, (t - 0.22f) / 0.78f);
+                float fade = t < 0.55f ? 1f : Mathf.Clamp01(1f - (t - 0.55f) / 0.45f);
+                if (root != null)
+                {
+                    root.transform.localScale = new Vector3(initScale.x * widthFactor, initScale.y * riseY, 1f);
+                }
+                if (obsr != null) { Color c = obsr.color; obsr.color = new Color(c.r, c.g, c.b, 0.72f * fade); }
+                if (psr != null) { Color c = psr.color; psr.color = new Color(c.r, c.g, c.b, fade); }
+                if (csr != null) { Color c = csr.color; csr.color = new Color(c.r, c.g, c.b, fade); }
+                yield return null;
+            }
+            if (root != null) Destroy(root);
         }
 
         public void SpawnArmorDeflectSparks(Vector3 position)
@@ -965,9 +1145,9 @@ namespace ShadowFight2D.VFX
             Color voidPurple = new Color(0.58f, 0.14f, 0.96f);
             Color neonCyan = new Color(0.00f, 0.90f, 1.00f);
 
-            // Layer 1: Blood-crimson scythe arc + HDR Kenney slash_04 crescent
-            SpawnSlashArc(position, facingDir, angleZ, voidCrimson, scale, 0.24f, -115f);
-            SpawnKenneyAdditiveBurst(position, "slash_04", voidCrimson, scale * 0.55f, scale * 1.45f, 0.28f, facingDir * -240f, 24, 1.70f, 0.94f);
+            // Layer 1: Blood-crimson scythe arc + compact HDR Kenney slash_04 crescent
+            SpawnSlashArc(position, facingDir, angleZ, voidCrimson, scale, 0.22f, -110f);
+            SpawnKenneyAdditiveBurst(position, "slash_04", voidCrimson, scale * 0.42f, scale * 0.92f, 0.24f, facingDir * -220f, 24, 1.50f, 0.85f);
             // Layer 2: Electric Cyber cyan/purple shards
             SpawnDigitalShards(position, (Random.value > 0.5f) ? neonCyan : voidPurple, 6);
             // Layer 3: Cosmic void star burst

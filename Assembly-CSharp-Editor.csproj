@@ -57,6 +57,7 @@
     <Compile Include="Assets\Scripts\Editor\BossRaidStep4Verifier.cs" />
     <Compile Include="Assets\Scripts\Editor\BossRaidStep3Verifier.cs" />
     <Compile Include="Assets\Scripts\Editor\BossRaidStep6Verifier.cs" />
+    <Compile Include="Assets\Scripts\Editor\PreReleaseDeepQA.cs" />
     <Compile Include="Assets\Scripts\Editor\SceneSetupHelper.cs" />
     <Compile Include="Assets\Scripts\Editor\FullProjectTier3UnityVerifier.cs" />
     <Compile Include="Assets\Scripts\Editor\BossRaidStep1Verifier.cs" />

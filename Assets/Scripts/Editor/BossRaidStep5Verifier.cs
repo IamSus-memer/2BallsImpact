@@ -39,6 +39,7 @@ namespace ShadowFight2D.Editor
 
             try
             {
+                Story.StoryDatabase.IsFinalBossSealed = false; // Verify full Final Boss Raid sync engine even while public seal is active
                 // Initialize Mirror IL Weaver generated read/writers in EditMode
                 Type genType = typeof(ShadowNetworkManager).Assembly.GetType("Mirror.GeneratedNetworkCode");
                 MethodInfo initMethod = genType?.GetMethod("InitReadWriters", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
@@ -213,6 +214,7 @@ namespace ShadowFight2D.Editor
             }
             finally
             {
+                Story.StoryDatabase.ResetFinalBossSealToDefault();
                 if (BossRaidManager.Instance != null) BossRaidManager.Instance.CleanupRaid(false);
                 UnityEngine.Object.DestroyImmediate(tempRoot);
                 GameManager.Instance = prevGm;

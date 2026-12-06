@@ -109,6 +109,12 @@ namespace ShadowFight2D.Raid
             int localSlotIndex = 0,
             bool isNetworkClient = false)
         {
+            if (BossRaidCatalog.IsBossSealed(bossId))
+            {
+                Debug.LogWarning("[BossRaidManager] Final Boss Raid is temporarily sealed until presentation event.");
+                return false;
+            }
+
             if (playerLoadouts == null || playerLoadouts.Length == 0)
             {
                 Debug.LogError("[BossRaidManager] Cannot start Raid with 0 human players (AI ally bots are disabled).");
@@ -982,6 +988,10 @@ namespace ShadowFight2D.Raid
             StoryHealOrb.ClearAllOrbs();
             StoryTargetRegistry.ClearAllElite5Entities();
             StoryTargetRegistry.ClearAllFinalBossEntities();
+            ForgeLavaZone.ClearAllZones();
+            BloodmoonHomingSword.ClearAllSwords();
+            CyberWaveProjectile.ClearAll();
+            CyberVanguardController.ClearAll();
 
             if (FightHUD.Instance != null)
             {

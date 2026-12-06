@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace ShadowFight2D.VFX
 {
-    public static class ProceduralSprites
+    public static partial class ProceduralSprites
     {
         private static Dictionary<string, Sprite> _cache = new Dictionary<string, Sprite>();
 

@@ -197,6 +197,12 @@ namespace ShadowFight2D.Network
                     case RaidVfxKind.WindFlightTelegraph:
                         vfx.SpawnTelegraphCircle(pA, 1.8f, new Color(0.31f, 0.89f, 0.93f), msg.param1 > 0f ? msg.param1 : 0.4f);
                         break;
+                    case RaidVfxKind.VerticalMagmaTelegraph:
+                        vfx.SpawnVerticalMagmaTelegraph(pA, msg.posB.y > 0f ? msg.posB.y : 8.5f, msg.posB.x > 0f ? msg.posB.x : 2.0f, msg.param1 > 0f ? msg.param1 : 0.45f);
+                        break;
+                    case RaidVfxKind.ForgeMagmaGeyser:
+                        vfx.SpawnForgeMagmaGeyser(pA, msg.posB.y > 0f ? msg.posB.y : 8.5f, msg.posB.x > 0f ? msg.posB.x : 2.1f, msg.param1 > 0f ? msg.param1 : 0.65f);
+                        break;
                 }
             }
             finally

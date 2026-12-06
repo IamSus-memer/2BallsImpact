@@ -270,6 +270,13 @@ namespace ShadowFight2D.UI
             soloHero.slotIndex = 0;
             soloHero.Sanitize();
 
+            if (BossRaidCatalog.IsBossSealed(selectedRaidBossId))
+            {
+                selectedRaidBossId = RaidBossId.Elite1_GrandBrother;
+                ShowBanner("🔒 BOSS CUỐI ĐANG ĐƯỢC PHONG ẤN — HẸN GẶP TẠI NGÀY THUYẾT TRÌNH!", 2.8f);
+                return false;
+            }
+
             bool started = BossRaidManager.EnsureInitialized().StartRaidMatch(
                 selectedRaidBossId,
                 new RaidPlayerLoadout[] { soloHero },
@@ -631,6 +638,10 @@ namespace ShadowFight2D.UI
 
         private void DrawBossRaidBossPickerStrip(Rect rect)
         {
+            if (BossRaidCatalog.IsBossSealed(selectedRaidBossId))
+            {
+                selectedRaidBossId = RaidBossId.Elite1_GrandBrother;
+            }
             GUI.DrawTexture(rect, _p2PanelBgTex);
             RaidBossEntry activeEntry = BossRaidCatalog.GetBoss(selectedRaidBossId);
             DrawNeonBorder(rect, activeEntry.accentColor, 1.8f);
@@ -642,22 +653,35 @@ namespace ShadowFight2D.UI
 
             GUILayout.BeginArea(new Rect(rect.x + 8f, rect.y + 4f, rect.width - 16f, rect.height - 8f));
 
-            // Row 1: 6 Boss Selector Buttons
+            // Row 1: 6 Boss Selector Buttons (Final Boss sealed cleanly when StoryDatabase.IsFinalBossSealed is true)
             GUILayout.BeginHorizontal();
             for (int i = 0; i < BossRaidCatalog.Bosses.Length; i++)
             {
                 RaidBossEntry b = BossRaidCatalog.Bosses[i];
-                bool isSel = (b.bossId == selectedRaidBossId);
-                GUI.backgroundColor = isSel ? b.accentColor : new Color(0.18f, 0.20f, 0.25f);
-                GUI.enabled = canPickBoss;
-                string shortLabel = b.isFinalBoss ? "BOSS CUỐI: VUA HẮC HÓA" : $"E{i + 1}: {b.raidDisplayName}";
+                bool isSealed = BossRaidCatalog.IsBossSealed(b.bossId);
+                bool isSel = !isSealed && (b.bossId == selectedRaidBossId);
+                GUI.backgroundColor = isSealed
+                    ? new Color(0.10f, 0.11f, 0.15f)
+                    : (isSel ? b.accentColor : new Color(0.18f, 0.20f, 0.25f));
+                GUI.enabled = canPickBoss || isSealed;
+                string shortLabel = isSealed
+                    ? "🔒 BOSS CUỐI (PHONG ẤN)"
+                    : (b.isFinalBoss ? "BOSS CUỐI: ĐẠI ĐIỆN HOÀNG KIM" : $"E{i + 1}: {b.raidDisplayName}");
                 if (GUILayout.Button(shortLabel, GUILayout.Height(30f)))
                 {
-                    selectedRaidBossId = b.bossId;
-                    ProceduralAudio.Play(SoundType.MenuClick, 0.75f);
-                    if (IsOnlineRaidRoomActive() && net.CurrentRole == NetworkPlayRole.Host)
+                    if (isSealed)
                     {
-                        net.HostSelectRaidBoss(b.bossId);
+                        ShowBanner("🔒 BOSS CUỐI ĐANG ĐƯỢC PHONG ẤN TẠM THỜI — HẸN GẶP TẠI NGÀY THUYẾT TRÌNH!", 2.8f);
+                        ProceduralAudio.Play(SoundType.MenuClick, 0.45f);
+                    }
+                    else
+                    {
+                        selectedRaidBossId = b.bossId;
+                        ProceduralAudio.Play(SoundType.MenuClick, 0.75f);
+                        if (IsOnlineRaidRoomActive() && net.CurrentRole == NetworkPlayRole.Host)
+                        {
+                            net.HostSelectRaidBoss(b.bossId);
+                        }
                     }
                 }
                 GUI.enabled = true;
@@ -920,6 +944,14 @@ namespace ShadowFight2D.UI
             int count = items.Count;
             int idx = 0;
 
+            GUIStyle choiceBtnStyle = new GUIStyle(_buttonStyle)
+            {
+                fontSize = 11,
+                wordWrap = false,
+                padding = new RectOffset(2, 2, 1, 1),
+                alignment = TextAnchor.MiddleCenter
+            };
+
             while (idx < count)
             {
                 GUILayout.BeginHorizontal();
@@ -930,7 +962,7 @@ namespace ShadowFight2D.UI
                         T item = items[idx];
                         bool isSel = EqualityComparer<T>.Default.Equals(item, current);
                         GUI.backgroundColor = isSel ? activeColor : new Color(0.20f, 0.22f, 0.28f);
-                        if (GUILayout.Button(labelFn(item), GUILayout.Height(22f)))
+                        if (GUILayout.Button(labelFn(item), choiceBtnStyle, GUILayout.Height(24f)))
                         {
                             selected = item;
                             changed = !isSel;

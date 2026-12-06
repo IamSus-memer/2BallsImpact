@@ -28,6 +28,11 @@ namespace ShadowFight2D.VFX
             return LoadSpriteCached("Art/Bosses/" + key, pixelsPerUnit, new Vector2(0.5f, 0.5f));
         }
 
+        public static Sprite LoadAccessorySprite(string key, float pixelsPerUnit = 100f)
+        {
+            return LoadSpriteCached("Art/Accessories/" + key, pixelsPerUnit, new Vector2(0.5f, 0.5f));
+        }
+
         public static Sprite LoadWeaponSprite(Core.WeaponType weaponType, float pixelsPerUnit = 100f)
         {
             string key = null;

@@ -527,7 +527,9 @@ namespace ShadowFight2D.Network
             // Only Host (connId == 0) may pick the Raid Boss
             if (connId != 0) return false;
             int idx = Mathf.Clamp((int)bossId, 0, BossRaidCatalog.Bosses.Length - 1);
-            raidSelectedBossId = (RaidBossId)idx;
+            RaidBossId candidate = (RaidBossId)idx;
+            if (BossRaidCatalog.IsBossSealed(candidate)) return false;
+            raidSelectedBossId = candidate;
             return true;
         }
 
@@ -1106,6 +1108,7 @@ namespace ShadowFight2D.Network
         public bool HostStartNetworkRaidMatch()
         {
             if (!isBossRaidNetworkSession || !NetworkServer.active) return false;
+            if (BossRaidCatalog.IsBossSealed(raidSelectedBossId)) return false;
 
             RaidPlayerLoadout[] activeLoadouts = CollectOccupiedRaidLoadouts(out int localCompactIndex);
             if (activeLoadouts.Length == 0)

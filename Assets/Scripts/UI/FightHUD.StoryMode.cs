@@ -200,6 +200,29 @@ namespace ShadowFight2D.UI
             }
         }
 
+        private Color ResolveEnemyDialogueAccentColor(StoryStageDef stage, StoryChapterInfo ch, bool isVictory)
+        {
+            if (stage == null) return ch != null ? ch.accentColor : new Color(1f, 0.65f, 0.25f);
+            if (stage.isMultiPhaseBoss || stage.chapterIndex >= 6)
+            {
+                // Phase 1 Intro: Imperial Gold; Phase 2 Victory: Void Crimson-Magenta (Zero-Spoiler!)
+                return isVictory ? new Color(0.96f, 0.16f, 0.48f) : new Color(1.00f, 0.84f, 0.24f);
+            }
+            if (stage.useCustomThemeColor)
+            {
+                return stage.enemyThemeColor;
+            }
+            switch (stage.chapterIndex)
+            {
+                case 1: return new Color(0.31f, 0.89f, 0.93f); // Jade Waterfall
+                case 2: return new Color(0.94f, 0.14f, 0.22f); // Bloodmoon Crimson
+                case 3: return new Color(1.00f, 0.42f, 0.10f); // Volcanic Forge Orange
+                case 4: return new Color(0.00f, 0.90f, 1.00f); // Cyber Neon Cyan
+                case 5: return new Color(0.65f, 0.51f, 1.00f); // Astral Violet-Starlight
+                default: return ch != null ? ch.accentColor : new Color(1f, 0.82f, 0.28f);
+            }
+        }
+
         private string ResolveDialoguePortraitKey(StoryStageDef stage, bool isPlayerSpeaker, string speakerName = "", bool forcePhase2 = false)
         {
             if (isPlayerSpeaker) return "portrait_hero";
@@ -421,7 +444,8 @@ namespace ShadowFight2D.UI
                 fontSize = tabFont,
                 fontStyle = (activeOfflineTab == 1) ? FontStyle.Bold : FontStyle.Normal
             };
-            if (GUI.Button(storyTabRect, new GUIContent("  CỐT TRUYỆN (21 MÀN)", CustomGameIcons.CrownIcon), tabStyle1))
+            string storyTabText = StoryDatabase.IsFinalBossSealed ? "  CỐT TRUYỆN (20 MÀN)" : "  CỐT TRUYỆN (21 MÀN)";
+            if (GUI.Button(storyTabRect, new GUIContent(storyTabText, CustomGameIcons.CrownIcon), tabStyle1))
             {
                 if (activeOfflineTab != 1)
                 {
@@ -474,7 +498,9 @@ namespace ShadowFight2D.UI
                     SanitizeStoryPlayerLoadout();
                     ShowBanner(
                         StoryProgressManager.DemoUnlockAll
-                            ? "ĐÃ BẬT CHẾ ĐỘ DEMO: MỞ TOÀN BỘ 21 MÀN, CỐT TRUYỆN & 5 BỘ ELITE!"
+                            ? (StoryDatabase.IsFinalBossSealed
+                                ? "ĐÃ BẬT CHẾ ĐỘ DEMO: MỞ 20 MÀN & 5 BỘ ELITE (BOSS CUỐI ĐANG PHONG ẤN)!"
+                                : "ĐÃ BẬT CHẾ ĐỘ DEMO: MỞ TOÀN BỘ 21 MÀN, CỐT TRUYỆN & 5 BỘ ELITE!")
                             : "ĐÃ TẮT CHẾ ĐỘ DEMO: QUAY VỀ TIẾN ĐỘ LƯU THỰC TẾ",
                         2.5f
                     );
@@ -520,9 +546,12 @@ namespace ShadowFight2D.UI
 
             // Progress subtitle strip
             int cleared = StoryProgressManager.HighestClearedStage;
+            int totalPlayableStages = StoryDatabase.EffectivePlayableStages;
             string progressLine = StoryProgressManager.DemoUnlockAll
-                ? $"TIẾN ĐỘ: {cleared}/{StoryDatabase.TOTAL_STAGES} MÀN  •  [CHẾ ĐỘ DEMO ĐANG BẬT — TỰ DO TRẢI NGHIỆM 21 MÀN & 5 BỘ ELITE]"
-                : $"TIẾN ĐỘ HÀNH TRÌNH: {cleared}/{StoryDatabase.TOTAL_STAGES} MÀN ĐÃ VƯỢT  •  MÀN MỚI NHẤT: MÀN {StoryProgressManager.HighestUnlockedStage}  •  ĐÁNH BẠI ELITE ĐỂ MỞ KHÓA VŨ KHÍ & TUYỆT KỸ!";
+                ? (StoryDatabase.IsFinalBossSealed
+                    ? $"TIẾN ĐỘ: {cleared}/{totalPlayableStages} MÀN  •  [CHẾ ĐỘ DEMO ĐANG BẬT — TỰ DO TRẢI NGHIỆM 20 MÀN & 5 BỘ ELITE • CHƯƠNG CUỐI ĐANG PHONG ẤN]"
+                    : $"TIẾN ĐỘ: {cleared}/{StoryDatabase.TOTAL_STAGES} MÀN  •  [CHẾ ĐỘ DEMO ĐANG BẬT — TỰ DO TRẢI NGHIỆM 21 MÀN & 5 BỘ ELITE]")
+                : $"TIẾN ĐỘ HÀNH TRÌNH: {cleared}/{totalPlayableStages} MÀN ĐÃ VƯỢT  •  MÀN MỚI NHẤT: MÀN {StoryProgressManager.HighestUnlockedStage}  •  ĐÁNH BẠI ELITE ĐỂ MỞ KHÓA VŨ KHÍ & TUYỆT KỸ!";
             GUIStyle progStyle = new GUIStyle(_subStyle)
             {
                 fontSize = 12,
@@ -615,7 +644,10 @@ namespace ShadowFight2D.UI
                     }
                     else
                     {
-                        ShowBanner($"🔒 {ch.lockedHint}", 2.2f);
+                        string lockBanner = StoryDatabase.IsFinalBossChapterSealed(ch.chapterIndex)
+                            ? "🔒 CHƯƠNG CUỐI ĐANG PHONG ẤN TẠM THỜI — HẸN GẶP TẠI NGÀY THUYẾT TRÌNH!"
+                            : $"🔒 {ch.lockedHint}";
+                        ShowBanner(lockBanner, 2.5f);
                         ProceduralAudio.Play(SoundType.MenuClick, 0.4f);
                     }
                 }
@@ -648,9 +680,11 @@ namespace ShadowFight2D.UI
 
                 if (!visible)
                 {
+                    bool isSealedFinal = StoryDatabase.IsFinalBossChapterSealed(ch.chapterIndex);
                     string hiddenName = ch.chapterIndex == 6 ? "CHUNG KẾT: ???" : $"CHƯƠNG {ch.chapterIndex}: ???";
+                    string sealedHint = isSealedFinal ? "Đang phong ấn tạm thời — Mở khóa tại ngày thuyết trình!" : ch.lockedHint;
                     GUI.Label(new Rect(cRect.x + 10f, cRect.y + 8f, cRect.width - 20f, 22f), "🔒 " + hiddenName, titleStyle);
-                    GUI.Label(new Rect(cRect.x + 10f, cRect.y + 32f, cRect.width - 20f, 36f), ch.lockedHint, subStyle);
+                    GUI.Label(new Rect(cRect.x + 10f, cRect.y + 32f, cRect.width - 20f, 36f), sealedHint, subStyle);
                 }
                 else
                 {
@@ -940,7 +974,7 @@ namespace ShadowFight2D.UI
         /// </summary>
         public void RestoreStandardFighterDefaults()
         {
-            StoryHealOrb.ClearAllOrbs();
+            ClearActiveStoryHazards();
             if (p1 != null)
             {
                 p1.fighterName = "Shadow Cyan";
@@ -982,9 +1016,27 @@ namespace ShadowFight2D.UI
         /// Configures the Story Arena (including StoryPath chapter palette), applies StoryStageDef to player2,
         /// and starts the 1-round Story battle without touching PvP/Steam state.
         /// </summary>
+        private void ClearActiveStoryHazards()
+        {
+            StoryHealOrb.ClearAllOrbs();
+            Fighters.StoryTargetRegistry.ClearAllElite5Entities();
+            Fighters.StoryTargetRegistry.ClearAllFinalBossEntities();
+            Fighters.ForgeLavaZone.ClearAllZones();
+            Fighters.BloodmoonHomingSword.ClearAllSwords();
+            Fighters.CyberWaveProjectile.ClearAll();
+            Fighters.CyberVanguardController.ClearAll();
+            ClearStrayProjectiles();
+        }
+
         public void LaunchStoryStageBattle(StoryStageDef stage)
         {
             if (stage == null) return;
+            if (StoryDatabase.IsFinalBossStageSealed(stage.stageNumber))
+            {
+                ShowBanner("🔒 BOSS CUỐI ĐANG ĐƯỢC PHONG ẤN TẠM THỜI — HẸN GẶP TẠI NGÀY THUYẾT TRÌNH!", 2.8f);
+                return;
+            }
+            ClearActiveStoryHazards();
 
             if (GameManager.Instance != null && GameManager.Instance.IsPaused)
             {
@@ -1564,7 +1616,7 @@ namespace ShadowFight2D.UI
                 : new StoryDialogueLine(stage.enemyName, "Hai đấu thủ bước vào thế giao chiến!", false);
 
             Color playerCyan = new Color(0.28f, 0.92f, 1.00f);
-            Color enemyAccent = isVictory ? new Color(0.32f, 0.96f, 0.58f) : ch.accentColor;
+            Color enemyAccent = ResolveEnemyDialogueAccentColor(stage, ch, isVictory);
             Color speakerAccent = curLine.isPlayer ? playerCyan : enemyAccent;
 
             // 1. Sleek Top Context Pill (Stage title + dialogue step dots)
@@ -1739,9 +1791,12 @@ namespace ShadowFight2D.UI
                 $"🏆 CHIẾN THẮNG MÀN {stage.stageNumber} — {stage.stageTitle.ToUpper()}",
                 new GUIStyle(_titleStyle) { fontSize = 21, fontStyle = FontStyle.BoldAndItalic, alignment = TextAnchor.MiddleLeft, normal = { textColor = victoryGreen } }
             );
+            string defeatedEnemyDisplay = stage.isMultiPhaseBoss
+                ? "Chúa Tể Hỗn Mang (BOSS CUỐI — NGAI VÀNG HỖN MANG)"
+                : $"{stage.enemyName} ({stage.enemyTitle})";
             GUI.Label(
                 new Rect(mRect.x + 22f, mRect.y + 50f, mRect.width - 44f, 20f),
-                $"{ch.chapterTitle}  •  Đã hạ gục: {stage.enemyName} ({stage.enemyTitle})",
+                $"{ch.chapterTitle}  •  Đã hạ gục: {defeatedEnemyDisplay}",
                 new GUIStyle(_subStyle) { fontSize = 12, alignment = TextAnchor.MiddleLeft, normal = { textColor = new Color(0.84f, 0.90f, 0.96f) } }
             );
 
@@ -1794,7 +1849,7 @@ namespace ShadowFight2D.UI
                 ReturnToStorySelectionAfterMatch();
             }
 
-            if (stage.stageNumber < StoryDatabase.TOTAL_STAGES)
+            if (stage.stageNumber < StoryDatabase.EffectivePlayableStages)
             {
                 StoryStageDef nextStage = StoryDatabase.GetStage(stage.stageNumber + 1);
                 GUI.backgroundColor = new Color(0.95f, 0.74f, 0.16f);
@@ -1806,6 +1861,19 @@ namespace ShadowFight2D.UI
                     ReturnToStorySelectionAfterMatch();
                     OpenStoryIntroModal(nextStage);
                 }
+            }
+            else if (StoryDatabase.IsFinalBossSealed && stage.stageNumber == 20)
+            {
+                Rect sealedTag = new Rect(mRect.xMax - 300f - 22f, btnY, 300f, btnH);
+                GUI.DrawTexture(sealedTag, _darkTex);
+                DrawNeonBorder(sealedTag, new Color(0.95f, 0.74f, 0.22f, 0.65f), 1.4f);
+                GUIStyle sealedSt = new GUIStyle(EditorBoldLabel())
+                {
+                    fontSize = 11,
+                    alignment = TextAnchor.MiddleCenter,
+                    normal = { textColor = new Color(1f, 0.86f, 0.36f) }
+                };
+                GUI.Label(sealedTag, "🔒 CHƯƠNG CUỐI ĐANG PHONG ẤN (NGÀY THUYẾT TRÌNH)", sealedSt);
             }
             GUI.backgroundColor = Color.white;
         }

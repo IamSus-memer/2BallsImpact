@@ -116,16 +116,20 @@ namespace ShadowFight2D.VFX
         }
 
         // ==================================================
-        //  SLASH ARC (V3: Crisp 512x512 Kenney HDR Slash + Core Streak)
+        //  SLASH ARC (V3.1: Unit-normalized Kenney HDR Slash + Crisp Core Streak)
         // ==================================================
         public void SpawnSlashArc(Vector3 position, int facingDir, float angleZ, Color color, float scale = 1.6f, float duration = 0.18f, float sweepAngle = 45f)
         {
             Sprite kenneySlash = ArtAssetLoader.LoadKenneyVfxSprite("slash_02") ?? ProceduralSprites.GetSlashCrescent(128);
             Sprite kenneyCore = ArtAssetLoader.LoadKenneyVfxSprite("slash_04") ?? ProceduralSprites.GetSlashStreak(192, 48);
-            // Layer 1 - High-res HDR glowing slash crescent
-            SpawnSlashLayer(position, facingDir, angleZ, GraphicsPipelineBootstrap.ToHDRColor(color, 1.55f), scale * 1.15f, duration, sweepAngle, kenneySlash, 0.96f, 20, true);
-            // Layer 2 - Razor-sharp hot white core sweep
-            SpawnSlashLayer(position, facingDir, angleZ + facingDir * 4f, GraphicsPipelineBootstrap.ToHDRColor(Color.Lerp(color, Color.white, 0.72f), 1.75f), scale * 0.78f, duration * 0.70f, sweepAngle * 1.08f, kenneyCore, 0.95f, 21, true);
+            // Kenney 512x512 PNGs import at 100 PPU (5.12m world size); normalize to 1.0m unit scale so arcs fit weapon reach cleanly.
+            float slashNorm = (kenneySlash != null && kenneySlash.bounds.size.x > 0.01f) ? (1.0f / kenneySlash.bounds.size.x) : 1f;
+            float coreNorm = (kenneyCore != null && kenneyCore.bounds.size.x > 0.01f) ? (1.0f / kenneyCore.bounds.size.x) : 1f;
+
+            // Layer 1 - Sleek weapon-colored HDR slash crescent (compact, readable)
+            SpawnSlashLayer(position, facingDir, angleZ, GraphicsPipelineBootstrap.ToHDRColor(color, 1.28f), scale * 0.94f * slashNorm, duration, sweepAngle, kenneySlash, 0.80f, 20, true);
+            // Layer 2 - Thin hot core edge (tinted, never blinding white cloud)
+            SpawnSlashLayer(position, facingDir, angleZ + facingDir * 4f, GraphicsPipelineBootstrap.ToHDRColor(Color.Lerp(color, Color.white, 0.42f), 1.35f), scale * 0.62f * coreNorm, duration * 0.60f, sweepAngle * 1.05f, kenneyCore, 0.66f, 21, true);
         }
 
         private void SpawnSlashLayer(Vector3 pos, int dir, float angle, Color col, float scale, float dur, float sweepAngle, Sprite spr, float initAlpha, int sortOrder, bool additive = false)
@@ -145,26 +149,28 @@ namespace ShadowFight2D.VFX
         private IEnumerator AnimateSlashLayer(GameObject obj, SpriteRenderer sr, int dir, float baseScale, float duration, float startAngle, float sweepAngle)
         {
             float elapsed = 0f;
+            float safeDur = Mathf.Max(0.01f, duration);
             Color init = sr.color;
             Vector3 startPos = obj.transform.position;
-            while (elapsed < duration)
+            while (elapsed < safeDur)
             {
+                if (obj == null || sr == null) yield break;
                 elapsed += Time.deltaTime;
-                float t = elapsed / duration;
+                float t = Mathf.Clamp01(elapsed / safeDur);
                 float ease = 1f - Mathf.Pow(1f - t, 2.5f);
-                float s = baseScale * Mathf.Lerp(0.82f, 1.35f, ease);
+                float s = baseScale * Mathf.Lerp(0.85f, 1.06f, ease);
                 obj.transform.localScale = new Vector3(dir * s, s, 1f);
-                obj.transform.position = startPos + new Vector3(dir * ease * 0.22f, ease * 0.04f, 0);
+                obj.transform.position = startPos + new Vector3(dir * ease * 0.14f, ease * 0.03f, 0);
 
                 // Dynamic cutting rotation sweep!
                 float curRot = startAngle + dir * sweepAngle * ease;
                 obj.transform.rotation = Quaternion.Euler(0, 0, curRot);
 
                 float alpha = init.a * Mathf.Pow(1f - t, 1.3f);
-                sr.color = new Color(init.r, init.g, init.b, alpha);
+                sr.color = new Color(init.r, init.g, init.b, Mathf.Clamp01(alpha));
                 yield return null;
             }
-            Destroy(obj);
+            if (obj != null) Destroy(obj);
         }
 
         // ==================================================
@@ -173,9 +179,9 @@ namespace ShadowFight2D.VFX
         public void SpawnCrossSlash(Vector3 position, int facingDir, Color color, float scale = 2.4f, float duration = 0.28f)
         {
             SpawnSlashArc(position, facingDir, 35f, color, scale, duration, -75f);
-            SpawnSlashArc(position, facingDir, -35f, Color.Lerp(color, Color.white, 0.45f), scale * 0.9f, duration, 75f);
-            SpawnImpactFlash(position, color, scale * 1.35f);
-            SpawnShockwave(position, Color.Lerp(color, Color.white, 0.35f), scale * 1.1f, 0.22f);
+            SpawnSlashArc(position, facingDir, -35f, Color.Lerp(color, Color.white, 0.35f), scale * 0.88f, duration, 75f);
+            SpawnImpactFlash(position, color, scale * 0.65f);
+            SpawnShockwave(position, Color.Lerp(color, Color.white, 0.28f), scale * 0.55f, 0.18f);
         }
 
         // ==================================================
@@ -183,23 +189,26 @@ namespace ShadowFight2D.VFX
         // ==================================================
         public void SpawnImpactFlash(Vector3 position, Color color, float scale = 2.2f)
         {
+            float compactScale = scale * 0.68f;
             GameObject burst = new GameObject("ImpactBurst");
             burst.transform.position = position;
-            burst.transform.localScale = Vector3.one * scale * 0.4f;
+            burst.transform.localScale = Vector3.one * compactScale * 0.4f;
             SpriteRenderer bsr = burst.AddComponent<SpriteRenderer>();
             bsr.sprite = ProceduralSprites.GetImpactBurst(128, 16);
-            bsr.color = Color.Lerp(color, Color.white, 0.65f);
+            Color bCol = Color.Lerp(color, Color.white, 0.48f);
+            bCol.a = 0.78f;
+            bsr.color = bCol;
             bsr.sortingOrder = 25;
-            StartCoroutine(AnimateImpactFlash(burst, bsr, scale));
+            StartCoroutine(AnimateImpactFlash(burst, bsr, compactScale));
 
             GameObject core = new GameObject("ImpactCore");
             core.transform.position = position;
-            core.transform.localScale = Vector3.one * scale * 0.24f;
+            core.transform.localScale = Vector3.one * compactScale * 0.16f;
             SpriteRenderer csr = core.AddComponent<SpriteRenderer>();
             csr.sprite = ProceduralSprites.GetCircle(64);
-            csr.color = Color.white;
+            csr.color = new Color(1f, 1f, 1f, 0.85f);
             csr.sortingOrder = 26;
-            StartCoroutine(FadeAndDestroy(core, csr, 0.08f));
+            StartCoroutine(FadeAndDestroy(core, csr, 0.06f));
         }
 
         private IEnumerator AnimateImpactFlash(GameObject obj, SpriteRenderer sr, float maxScale)
@@ -209,8 +218,9 @@ namespace ShadowFight2D.VFX
             Color init = sr.color;
             while (elapsed < dur)
             {
+                if (obj == null || sr == null) yield break;
                 elapsed += Time.deltaTime;
-                float t = elapsed / dur;
+                float t = Mathf.Clamp01(elapsed / dur);
                 float s = maxScale * Mathf.Lerp(0.35f, 1f, Mathf.Sqrt(t));
                 obj.transform.localScale = Vector3.one * s;
                 obj.transform.rotation = Quaternion.Euler(0, 0, t * 35f);
@@ -257,8 +267,8 @@ namespace ShadowFight2D.VFX
                 StartCoroutine(AnimateSpark(dot, sr, vel));
             }
 
-            SpawnImpactFlash(position, color, count >= 16 ? 2.8f : 1.6f);
-            ParticleVFXFactory.SpawnHitBurstParticles(position, color, Mathf.Clamp(count, 10, 26), count >= 16 ? 11.5f : 8.5f, count >= 16 ? 1.25f : 0.95f);
+            SpawnImpactFlash(position, color, count >= 16 ? 1.80f : 1.05f);
+            ParticleVFXFactory.SpawnHitBurstParticles(position, color, Mathf.Clamp(count, 6, 20), count >= 16 ? 9.5f : 6.8f, count >= 16 ? 1.0f : 0.72f);
             if (count >= 14 && GraphicsPipelineBootstrap.Instance != null)
             {
                 GraphicsPipelineBootstrap.Instance.PulseBloom(0.42f, 2.8f);
@@ -273,6 +283,7 @@ namespace ShadowFight2D.VFX
             Color init = sr.color;
             while (elapsed < life)
             {
+                if (obj == null || sr == null) yield break;
                 elapsed += Time.deltaTime;
                 velocity += Vector2.down * 18f * Time.deltaTime;
                 pos += (Vector3)velocity * Time.deltaTime;
@@ -281,7 +292,7 @@ namespace ShadowFight2D.VFX
                     obj.transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(velocity.y, velocity.x) * Mathf.Rad2Deg);
                 float speed01 = Mathf.Clamp01(velocity.magnitude / 14f);
                 obj.transform.localScale = new Vector3(obj.transform.localScale.x * (0.92f + speed01 * 0.08f), obj.transform.localScale.y, 1f);
-                float t = elapsed / life;
+                float t = Mathf.Clamp01(elapsed / life);
                 sr.color = new Color(init.r, init.g, init.b, init.a * (1f - t));
                 yield return null;
             }
@@ -296,11 +307,12 @@ namespace ShadowFight2D.VFX
             Color init = sr.color;
             while (elapsed < life)
             {
+                if (spark == null || sr == null) yield break;
                 elapsed += Time.deltaTime;
                 velocity += Vector2.down * 15f * Time.deltaTime;
                 pos += (Vector3)velocity * Time.deltaTime;
                 spark.transform.position = pos;
-                float t = elapsed / life;
+                float t = Mathf.Clamp01(elapsed / life);
                 sr.color = new Color(init.r, init.g, init.b, init.a * (1f - t));
                 yield return null;
             }
@@ -341,6 +353,7 @@ namespace ShadowFight2D.VFX
             Color init = sr.color;
             while (elapsed < safeDuration)
             {
+                if (ring == null || sr == null) yield break;
                 elapsed += Time.deltaTime;
                 float t = Mathf.Clamp01(elapsed / safeDuration);
                 float scale = Mathf.Lerp(0.1f, maxRadius * 2f, 1f - Mathf.Pow(1f - t, 2.2f));
@@ -399,7 +412,7 @@ namespace ShadowFight2D.VFX
             while (elapsed < riseTime)
             {
                 elapsed += Time.deltaTime;
-                float t = elapsed / riseTime;
+                float t = Mathf.Clamp01(elapsed / riseTime);
                 float h = height * Mathf.Pow(t, 0.65f);
                 outer.localScale = new Vector3(1.6f, h, 1f);
                 core.localScale = new Vector3(0.65f, h, 1f);
@@ -420,7 +433,7 @@ namespace ShadowFight2D.VFX
             while (elapsed < fadeTime)
             {
                 elapsed += Time.deltaTime;
-                float t = elapsed / fadeTime;
+                float t = Mathf.Clamp01(elapsed / fadeTime);
                 osr.color = new Color(oc.r, oc.g, oc.b, oc.a * (1f - t));
                 csr.color = new Color(cc.r, cc.g, cc.b, cc.a * (1f - t));
                 tsr.color = new Color(tc.r, tc.g, tc.b, (1f - t) * 0.9f);
@@ -471,7 +484,7 @@ namespace ShadowFight2D.VFX
             {
                 elapsed += Time.deltaTime;
                 flickerTimer += Time.deltaTime;
-                float t = elapsed / duration;
+                float t = Mathf.Clamp01(elapsed / duration);
                 float flicker = (flickerTimer > 0.03f) ? Random.Range(0.65f, 1f) : 1f;
                 if (flickerTimer > 0.03f) flickerTimer = 0f;
                 float a = (1f - t) * flicker;
@@ -513,22 +526,24 @@ namespace ShadowFight2D.VFX
         private IEnumerator AnimateFlame(GameObject obj, SpriteRenderer sr, Vector3 velocity, float life)
         {
             float elapsed = 0f;
+            float safeLife = Mathf.Max(0.01f, life);
             Color init = sr.color;
             Vector3 startScale = obj.transform.localScale;
-            while (elapsed < life)
+            while (elapsed < safeLife)
             {
+                if (obj == null || sr == null) yield break;
                 elapsed += Time.deltaTime;
-                float t = elapsed / life;
+                float t = Mathf.Clamp01(elapsed / safeLife);
                 obj.transform.position += velocity * Time.deltaTime;
                 velocity = Vector3.Lerp(velocity, Vector3.up * velocity.magnitude * 0.3f, Time.deltaTime * 3f);
                 obj.transform.localScale = new Vector3(startScale.x * Mathf.Lerp(1f, 0.1f, t),
                                                        startScale.y * Mathf.Lerp(1f, 1.6f, t), 1f);
                 float heatLerp = 1f - t;
                 sr.color = new Color(init.r, Mathf.Lerp(0f, init.g, heatLerp), Mathf.Lerp(0f, init.b, heatLerp),
-                                     init.a * Mathf.Pow(1f - t, 1.2f));
+                                     Mathf.Clamp01(init.a * Mathf.Pow(1f - t, 1.2f)));
                 yield return null;
             }
-            Destroy(obj);
+            if (obj != null) Destroy(obj);
         }
 
         // ==================================================
@@ -564,7 +579,7 @@ namespace ShadowFight2D.VFX
             while (elapsed < duration)
             {
                 elapsed += Time.deltaTime;
-                float t = elapsed / duration;
+                float t = Mathf.Clamp01(elapsed / duration);
                 sigil.transform.Rotate(0, 0, -220f * Time.deltaTime);
                 float pulse = 1f + Mathf.Sin(elapsed * 24f) * 0.1f;
                 sigil.transform.localScale = new Vector3(2.5f * pulse, 0.95f * pulse, 1f);
@@ -610,7 +625,7 @@ namespace ShadowFight2D.VFX
             while (elapsed < duration)
             {
                 elapsed += Time.deltaTime;
-                float t = elapsed / duration;
+                float t = Mathf.Clamp01(elapsed / duration);
                 float easeIn = t * t * t;
                 mote.transform.position = Vector3.Lerp(startPos, target, easeIn);
                 mote.transform.Rotate(0, 0, 360f * Time.deltaTime);
@@ -655,7 +670,7 @@ namespace ShadowFight2D.VFX
             while (elapsed < duration)
             {
                 elapsed += Time.deltaTime;
-                float t = elapsed / duration;
+                float t = Mathf.Clamp01(elapsed / duration);
                 shield.transform.Rotate(0, 0, 60f * Time.deltaTime);
                 float pulse = 1f + Mathf.Sin(elapsed * 18f) * 0.08f;
                 shield.transform.localScale = Vector3.one * 2.2f * pulse;
@@ -728,7 +743,7 @@ namespace ShadowFight2D.VFX
             while (elapsed < duration)
             {
                 elapsed += Time.deltaTime;
-                float t = elapsed / duration;
+                float t = Mathf.Clamp01(elapsed / duration);
                 float w = Mathf.Sin((1f - t) * Mathf.PI * 0.5f);
                 float pulse = 1f + Mathf.Sin(elapsed * 48f) * 0.08f;
                 outer.localScale = new Vector3(outer.localScale.x, 2.6f * w * pulse, 1f);
@@ -777,7 +792,7 @@ namespace ShadowFight2D.VFX
             while (elapsed < duration)
             {
                 elapsed += Time.deltaTime;
-                float a = Mathf.Lerp(init.a, 0f, elapsed / duration);
+                float a = Mathf.Lerp(init.a, 0f, Mathf.Clamp01(elapsed / duration));
                 sr.color = new Color(init.r, init.g, init.b, a);
                 yield return null;
             }
@@ -821,7 +836,7 @@ namespace ShadowFight2D.VFX
                 pos += (Vector3)velocity * Time.deltaTime;
                 chunk.transform.position = pos;
                 chunk.transform.Rotate(0, 0, rotSpeed * Time.deltaTime);
-                float t = elapsed / life;
+                float t = Mathf.Clamp01(elapsed / life);
                 sr.color = new Color(init.r, init.g, init.b, init.a * (1f - t * t));
                 yield return null;
             }
@@ -859,7 +874,7 @@ namespace ShadowFight2D.VFX
             while (elapsed < life)
             {
                 elapsed += Time.deltaTime;
-                float t = elapsed / life;
+                float t = Mathf.Clamp01(elapsed / life);
                 float sz = Mathf.Lerp(startSz, startSz * 2.8f, Mathf.Sqrt(t));
                 puff.transform.localScale = new Vector3(sz, sz * 0.55f, 1f);
                 sr.color = new Color(init.r, init.g, init.b, init.a * (1f - t));
@@ -997,7 +1012,7 @@ namespace ShadowFight2D.VFX
             while (elapsed < duration)
             {
                 elapsed += Time.deltaTime;
-                float t = elapsed / duration;
+                float t = Mathf.Clamp01(elapsed / duration);
                 float easedT = Mathf.Sin(t * Mathf.PI * 0.5f);
                 obj.transform.position = Vector3.Lerp(startPos, endPos, easedT);
                 shadowObj.transform.position = obj.transform.position + new Vector3(0.06f, -0.06f, 0);

@@ -51,7 +51,15 @@ namespace ShadowFight2D.Story
             get
             {
                 EnsureLoaded();
-                return DemoUnlockAll ? StoryDatabase.TOTAL_STAGES : _highestUnlockedStage;
+                int cap = StoryDatabase.EffectivePlayableStages;
+                if (DemoUnlockAll) return cap;
+                int effectiveUnlocked = _highestUnlockedStage;
+                // Auto-unlock Stage 21 for players who already beat Stage 20 once the Final Boss seal is lifted!
+                if (!StoryDatabase.IsFinalBossSealed && _highestClearedStage >= 20 && effectiveUnlocked < StoryDatabase.TOTAL_STAGES)
+                {
+                    effectiveUnlocked = StoryDatabase.TOTAL_STAGES;
+                }
+                return Mathf.Min(effectiveUnlocked, cap);
             }
         }
 
@@ -60,7 +68,8 @@ namespace ShadowFight2D.Story
             get
             {
                 EnsureLoaded();
-                return DemoUnlockAll ? StoryDatabase.TOTAL_STAGES : _highestClearedStage;
+                int cap = StoryDatabase.EffectivePlayableStages;
+                return DemoUnlockAll ? cap : Mathf.Min(_highestClearedStage, cap);
             }
         }
 
@@ -69,6 +78,7 @@ namespace ShadowFight2D.Story
             get
             {
                 EnsureLoaded();
+                if (StoryDatabase.IsFinalBossSealed) return false;
                 return DemoUnlockAll || _highestClearedStage >= StoryDatabase.TOTAL_STAGES;
             }
         }
@@ -114,27 +124,31 @@ namespace ShadowFight2D.Story
         public static bool IsStageUnlocked(int stageNumber)
         {
             EnsureLoaded();
-            if (DemoUnlockAll) return stageNumber >= 1 && stageNumber <= StoryDatabase.TOTAL_STAGES;
-            return stageNumber >= 1 && stageNumber <= _highestUnlockedStage;
+            if (StoryDatabase.IsFinalBossStageSealed(stageNumber)) return false;
+            if (DemoUnlockAll) return stageNumber >= 1 && stageNumber <= StoryDatabase.EffectivePlayableStages;
+            return stageNumber >= 1 && stageNumber <= HighestUnlockedStage;
         }
 
         public static bool IsStageCleared(int stageNumber)
         {
             EnsureLoaded();
-            if (DemoUnlockAll) return stageNumber >= 1 && stageNumber <= StoryDatabase.TOTAL_STAGES;
+            if (StoryDatabase.IsFinalBossStageSealed(stageNumber)) return false;
+            if (DemoUnlockAll) return stageNumber >= 1 && stageNumber <= StoryDatabase.EffectivePlayableStages;
             return stageNumber >= 1 && stageNumber <= _highestClearedStage;
         }
 
         /// <summary>
         /// Chapter 1 is always visible. Chapters 2..6 stay hidden ("???") until the player
         /// unlocks at least the first stage of that chapter (or enables DemoUnlockAll).
+        /// Chapter 6 stays sealed while StoryDatabase.IsFinalBossSealed is true.
         /// </summary>
         public static bool IsChapterVisible(int chapterIndex)
         {
             EnsureLoaded();
+            if (StoryDatabase.IsFinalBossChapterSealed(chapterIndex)) return false;
             if (DemoUnlockAll || chapterIndex <= 1) return true;
             StoryChapterInfo chapter = StoryDatabase.GetChapter(chapterIndex);
-            return chapter != null && _highestUnlockedStage >= chapter.startStage;
+            return chapter != null && HighestUnlockedStage >= chapter.startStage;
         }
 
         /// <summary>
@@ -143,6 +157,7 @@ namespace ShadowFight2D.Story
         public static bool IsChapterLoreUnlocked(int chapterIndex)
         {
             EnsureLoaded();
+            if (StoryDatabase.IsFinalBossChapterSealed(chapterIndex)) return false;
             if (DemoUnlockAll) return true;
             int bit = 1 << Mathf.Clamp(chapterIndex, 0, 30);
             return (_completedChaptersMask & bit) != 0;
@@ -261,14 +276,14 @@ namespace ShadowFight2D.Story
                 // Return realistic StoryCompletionResult so post-battle Cutscenes & Ending play 100%,
                 // while leaving PlayerPrefs / real player progression completely untouched!
                 result.isFirstClear = stage.stageNumber > _highestClearedStage;
-                result.nextUnlockedStage = Mathf.Min(StoryDatabase.TOTAL_STAGES, stage.stageNumber + 1);
+                result.nextUnlockedStage = Mathf.Min(StoryDatabase.EffectivePlayableStages, stage.stageNumber + 1);
                 StoryChapterInfo demoCh = StoryDatabase.GetChapter(stage.chapterIndex);
                 if (demoCh != null && stage.stageNumber >= demoCh.endStage)
                 {
                     result.unlockedChapterLore = true;
                     result.completedChapterIndex = stage.chapterIndex;
                 }
-                if (stage.stageNumber >= StoryDatabase.TOTAL_STAGES)
+                if (!StoryDatabase.IsFinalBossSealed && stage.stageNumber >= StoryDatabase.TOTAL_STAGES)
                 {
                     result.completedEntireStory = true;
                 }
@@ -281,7 +296,7 @@ namespace ShadowFight2D.Story
                 _highestClearedStage = stage.stageNumber;
             }
 
-            int nextStage = Mathf.Min(StoryDatabase.TOTAL_STAGES, stage.stageNumber + 1);
+            int nextStage = Mathf.Min(StoryDatabase.EffectivePlayableStages, stage.stageNumber + 1);
             if (nextStage > _highestUnlockedStage)
             {
                 _highestUnlockedStage = nextStage;

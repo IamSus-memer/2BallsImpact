@@ -1500,7 +1500,8 @@ namespace ShadowFight2D.Arena
             if (currentArenaType == Core.ArenaType.VolcanicCanyon)
             {
                 float absX = Mathf.Abs(f.transform.position.x);
-                bool inThermalGeyser = Mathf.Abs(absX - 11.8f) <= 2.1f && f.transform.position.y <= 3.2f;
+                // Matches outer flank ThermalGeyserVent visual mounts at x = ±13.6m (completely clear of all 5 platforms!)
+                bool inThermalGeyser = Mathf.Abs(absX - 13.6f) <= 2.0f && f.transform.position.y <= 3.2f;
                 if (inThermalGeyser)
                 {
                     f.speedMultiplier = 1.30f;
@@ -2057,6 +2058,15 @@ namespace ShadowFight2D.Arena
 
         private void BuildCyberCityBackground()
         {
+            Color neonCyan = new Color(0.00f, 0.90f, 1.00f);
+            Color cyberMag = new Color(0.90f, 0.22f, 0.98f);
+            Color cyberFog = new Color(0.05f, 0.14f, 0.28f, 0.24f);
+            if (ArenaVisualCraft.TryMountPanoramicArtBackdrop(_arenaRoot, 4, arenaWidth, groundY, cyberFog))
+            {
+                ArenaVisualCraft.EnhanceArenaAtmosphereAndVFX(_arenaRoot, 4, arenaWidth, groundY, neonCyan, cyberMag, cyberFog);
+                return;
+            }
+
             GameObject sky = new GameObject("CyberNightSky");
             sky.transform.SetParent(_arenaRoot, false);
             sky.transform.position = new Vector3(0, 5.5f, 15f);
@@ -2739,6 +2749,15 @@ namespace ShadowFight2D.Arena
 
         private void BuildAncientTempleBackground()
         {
+            Color bloodRed = new Color(0.92f, 0.14f, 0.22f);
+            Color moonGold = new Color(1.00f, 0.48f, 0.28f);
+            Color bloodFog = new Color(0.28f, 0.03f, 0.06f, 0.24f);
+            if (ArenaVisualCraft.TryMountPanoramicArtBackdrop(_arenaRoot, 2, arenaWidth, groundY, bloodFog))
+            {
+                ArenaVisualCraft.EnhanceArenaAtmosphereAndVFX(_arenaRoot, 2, arenaWidth, groundY, bloodRed, moonGold, bloodFog);
+                return;
+            }
+
             BuildFullBleedSky(
                 "BloodMoonNightSky",
                 new Color(0.32f, 0.06f, 0.07f),
@@ -3355,6 +3374,15 @@ namespace ShadowFight2D.Arena
 
         private void BuildMysticWaterfallBackground()
         {
+            Color jadeCyan = new Color(0.24f, 0.92f, 0.96f);
+            Color mistWhite = new Color(0.76f, 1.00f, 0.94f);
+            Color waterfallFog = new Color(0.05f, 0.24f, 0.28f, 0.22f);
+            if (ArenaVisualCraft.TryMountPanoramicArtBackdrop(_arenaRoot, 1, arenaWidth, groundY, waterfallFog))
+            {
+                ArenaVisualCraft.EnhanceArenaAtmosphereAndVFX(_arenaRoot, 1, arenaWidth, groundY, jadeCyan, mistWhite, waterfallFog);
+                return;
+            }
+
             BuildFullBleedSky(
                 "MoonlitValleyNightSky",
                 new Color(0.18f, 0.44f, 0.52f),
@@ -3695,16 +3723,18 @@ namespace ShadowFight2D.Arena
             BuildSubtleEdgeMarker("VolcanoEdgeLeft", -arenaWidth * 0.5f + 0.08f, new Color(1f, 0.42f, 0.10f));
             BuildSubtleEdgeMarker("VolcanoEdgeRight", arenaWidth * 0.5f - 0.08f, new Color(1f, 0.42f, 0.10f));
 
-            BuildVolcanicBasaltPlatform("LavaPlat_LowLeft", -6.2f, -1.55f, 5.0f, 0.46f, 1);
-            BuildVolcanicBasaltPlatform("LavaPlat_LowRight", 6.2f, -1.55f, 5.0f, 0.46f, 2);
-            BuildVolcanicBasaltPlatform("LavaPlat_MidLeft", -11.2f, 0.85f, 4.8f, 0.46f, 3);
-            BuildVolcanicBasaltPlatform("LavaPlat_MidRight", 11.2f, 0.85f, 4.8f, 0.46f, 4);
-            BuildVolcanicBasaltPlatform("LavaPlat_UpperLeft", -4.6f, 1.45f, 4.2f, 0.46f, 5);
-            BuildVolcanicBasaltPlatform("LavaPlat_UpperRight", 4.6f, 1.45f, 4.2f, 0.46f, 6);
-            BuildVolcanicBasaltPlatform("LavaPlat_CraterApex", 0f, 3.35f, 4.8f, 0.46f, 7);
+            // 5 balanced anti-stuck volcanic platforms in a clean open pyramid layout:
+            // - 12.8m wide open central ground lane for Elite 3 ForgeQuake & Magma Geysers
+            // - Clear vertical step spacing (2.15m -> 2.50m -> 2.20m) with zero overhang above Thermal Geyser vents!
+            BuildVolcanicBasaltPlatform("LavaPlat_LowLeft", -8.6f, -1.65f, 4.4f, 0.46f, 1);
+            BuildVolcanicBasaltPlatform("LavaPlat_LowRight", 8.6f, -1.65f, 4.4f, 0.46f, 2);
+            BuildVolcanicBasaltPlatform("LavaPlat_MidLeft", -4.2f, 0.85f, 3.8f, 0.46f, 3);
+            BuildVolcanicBasaltPlatform("LavaPlat_MidRight", 4.2f, 0.85f, 3.8f, 0.46f, 4);
+            BuildVolcanicBasaltPlatform("LavaPlat_CraterApex", 0f, 3.05f, 4.4f, 0.46f, 5);
 
-            BuildThermalGeyserVent(0, new Vector2(-11.8f, -3.75f));
-            BuildThermalGeyserVent(1, new Vector2(11.8f, -3.75f));
+            // Outer flank Thermal Geyser vents placed under completely open sky (x = ±13.6m, clear of all platforms!)
+            BuildThermalGeyserVent(0, new Vector2(-13.6f, -3.75f));
+            BuildThermalGeyserVent(1, new Vector2(13.6f, -3.75f));
             BuildVolcanicMagmaCore(_shrinePosition);
             BuildVolcanicCanyonBackground();
 
@@ -3985,6 +4015,15 @@ namespace ShadowFight2D.Arena
 
         private void BuildVolcanicCanyonBackground()
         {
+            Color moltenOrange = new Color(1.00f, 0.42f, 0.10f);
+            Color emberGold = new Color(1.00f, 0.80f, 0.26f);
+            Color lavaFog = new Color(0.32f, 0.08f, 0.03f, 0.24f);
+            if (ArenaVisualCraft.TryMountPanoramicArtBackdrop(_arenaRoot, 3, arenaWidth, groundY, lavaFog))
+            {
+                ArenaVisualCraft.EnhanceArenaAtmosphereAndVFX(_arenaRoot, 3, arenaWidth, groundY, moltenOrange, emberGold, lavaFog);
+                return;
+            }
+
             BuildFullBleedSky(
                 "VolcanicAshStormSky",
                 new Color(0.62f, 0.16f, 0.05f),
@@ -4470,6 +4509,15 @@ namespace ShadowFight2D.Arena
 
         private void BuildCosmicGalaxyBackground()
         {
+            Color astralBlue = new Color(0.56f, 0.86f, 1.00f);
+            Color starGold = new Color(1.00f, 0.84f, 0.34f);
+            Color spaceFog = new Color(0.08f, 0.06f, 0.24f, 0.22f);
+            if (ArenaVisualCraft.TryMountPanoramicArtBackdrop(_arenaRoot, 5, arenaWidth, groundY, spaceFog))
+            {
+                ArenaVisualCraft.EnhanceArenaAtmosphereAndVFX(_arenaRoot, 5, arenaWidth, groundY, astralBlue, starGold, spaceFog);
+                return;
+            }
+
             BuildFullBleedSky(
                 "DeepSpaceVoidBackdrop",
                 new Color(0.065f, 0.028f, 0.155f),

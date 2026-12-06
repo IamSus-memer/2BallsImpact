@@ -1037,11 +1037,11 @@ namespace ShadowFight2D.UI
             float netBarW = w * 0.98f;
             DrawMirrorNetworkBar(new Rect((w - netBarW) * 0.5f, 48f, netBarW, 74f));
 
-            // Unified 2-Column Loadout Panel (~2/3 height, vertically centered, no wasted space)
+            // Unified 2-Column Loadout Panel (spacious 86% height so zero labels/stats/hints clip!)
             float availH = h - 128f - 64f;
-            float panelHeight = Mathf.Clamp(availH * 0.68f, 420f, availH);
+            float panelHeight = Mathf.Clamp(availH * 0.86f, 470f, availH - 6f);
             float topY = 128f + (availH - panelHeight) * 0.5f;
-            float maxPanelW = Mathf.Max(w * 0.72f, panelHeight * 1.95f);
+            float maxPanelW = Mathf.Max(w * 0.82f, panelHeight * 1.78f);
             float panelWidth = Mathf.Min(w - 24f, maxPanelW);
             float marginX = (w - panelWidth) * 0.5f;
 
@@ -1195,11 +1195,11 @@ namespace ShadowFight2D.UI
             GUI.Label(new Rect(0, 44f, w, 20f), liveVoteStatus, voteHeaderStyle);
 
             // NOTE: In offline mode, NO Mirror Network Bar is rendered!
-            // Compact ~2/3 height vertically centered to eliminate empty space
+            // Spacious 86% height vertically centered so all 7 rows, weapon stats & hints fit with zero clipping!
             float gap = 14f;
             float panelWidth = (w - gap * 3f) * 0.5f;
             float availH = h - 68f - 64f;
-            float panelHeight = Mathf.Clamp(availH * 0.67f, 420f, availH);
+            float panelHeight = Mathf.Clamp(availH * 0.86f, 480f, availH - 6f);
             float topY = 68f + (availH - panelHeight) * 0.5f;
             float p1X = gap;
             float p2X = gap * 2f + panelWidth;
@@ -3479,7 +3479,8 @@ namespace ShadowFight2D.UI
             {
                 if (projs[i] != null && projs[i].gameObject != null)
                 {
-                    Destroy(projs[i].gameObject);
+                    if (Application.isPlaying) Destroy(projs[i].gameObject);
+                    else DestroyImmediate(projs[i].gameObject);
                 }
             }
         }

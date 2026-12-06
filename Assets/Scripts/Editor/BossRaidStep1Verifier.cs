@@ -420,8 +420,8 @@ namespace ShadowFight2D.Editor
                 // 6. Zero Regression checks on existing Story & PvP arenas inside Unity Engine
                 builder.RebuildArena(ArenaType.ChaosThrone);
                 Physics2D.SyncTransforms();
-                Check(Mathf.Approximately(builder.arenaWidth, 50f) && builder.oneWayPlatforms.Count == 2,
-                    "Regression: ChaosThrone remains 50m with 2 wing platforms");
+                Check(Mathf.Approximately(builder.arenaWidth, 50f) && builder.oneWayPlatforms.Count == 3,
+                    "Regression: ChaosThrone remains 50m with 3 symmetrical golden platforms");
 
                 builder.RebuildStoryPathArena(1);
                 Physics2D.SyncTransforms();

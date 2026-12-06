@@ -151,6 +151,14 @@ namespace ShadowFight2D.Raid
         public const float ENRAGE_BURST_PARTY_HEAL = 100f;
         public const float ENRAGE_BOSS_SPEED_BONUS = 0.08f;
 
+        /// <summary>
+        /// True when the Final Boss Raid is temporarily sealed via StoryDatabase.SEAL_FINAL_BOSS_FOR_PUBLIC_RELEASE.
+        /// </summary>
+        public static bool IsBossSealed(RaidBossId bossId)
+        {
+            return StoryDatabase.IsFinalBossSealed && bossId == RaidBossId.FinalBoss_CorruptedKing;
+        }
+
         public static readonly RaidBossEntry[] Bosses = new RaidBossEntry[]
         {
             new RaidBossEntry

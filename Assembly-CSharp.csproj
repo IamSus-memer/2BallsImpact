@@ -81,6 +81,7 @@
     <Compile Include="Assets\Scripts\Network\ShadowNetworkController.cs" />
     <Compile Include="Assets\Scripts\Network\ShadowNetworkManager.cs" />
     <Compile Include="Assets\Scripts\VFX\ProceduralSprites.cs" />
+    <Compile Include="Assets\Scripts\VFX\ProceduralSprites.BossCraft.cs" />
     <Compile Include="Assets\Scripts\VFX\CustomGameIcons.cs" />
     <Compile Include="Assets\Scripts\Raid\BossRaidTypes.cs" />
     <Compile Include="Assets\Scripts\Core\InputHelper.cs" />

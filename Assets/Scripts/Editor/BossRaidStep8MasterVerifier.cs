@@ -47,6 +47,7 @@ namespace ShadowFight2D.Editor
 
             try
             {
+                Story.StoryDatabase.IsFinalBossSealed = false; // Verify full Final Boss Raid master flow even while public seal is active
                 // -----------------------------------------------------------------
                 // A. REGRESSION CHECKS: STORY MODE (21 STAGES), PVP 5 MAPS, TRAINING
                 // -----------------------------------------------------------------
@@ -208,6 +209,7 @@ namespace ShadowFight2D.Editor
             }
             finally
             {
+                Story.StoryDatabase.ResetFinalBossSealToDefault();
                 if (BossRaidManager.IsRaidActiveGlobal)
                 {
                     BossRaidManager.Instance.CleanupRaid(restorePvpDefaults: true);

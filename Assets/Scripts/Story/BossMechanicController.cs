@@ -1042,7 +1042,10 @@ namespace ShadowFight2D.Story
             // BEAT 3 (1.70s CLIMAX): FULL-TIME RESTORE + BLINDING FLASH + PALACE SHATTERS INTO CHAOS THRONE
             // =========================================================================
             _phaseCinematicOwnsTimeScale = false;
-            Time.timeScale = 1.0f;
+            if (UI.FightHUD.Instance == null || UI.FightHUD.Instance.matchState != MatchState.Paused)
+            {
+                Time.timeScale = 1.0f;
+            }
             boss.transform.position = originPos;
             boss.currentHealth = p2MaxHp;
 

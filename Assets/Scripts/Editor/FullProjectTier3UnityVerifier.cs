@@ -53,6 +53,7 @@ namespace ShadowFight2D.Editor
 
             try
             {
+                Story.StoryDatabase.IsFinalBossSealed = false; // Verify full Final Boss engine even while public seal is active
                 // 0. Mirror IL Weaver Init
                 Type genType = typeof(ShadowNetworkManager).Assembly.GetType("Mirror.GeneratedNetworkCode");
                 MethodInfo initMethod = genType?.GetMethod("InitReadWriters", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
@@ -247,6 +248,7 @@ namespace ShadowFight2D.Editor
             }
             finally
             {
+                Story.StoryDatabase.ResetFinalBossSealToDefault();
                 DemoModConfig.ResetAllMods();
                 StoryProgressManager.DemoUnlockAll = prevDemoUnlock;
                 if (BossRaidManager.IsRaidActiveGlobal)

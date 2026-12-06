@@ -161,13 +161,13 @@ namespace ShadowFight2D.Editor
             for (int i = 0; i < portraits.Length; i++)
                 if (ArtAssetLoader.LoadPortraitTexture(portraits[i]) != null) portLoaded++;
 
-            string[] bossKeys = {
-                "boss_elite1_wind", "boss_elite2_bloodmoon", "boss_elite3_forge",
-                "boss_elite4_cyber", "boss_elite5_astral", "boss_final_p1_emperor", "boss_final_p2_void"
+            string[] accKeys = {
+                "acc_elite1_wind", "acc_elite2_bloodmoon", "acc_elite3_forge",
+                "acc_elite4_cyber", "acc_elite5_astral", "acc_final_p1_emperor", "acc_final_p2_void"
             };
-            int bossLoaded = 0;
-            for (int i = 0; i < bossKeys.Length; i++)
-                if (ArtAssetLoader.LoadBossSprite(bossKeys[i]) != null) bossLoaded++;
+            int accLoaded = 0;
+            for (int i = 0; i < accKeys.Length; i++)
+                if (ArtAssetLoader.LoadAccessorySprite(accKeys[i]) != null) accLoaded++;
 
             string[] arenaKeys = {
                 "arena_ch1_bamboo_gate", "arena_ch2_blood_shrine", "arena_ch3_obsidian_forge",
@@ -186,9 +186,9 @@ namespace ShadowFight2D.Editor
             for (int i = 0; i < storyWeapons.Length; i++)
                 if (ArtAssetLoader.LoadWeaponSprite(storyWeapons[i]) != null) weaponsLoaded++;
 
-            Check("Complete 39/39 Art Suite Loadable (5 Cutscenes, 13 Portraits, 7 Boss PNGs, 7 Arenas, 7 Weapons)",
-                csLoaded == 5 && portLoaded == 13 && bossLoaded == 7 && arenaLoaded == 7 && weaponsLoaded == 7,
-                $"cutscenes={csLoaded}/5, portraits={portLoaded}/13, bosses={bossLoaded}/7, arenas={arenaLoaded}/7, weapons={weaponsLoaded}/7");
+            Check("Complete 39/39 V3 Art Suite Loadable (5 Cutscenes, 13 Portraits, 7 Sphere Accessories, 7 Arenas, 7 Weapons)",
+                csLoaded == 5 && portLoaded == 13 && accLoaded == 7 && arenaLoaded == 7 && weaponsLoaded == 7,
+                $"cutscenes={csLoaded}/5, portraits={portLoaded}/13, accessories={accLoaded}/7, arenas={arenaLoaded}/7, weapons={weaponsLoaded}/7");
         }
 
         private static void VerifyAll7BossV2RigsAnd11WeaponTrails()
@@ -206,22 +206,29 @@ namespace ShadowFight2D.Editor
                 CircleCollider2D col = host.AddComponent<CircleCollider2D>();
                 col.radius = 0.55f;
                 Rigidbody2D rb = host.AddComponent<Rigidbody2D>();
+                SpriteRenderer bodySr = host.AddComponent<SpriteRenderer>();
+                bodySr.enabled = true;
                 GameObject decor = new GameObject("Decor");
                 decor.transform.SetParent(host.transform, false);
 
-                BossVisualOverhaulRig rig = BossVisualOverhaulRig.AttachToBoss(decor.transform, bossSkins[i], null, null, null, rb);
+                BossVisualOverhaulRig rig = BossVisualOverhaulRig.AttachToBoss(decor.transform, bossSkins[i], bodySr, null, null, rb);
+                bool spherePreserved = bodySr.enabled && rig != null && !rig.HasHighResBossArt && !rig.HasHighResAccessory && rig.HasProceduralCraftRig;
+                bool isFinal = bossSkins[i] == SkinType.BossEmperor || bossSkins[i] == SkinType.BossVoidSovereign;
+                bool auraMultOk = rig != null && Mathf.Approximately(rig.AuraScaleMultiplier, isFinal ? 1.50f : 1.25f);
+                bool capeOk = bossSkins[i] != SkinType.BossEmperor || rig.HasBossEmperorCape;
+                bool demonWingsOk = bossSkins[i] != SkinType.BossVoidSovereign || rig.HasBossDemonWings;
                 bool hasOuter = decor.transform.Find("BossV2_OverhaulVisualRig/BossOuterVfxHalo") != null;
                 bool hasInner = decor.transform.Find("BossV2_OverhaulVisualRig/BossInnerVfxHalo") != null;
                 bool hasRim = decor.transform.Find("BossV2_OverhaulVisualRig/BossRimOutline") != null;
                 bool hasPs = decor.GetComponentInChildren<ParticleSystem>() != null;
                 bool colIntact = Mathf.Approximately(col.radius, 0.55f) && host.transform.localScale == Vector3.one;
 
-                if (rig != null && rig.HasHighResBossArt && hasOuter && hasInner && hasRim && hasPs && colIntact) rigsOk++;
+                if (spherePreserved && auraMultOk && capeOk && demonWingsOk && hasOuter && hasInner && hasRim && hasPs && colIntact) rigsOk++;
                 UnityEngine.Object.DestroyImmediate(host);
             }
-            Check("All 7 Boss & Elite V2 Visual Rigs (7/7 High-Res PNG + Kenney HDR Halos + Rim + PS + Hitbox Intact)",
+            Check("All 7 Boss & Elite V4 Procedural Geometric Sphere Rigs (Zero PNG Stickers + P1 Cape + P2 Demon Wings + Aura +25%/+50%)",
                 rigsOk == bossSkins.Length,
-                $"{rigsOk}/{bossSkins.Length} Boss rigs verified");
+                $"{rigsOk}/{bossSkins.Length} Boss sphere rigs verified");
 
             WeaponType[] allWeapons = (WeaponType[])Enum.GetValues(typeof(WeaponType));
             int trailsOk = 0;
@@ -255,22 +262,26 @@ namespace ShadowFight2D.Editor
             Check("StoryPath (Chapters 1..5) V2 Sculpted Tiles, HDR VFX, ParticleSystem & Collider Invariant",
                 storyOk == 5, $"{storyOk}/5 chapters verified");
 
-            // 2. ChaosThrone Phase 1 -> Phase 2 Morph
+            // 2. ChaosThrone Phase 1 -> Phase 2 Morph + 3 Symmetrical Golden Platforms
             ab.currentArenaType = ArenaType.ChaosThrone;
             ab.BuildArena();
             Transform p1TilesTr = FindDescendantByName(ab.transform, "PalaceIntactFloorTiles");
             Transform p2TilesTr = FindDescendantByName(ab.transform, "PalaceRuinedFloorTiles");
             bool p1ActiveBefore = p1TilesTr != null && p1TilesTr.gameObject.activeInHierarchy;
             bool p2InactiveBefore = p2TilesTr != null && !p2TilesTr.gameObject.activeInHierarchy;
+            bool has3GoldenPlats = ab.oneWayPlatforms.Count == 3
+                && FindDescendantByName(ab.transform, "ThroneWingPlat_Left") != null
+                && FindDescendantByName(ab.transform, "ThroneWingPlat_Right") != null
+                && FindDescendantByName(ab.transform, "ThroneCenterPlat_Apex") != null;
             bool p1Col = AreAllBoxCollidersScaleOne(ab.transform);
             ab.TriggerChaosThroneMorph();
             bool p2Morphed = ab.IsChaosThroneMorphed;
             bool p1InactiveAfter = p1TilesTr != null && !p1TilesTr.gameObject.activeInHierarchy;
             bool p2ActiveAfter = p2TilesTr != null && p2TilesTr.gameObject.activeInHierarchy;
             bool p2Col = AreAllBoxCollidersScaleOne(ab.transform);
-            Check("ChaosThrone 50m V2 Phase 1 -> Phase 2 Morph + Floor Shatter + Collider Invariant",
-                p1ActiveBefore && p2InactiveBefore && p1Col && p2Morphed && p1InactiveAfter && p2ActiveAfter && p2Col,
-                $"p1Before={p1ActiveBefore}, p2Morphed={p2Morphed}, p2After={p2ActiveAfter}, colClean={p1Col && p2Col}");
+            Check("ChaosThrone 50m V4 Phase 1->2 Morph + 3 Symmetrical Golden Platforms + Collider Invariant",
+                p1ActiveBefore && p2InactiveBefore && has3GoldenPlats && p1Col && p2Morphed && p1InactiveAfter && p2ActiveAfter && p2Col,
+                $"p1Before={p1ActiveBefore}, plats={ab.oneWayPlatforms.Count}/3, p2Morphed={p2Morphed}, colClean={p1Col && p2Col}");
 
             // 3. RaidArena (50m, Chapters 1..5)
             int raidOk = 0;
@@ -298,21 +309,21 @@ namespace ShadowFight2D.Editor
                 hasShader && hasMainTex,
                 $"shader={(addMat != null && addMat.shader != null ? addMat.shader.name : "null")}, hasMainTex={hasMainTex}");
 
-            // 2. High-Res Boss Art HitFlash Tint Hook (Elite 1 PNG)
+            // 2. V4 Procedural Boss Craft HitFlash Tint Hook (Boss P1 Flowing Cape + Boss P2 Demon Wings)
             GameObject bossGo = new GameObject("TestBossArtTint");
             SpriteRenderer bodySr = bossGo.AddComponent<SpriteRenderer>();
-            BossVisualOverhaulRig rig = BossVisualOverhaulRig.AttachToBoss(bossGo.transform, SkinType.BossBrother, bodySr, null, null, null);
+            BossVisualOverhaulRig rig = BossVisualOverhaulRig.AttachToBoss(bossGo.transform, SkinType.BossEmperor, bodySr, null, null, null);
             bool tintOk = false;
-            if (rig != null && rig.HasHighResBossArt)
+            if (rig != null && rig.HasProceduralCraftRig && rig.HasBossEmperorCape && bodySr.enabled)
             {
                 Color testRed = new Color(1f, 0.3f, 0.3f, 1f);
                 rig.SetArtTint(testRed);
-                Transform artTr = FindDescendantByName(rig.transform, "BossHighResArtBody");
-                SpriteRenderer artSr = artTr != null ? artTr.GetComponent<SpriteRenderer>() : null;
-                tintOk = artSr != null && Mathf.Approximately(artSr.color.g, 0.3f);
+                Transform capeTr = FindDescendantByName(rig.transform, "EmperorFlowingCape_Outer");
+                SpriteRenderer capeSr = capeTr != null ? capeTr.GetComponent<SpriteRenderer>() : null;
+                tintOk = capeSr != null && Mathf.Approximately(capeSr.color.g, 0.3f);
             }
             UnityEngine.Object.DestroyImmediate(bossGo);
-            Check("High-Res Boss Art HitFlash/Death Tint Hook (Elite 1 PNG)", tintOk);
+            Check("V4 Procedural Boss Craft HitFlash/Death Tint Hook (Boss P1 Flowing Cape)", tintOk);
 
             // 3. Zero-Spoiler Pre-Battle Strings (Chapter 6 & ChaosThrone Title)
             Story.StoryChapterInfo ch6 = Story.StoryDatabase.GetChapter(6);
@@ -362,25 +373,68 @@ namespace ShadowFight2D.Editor
                 introPort == "portrait_boss_p1" && victoryPort == "portrait_boss_p2",
                 $"intro='{introPort}', victory='{victoryPort}'");
 
-            // 6. High-Res PNG Boss Mechanic Visual Overlays (Elite 4 CyberTitanArtHexShield & Boss P2 VoidArtBacklashCore)
+            // 6. Full V4 Procedural Geometric Boss Skins & Mechanic Visuals (Cyber Helm+HexShield, P1 Flowing Cape, P2 Demon Wings+VoidCore)
             var buildVisMi = typeof(Fighters.FighterController).GetMethod("BuildProceduralBody",
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             GameObject f4Go = new GameObject("TestElite4Overlay");
             Fighters.FighterController f4 = f4Go.AddComponent<Fighters.FighterController>();
             if (buildVisMi != null) buildVisMi.Invoke(f4, null);
             f4.ApplyCustomization(new Color(0f, 0.90f, 1f), SkinType.BossCyberCommander, 0);
-            bool hasCyberOverlay = FindDescendantByName(f4Go.transform, "CyberTitanArtHexShield") != null;
+            bool hasCyberOverlay = FindDescendantByName(f4Go.transform, "CyberTitanHexShield") != null
+                && FindDescendantByName(f4Go.transform, "CyberSamuraiGeometricHelm") != null;
             UnityEngine.Object.DestroyImmediate(f4Go);
 
             GameObject f6Go = new GameObject("TestBossP2Overlay");
             Fighters.FighterController f6 = f6Go.AddComponent<Fighters.FighterController>();
             if (buildVisMi != null) buildVisMi.Invoke(f6, null);
             f6.ApplyCustomization(new Color(0.95f, 0.16f, 0.48f), SkinType.BossVoidSovereign, 3);
-            bool hasVoidOverlay = FindDescendantByName(f6Go.transform, "VoidArtBacklashCore") != null;
+            bool hasVoidOverlay = FindDescendantByName(f6Go.transform, "VoidShadowHeartCore") != null
+                && FindDescendantByName(f6Go.transform, "VoidSovereignDemonHorns") != null
+                && FindDescendantByName(f6Go.transform, "VoidDemonWing_Left") != null
+                && FindDescendantByName(f6Go.transform, "VoidDemonWing_Right") != null;
             UnityEngine.Object.DestroyImmediate(f6Go);
-            Check("High-Res Boss PNG Mechanic Overlays (Elite 4 HexShield & Final Boss P2 BacklashCore)",
+            Check("V4 Procedural Geometric Boss Skins & Mechanic Visuals (CyberHelm+HexShield & VoidHorns+DemonWings+Core)",
                 hasCyberOverlay && hasVoidOverlay,
-                $"cyberShield={hasCyberOverlay}, voidCore={hasVoidOverlay}");
+                $"cyber={hasCyberOverlay}, voidDemonWingsAndCore={hasVoidOverlay}");
+
+            // 7. 5 Main Elite Arenas Panoramic Art Backdrops + Map 3 (VolcanicCanyon) 5 Platforms Check
+            GameObject mainAbGo = new GameObject("TestMainEliteArenas");
+            ArenaBuilder mainAb = mainAbGo.AddComponent<ArenaBuilder>();
+            ArenaType[] mainArenas = {
+                ArenaType.MysticWaterfall, ArenaType.AncientTemple, ArenaType.VolcanicCanyon,
+                ArenaType.CyberCity, ArenaType.CosmicGalaxy
+            };
+            int mainArtOk = 0;
+            int map3Plats = -1;
+            for (int i = 0; i < mainArenas.Length; i++)
+            {
+                mainAb.currentArenaType = mainArenas[i];
+                mainAb.BuildArena();
+                bool hasBackdrop = FindDescendantByName(mainAb.transform, $"ArenaArtBackdrop_{ArenaVisualCraft.GetArenaArtKey(i + 1)}") != null;
+                bool hasPs = mainAb.GetComponentInChildren<ParticleSystem>(true) != null;
+                if (hasBackdrop && hasPs) mainArtOk++;
+                if (mainArenas[i] == ArenaType.VolcanicCanyon) map3Plats = mainAb.oneWayPlatforms.Count;
+            }
+            UnityEngine.Object.DestroyImmediate(mainAbGo);
+            Check("All 5 Main Elite Arenas Mounted Panoramic Art Backdrops & Map 3 Keeps Exact 5 Platforms",
+                mainArtOk == 5 && map3Plats == 5,
+                $"mainArt={mainArtOk}/5, volcanicPlatforms={map3Plats}");
+
+            // 8. Enemy Dialogue Theme Colors Vary Per Chapter & Boss P2 Victory Name == Chúa Tể Hỗn Mang
+            var colorMi = typeof(UI.FightHUD).GetMethod("ResolveEnemyDialogueAccentColor",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            GameObject colHudGo = new GameObject("TestHudColors");
+            UI.FightHUD colHud = colHudGo.AddComponent<UI.FightHUD>();
+            Color ch1Col = (Color)colorMi.Invoke(colHud, new object[] { Story.StoryDatabase.GetStage(4), Story.StoryDatabase.GetChapter(1), true });
+            Color ch3Col = (Color)colorMi.Invoke(colHud, new object[] { Story.StoryDatabase.GetStage(11), Story.StoryDatabase.GetChapter(3), true });
+            Color ch6VicCol = (Color)colorMi.Invoke(colHud, new object[] { st21, Story.StoryDatabase.GetChapter(6), true });
+            UnityEngine.Object.DestroyImmediate(colHudGo);
+            bool colorsDistinct = ch1Col != ch3Col && ch3Col != ch6VicCol && ch1Col != ch6VicCol;
+            bool p2VictoryNameOk = st21 != null && st21.victoryDialogue != null && st21.victoryDialogue.Length > 0
+                && st21.victoryDialogue[0].speaker == "Chúa Tể Hỗn Mang";
+            Check("Chapter-Themed Enemy Dialogue Colors (Victory/Intro) & Boss P2 Victory Speaker == Chúa Tể Hỗn Mang",
+                colorsDistinct && p2VictoryNameOk,
+                $"distinct={colorsDistinct}, p2Speaker='{(st21 != null && st21.victoryDialogue != null ? st21.victoryDialogue[0].speaker : "")}'");
 
             // 7. Creep vs Elite Damage Progression Sanity (no Creep dmgMult exceeds Chapter Elite 0.90x)
             bool creepBalanced = true;
@@ -395,6 +449,149 @@ namespace ShadowFight2D.Editor
             }
             Check("Story Creep Damage Progression Smooth (All Creeps <= 0.90x Elite Baseline)",
                 creepBalanced, $"maxCreepDmgMult={maxCreepDmg:F2}");
+
+            // 8. Mode-Switch Isolation: Boss P2 (+50% Glow Aura) -> Classic Player Skin cleanly resets Glow scale & Body color
+            GameObject swGo = new GameObject("TestBossToPlayerReset");
+            Fighters.FighterController swF = swGo.AddComponent<Fighters.FighterController>();
+            if (buildVisMi != null) buildVisMi.Invoke(swF, null);
+            swF.ApplyCustomization(new Color(0.95f, 0.16f, 0.48f), SkinType.BossVoidSovereign, 3);
+            Transform glowTr = FindDescendantByName(swGo.transform, "GlowAura");
+            bool bossGlowBoosted = glowTr != null && glowTr.localScale.x > 2.5f;
+            swF.ApplyCustomization(Color.cyan, SkinType.Classic, 0);
+            bool playerGlowReset = glowTr != null && Mathf.Approximately(glowTr.localScale.x, 1.6f);
+            bool bossRigRemoved = swGo.GetComponentInChildren<BossVisualOverhaulRig>(true) == null;
+            UnityEngine.Object.DestroyImmediate(swGo);
+            Check("Mode-Switch Isolation: Boss P2 (+50% Aura) -> Classic PvP Cleanly Resets GlowAura Scale (1.6x) & Rig",
+                bossGlowBoosted && playerGlowReset && bossRigRemoved,
+                $"bossBoosted={bossGlowBoosted}, resetTo1.6={playerGlowReset}, rigRemoved={bossRigRemoved}");
+
+            // 9. V4 Procedural Geometric Boss Craft HitFlash/Death Tint Sync across Die() & ResetForRound()
+            GameObject dieGo = new GameObject("TestBossAccessoryDeathTint");
+            Fighters.FighterController dieF = dieGo.AddComponent<Fighters.FighterController>();
+            if (buildVisMi != null) buildVisMi.Invoke(dieF, null);
+            dieF.ApplyCustomization(new Color(0.31f, 0.89f, 0.93f), SkinType.BossBrother, 0);
+            Transform hatT = FindDescendantByName(dieGo.transform, "BrotherDaoistConicalHat");
+            SpriteRenderer hatSR = hatT != null ? hatT.GetComponent<SpriteRenderer>() : null;
+            var dieMi = typeof(Fighters.FighterController).GetMethod("Die", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            if (dieMi != null) dieMi.Invoke(dieF, null);
+            bool fadedOnDeath = hatSR != null && hatSR.color.a < 0.6f;
+            dieF.ResetForRound(Vector3.zero);
+            bool restoredOnReset = hatSR != null && Mathf.Approximately(hatSR.color.a, 1f);
+            UnityEngine.Object.DestroyImmediate(dieGo);
+            Check("V4 Procedural Boss Geometric Craft Syncs Death Fade & Restores Full Alpha on Round Reset",
+                fadedOnDeath && restoredOnReset,
+                $"fadedOnDeath={fadedOnDeath}, restoredOnReset={restoredOnReset}");
+
+            // 10. Co-op Boss Raid Mirror Wire Round-Trip for New Elite 3 Vertical Magma Telegraph & Geyser VFX
+            var genType = typeof(Network.ShadowNetworkManager).Assembly.GetType("Mirror.GeneratedNetworkCode");
+            var initRw = genType?.GetMethod("InitReadWriters",
+                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            initRw?.Invoke(null, null);
+            var magMsg = new Network.RaidVfxEventMsg
+            {
+                vfxKind = Network.RaidVfxKind.ForgeMagmaGeyser,
+                posA = new Vector2(3.5f, -3.8f),
+                posB = new Vector2(2.1f, 8.5f),
+                param1 = 0.65f
+            };
+            Network.RaidVfxEventMsg decoded;
+            using (Mirror.NetworkWriterPooled writer = Mirror.NetworkWriterPool.Get())
+            {
+                writer.Write(magMsg);
+                using (Mirror.NetworkReaderPooled reader = Mirror.NetworkReaderPool.Get(writer.ToArraySegment()))
+                {
+                    decoded = reader.Read<Network.RaidVfxEventMsg>();
+                }
+            }
+            bool wireOk = decoded.vfxKind == Network.RaidVfxKind.ForgeMagmaGeyser
+                && Mathf.Approximately(decoded.posB.y, 8.5f)
+                && Mathf.Approximately(decoded.posB.x, 2.1f);
+            bool telConstOk = Network.RaidVfxKind.VerticalMagmaTelegraph == 25 && Network.RaidVfxKind.ForgeMagmaGeyser == 26;
+            Check("Co-op Boss Raid Mirror Wire Sync for New Elite 3 Vertical Magma Telegraph (25) & Geyser (26)",
+                wireOk && telConstOk, $"wireOk={wireOk}, kind={decoded.vfxKind}, h={decoded.posB.y}");
+
+            // 11. Map 3 (VolcanicCanyon) 5-Platform Collider, One-Way Effector & Jump Reachability Audit
+            GameObject m3Go = new GameObject("TestMap3Platforms");
+            ArenaBuilder m3Ab = m3Go.AddComponent<ArenaBuilder>();
+            m3Ab.currentArenaType = ArenaType.VolcanicCanyon;
+            m3Ab.BuildArena();
+            bool m3ColClean = AreAllBoxCollidersScaleOne(m3Ab.transform);
+            int m3Count = m3Ab.oneWayPlatforms.Count;
+            bool m3EffectorsOk = m3Count == 5;
+            float floorY = m3Ab.FloorTopY;
+            float lowestPlatY = float.MaxValue;
+            float highestPlatY = float.MinValue;
+            for (int pi = 0; pi < m3Count; pi++)
+            {
+                var bc = m3Ab.oneWayPlatforms[pi] as BoxCollider2D;
+                var eff = bc != null ? bc.GetComponent<PlatformEffector2D>() : null;
+                if (bc == null || eff == null || !bc.usedByEffector || !eff.useOneWay) m3EffectorsOk = false;
+                if (bc != null)
+                {
+                    lowestPlatY = Mathf.Min(lowestPlatY, bc.transform.position.y);
+                    highestPlatY = Mathf.Max(highestPlatY, bc.transform.position.y);
+                }
+            }
+            // Verify ZERO platform overhangs Thermal Geysers at x = ±13.6m (anti-stuck invariant!)
+            bool noGeyserOverhang = true;
+            for (int pi = 0; pi < m3Count; pi++)
+            {
+                var bc = m3Ab.oneWayPlatforms[pi] as BoxCollider2D;
+                if (bc != null)
+                {
+                    float px = bc.transform.position.x;
+                    float halfW = bc.size.x * 0.5f;
+                    if (Mathf.Abs(px - (-13.6f)) < halfW + 0.5f || Mathf.Abs(px - 13.6f) < halfW + 0.5f)
+                        noGeyserOverhang = false;
+                }
+            }
+            // Fighter jump reaches ~3.3m vertically per hop: Floor(-3.8)->Low(-1.65)=2.15m, Low->Mid(0.85)=2.50m, Mid->Apex(3.05)=2.20m
+            bool m3Reachable = (lowestPlatY - floorY) <= 3.1f && (highestPlatY - lowestPlatY) <= 5.2f;
+            UnityEngine.Object.DestroyImmediate(m3Go);
+            Check("Map 3 (VolcanicCanyon) 5 Platforms: Anti-Stuck Geyser Clearance, Collider Invariant & Jump Reachability",
+                m3ColClean && m3EffectorsOk && m3Reachable && noGeyserOverhang,
+                $"count={m3Count}, colClean={m3ColClean}, effOk={m3EffectorsOk}, clearOfGeysers={noGeyserOverhang}, lowStep={lowestPlatY - floorY:F2}m");
+
+            // 12. Adversarial Mid-Air Death Gravity Unlock & Full 26/26 RaidVfxKind Mirror Wire Sweep
+            GameObject airDieGo = new GameObject("TestMidAirDeathGravityUnlock");
+            Rigidbody2D airRb = airDieGo.AddComponent<Rigidbody2D>();
+            airRb.gravityScale = 0f;
+            Fighters.FighterController airF = airDieGo.AddComponent<Fighters.FighterController>();
+            var rbField = typeof(Fighters.FighterController).GetField("_rb", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            if (rbField != null) rbField.SetValue(airF, airRb);
+            airF.isStoryGravityLocked = true;
+            if (dieMi != null) dieMi.Invoke(airF, null);
+            bool airGravityUnlocked = !airF.isStoryGravityLocked && Mathf.Approximately(airRb.gravityScale, 3.6f) && airF.IsDead;
+            UnityEngine.Object.DestroyImmediate(airDieGo);
+
+            int vfxWirePassed = 0;
+            for (byte vk = 1; vk <= 26; vk++)
+            {
+                var outM = new Network.RaidVfxEventMsg
+                {
+                    vfxKind = vk,
+                    posA = new Vector2(vk * 0.5f, -2.0f),
+                    posB = new Vector2(2.0f, 8.5f),
+                    color = Color.yellow,
+                    param1 = 1.5f,
+                    param2 = 0.5f,
+                    intParam = vk,
+                    flag = (vk % 2 == 0),
+                    text = $"VFX_{vk}"
+                };
+                using (Mirror.NetworkWriterPooled w = Mirror.NetworkWriterPool.Get())
+                {
+                    w.Write(outM);
+                    using (Mirror.NetworkReaderPooled r = Mirror.NetworkReaderPool.Get(w.ToArraySegment()))
+                    {
+                        var inM = r.Read<Network.RaidVfxEventMsg>();
+                        if (inM.vfxKind == vk && inM.intParam == vk && inM.text == $"VFX_{vk}") vfxWirePassed++;
+                    }
+                }
+            }
+            Check("Adversarial Mid-Air Death Gravity Unlock & All 26/26 RaidVfxKind Mirror Wire Round-Trip",
+                airGravityUnlocked && vfxWirePassed == 26,
+                $"gravityUnlocked={airGravityUnlocked}, vfxWire={vfxWirePassed}/26");
         }
 
         private static int CountDescendantsByName(Transform root, string targetName)

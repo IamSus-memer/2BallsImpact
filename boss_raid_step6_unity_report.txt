@@ -1,6 +1,6 @@
 ﻿=== UNITY ENGINE VERIFICATION: BOSS RAID STEP 6 (VFX, SFX & WORLD ENTITY PROXIES) ===
 Unity Version: 6000.5.9f1
-Timestamp: 2026-12-05 23:24:50
+Timestamp: 2026-12-06 21:13:16
 
   [PASS] Mirror IL Weaver GeneratedNetworkCode.InitReadWriters() present
   [PASS] Mirror Weaver binary round-trip: RaidVfxEventMsg preserves all fields

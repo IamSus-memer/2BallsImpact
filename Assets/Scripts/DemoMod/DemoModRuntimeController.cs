@@ -184,7 +184,8 @@ namespace ShadowFight2D.DemoMod
         private void DrawActiveModCornerPill()
         {
             var tags = new List<string>(5);
-            if (DemoModConfig.UnlockAllStoryAndBosses) tags.Add("MỞ 21 MÀN");
+            if (DemoModConfig.UnlockAllStoryAndBosses)
+                tags.Add(Story.StoryDatabase.IsFinalBossSealed ? "MỞ 20 MÀN" : "MỞ 21 MÀN");
             if (DemoModConfig.UnlockAllWeaponsAndSkills) tags.Add("FULL VŨ KHÍ");
             if (DemoModConfig.IsCombatModAllowed)
             {
@@ -281,8 +282,11 @@ namespace ShadowFight2D.DemoMod
             sy += 24f;
 
             bool unlockStory = DemoModConfig.UnlockAllStoryAndBosses;
+            string unlockLabel = Story.StoryDatabase.IsFinalBossSealed
+                ? "🔓 Mở khóa 20 Màn (5 Chương & 5 Elite • Boss Cuối đang phong ấn)"
+                : "🔓 Mở khóa toàn bộ 21 Màn, 5 Elite, Boss Cuối & Cốt Truyện 6 Chương";
             if (DrawModToggleRow(new Rect(sec1.x + 10f, sy, sec1.width - 20f, 26f),
-                "🔓 Mở khóa toàn bộ 21 Màn, 5 Elite, Boss Cuối & Cốt Truyện 6 Chương", unlockStory, true))
+                unlockLabel, unlockStory, true))
             {
                 DemoModConfig.UnlockAllStoryAndBosses = !unlockStory;
             }

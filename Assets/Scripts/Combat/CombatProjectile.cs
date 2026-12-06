@@ -32,7 +32,7 @@ namespace ShadowFight2D.Combat
 
         private void Update()
         {
-            if (Time.timeScale == 0f || (UI.FightHUD.Instance != null && UI.FightHUD.Instance.matchState == Core.MatchState.Paused))
+            if (Time.timeScale == 0f || (UI.FightHUD.Instance != null && UI.FightHUD.Instance.matchState != Core.MatchState.Fighting))
                 return;
 
             transform.position += (Vector3)(velocity * Time.deltaTime);
@@ -91,18 +91,16 @@ namespace ShadowFight2D.Combat
 
                         if (ShadowVFXManager.Instance != null)
                         {
-                            ShadowVFXManager.Instance.SpawnHitSparks(transform.position, trailColor, isPiercing ? 18 : 12);
-                            ShadowVFXManager.Instance.SpawnImpactFlash(transform.position, trailColor, isPiercing ? 2.4f : 1.7f);
-                            ShadowVFXManager.Instance.SpawnShockwave(transform.position, trailColor, isPiercing ? 2.2f : 1.4f, 0.2f);
+                            ShadowVFXManager.Instance.SpawnHitSparks(transform.position, trailColor, isPiercing ? 12 : 7);
+                            if (isPiercing)
+                            {
+                                ShadowVFXManager.Instance.SpawnShockwave(transform.position, trailColor, 1.35f, 0.16f);
+                            }
                         }
                         ProceduralAudio.Play(SoundType.HitSlash, 0.85f);
 
                         if (!isPiercing)
                         {
-                            if (ShadowVFXManager.Instance != null)
-                            {
-                                ShadowVFXManager.Instance.SpawnFireBurst(transform.position, trailColor, 6, 0.75f);
-                            }
                             Destroy(gameObject);
                             return;
                         }

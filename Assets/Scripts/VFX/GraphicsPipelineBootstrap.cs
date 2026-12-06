@@ -188,7 +188,13 @@ namespace ShadowFight2D.VFX
         {
             Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
             bool isUrpParticle = shader != null;
+            if (shader == null && additive)
+            {
+                // Guaranteed bundled in Standalone builds via Assets/Resources/Shaders/SF2D_SpriteAdditiveHDR.shader
+                shader = Resources.Load<Shader>("Shaders/SF2D_SpriteAdditiveHDR");
+            }
             if (shader == null) shader = Shader.Find("Particles/Standard Unlit");
+            if (shader == null) shader = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default");
             if (shader == null) shader = Shader.Find("Sprites/Default");
 
             Material mat = new Material(shader);

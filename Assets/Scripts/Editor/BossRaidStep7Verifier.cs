@@ -37,6 +37,7 @@ namespace ShadowFight2D.Editor
 
             try
             {
+                Story.StoryDatabase.IsFinalBossSealed = false; // Verify full Final Boss Raid multi-bar engine even while public seal is active
                 // 1. Multi-bar color hierarchy verification (Bar 3 Violet != Bar 2 Amber != Bar 1 Crimson)
                 Color bar3 = FightHUD.GetRaidBossMultiBarColor(3, false);
                 Color bar2 = FightHUD.GetRaidBossMultiBarColor(2, false);
@@ -201,6 +202,7 @@ namespace ShadowFight2D.Editor
             }
             finally
             {
+                Story.StoryDatabase.ResetFinalBossSealToDefault();
                 if (BossRaidManager.IsRaidActiveGlobal)
                 {
                     BossRaidManager.Instance.CleanupRaid(restorePvpDefaults: false);

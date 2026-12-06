@@ -542,34 +542,34 @@ namespace ShadowFight2D.Fighters
                 _rb
             );
             _bossOverhaulRig = v2Rig;
-            if (v2Rig != null && v2Rig.HasHighResBossArt)
-            {
-                AttachHighResBossMechanicOverlays();
-                return;
-            }
+            bool hasHdAcc = v2Rig != null && v2Rig.HasHighResAccessory;
 
+            // ALWAYS build full 2D Shadow Sphere thematic layers (ribbons, cloaks, molten cracks,
+            // orbiting nodes/stars/shards, Titan Hex Shield, Void Backlash Core)!
+            // When an HD transparent PNG headgear/crown/mask accessory is mounted on the sphere,
+            // skip only redundant crude procedural hat/mask shapes while keeping all dynamic sphere craft.
             switch (skinType)
             {
                 case SkinType.BossBrother:
-                    BuildBossBrotherSkin();
+                    BuildBossBrotherSkin(hasHdAcc);
                     break;
                 case SkinType.BossBloodLeader:
-                    BuildBossBloodLeaderSkin();
+                    BuildBossBloodLeaderSkin(hasHdAcc);
                     break;
                 case SkinType.BossForgeMaster:
-                    BuildBossForgeMasterSkin();
+                    BuildBossForgeMasterSkin(hasHdAcc);
                     break;
                 case SkinType.BossCyberCommander:
-                    BuildBossCyberCommanderSkin();
+                    BuildBossCyberCommanderSkin(hasHdAcc);
                     break;
                 case SkinType.BossAstralGuardian:
-                    BuildBossAstralGuardianSkin();
+                    BuildBossAstralGuardianSkin(hasHdAcc);
                     break;
                 case SkinType.BossEmperor:
-                    BuildBossEmperorSkin();
+                    BuildBossEmperorSkin(hasHdAcc);
                     break;
                 case SkinType.BossVoidSovereign:
-                    BuildBossVoidSovereignSkin();
+                    BuildBossVoidSovereignSkin(hasHdAcc);
                     break;
 
                 default:
@@ -635,7 +635,7 @@ namespace ShadowFight2D.Fighters
             }
         }
 
-        private void BuildBossBrotherSkin()
+        private void BuildBossBrotherSkin(bool hasHdAcc = false)
         {
             Color ivory = new Color(0.95f, 0.98f, 1.00f);
             Color jade = new Color(0.31f, 0.89f, 0.93f);
@@ -684,24 +684,17 @@ namespace ShadowFight2D.Fighters
             jtsr.color = jade;
             jtsr.sortingOrder = 12;
 
-            // Noble Jade Headband & Golden Daoist Topknot Crown
-            GameObject headBand = new GameObject("BrotherHeadband");
-            headBand.transform.SetParent(_skinDecorRoot.transform, false);
-            headBand.transform.localPosition = new Vector3(0.02f, 0.34f, 0f);
-            headBand.transform.localScale = new Vector3(1.06f, 0.14f, 1f);
-            var hbsr = headBand.AddComponent<SpriteRenderer>();
-            hbsr.sprite = ProceduralSprites.GetRoundedRect(64, 16, 4);
-            hbsr.color = jade;
-            hbsr.sortingOrder = 12;
-
-            GameObject crownGem = new GameObject("BrotherGoldCrown");
-            crownGem.transform.SetParent(_skinDecorRoot.transform, false);
-            crownGem.transform.localPosition = new Vector3(0f, 0.56f, 0f);
-            crownGem.transform.localScale = new Vector3(0.42f, 0.36f, 1f);
-            var cgsr = crownGem.AddComponent<SpriteRenderer>();
-            cgsr.sprite = ProceduralSprites.GetDiamondStar(64);
-            cgsr.color = softGold;
-            cgsr.sortingOrder = 13;
+            // V4 High-Craft Geometric Daoist Conical Hat + Jade Headband Crest (zero PNG cutout artifacts!)
+            GameObject daoistHat = new GameObject("BrotherDaoistConicalHat");
+            daoistHat.transform.SetParent(_skinDecorRoot.transform, false);
+            daoistHat.transform.localPosition = new Vector3(0.02f, 0.34f, -0.01f);
+            daoistHat.transform.localScale = new Vector3(0.72f, 0.72f, 1f);
+            var dhsr = daoistHat.AddComponent<SpriteRenderer>();
+            dhsr.sprite = ProceduralSprites.GetDaoistConicalHat(256, 112);
+            dhsr.color = Color.white;
+            dhsr.sortingOrder = 13;
+            _bossOverhaulRig?.RegisterCraftTintRenderer(dhsr);
+            _bossOverhaulRig?.RegisterCraftTintRenderer(rmsr);
 
             // Dual flowing white silk ribbons behind him (animated automatically via _skinScarfTail)
             GameObject ribbonPivot = new GameObject("BrotherSilkRibbonPivot");
@@ -753,7 +746,7 @@ namespace ShadowFight2D.Fighters
         /// Elite 2 — Thủ Lĩnh Huyết Nguyệt: Dark Bloodmoon Demon Mask + #8A0303 Smoky Swirl Aura + Tattered Crimson Cloak.
         /// (4 floating Bloodmoon swords are built on WeaponVisualRenderer.BloodmoonKatana so Player unlock also displays them!)
         /// </summary>
-        private void BuildBossBloodLeaderSkin()
+        private void BuildBossBloodLeaderSkin(bool hasHdAcc = false)
         {
             Color bloodRed = new Color(0.54f, 0.012f, 0.012f);      // #8A0303
             Color brightCrimson = new Color(0.92f, 0.14f, 0.20f);
@@ -766,42 +759,37 @@ namespace ShadowFight2D.Fighters
             // Smoky Swirl Inner Ring
             GameObject smokeRing = new GameObject("BloodmoonSmokyRing");
             smokeRing.transform.SetParent(_skinDecorRoot.transform, false);
-            smokeRing.transform.localScale = Vector3.one * 1.38f;
+            smokeRing.transform.localScale = Vector3.one * 1.48f;
             var srsr = smokeRing.AddComponent<SpriteRenderer>();
             srsr.sprite = ProceduralSprites.GetRing(128, 0.18f);
             srsr.color = new Color(bloodRed.r, bloodRed.g, bloodRed.b, 0.85f);
             srsr.sortingOrder = 10;
 
-            // Bloodmoon Demon Mask
-            GameObject mask = new GameObject("BloodmoonDemonMask");
+            // V4 High-Craft Geometric Bloodmoon Oni Samurai Mask + Layered Crimson Shoulder Armor (scaled up to frame sphere boldly!)
+            GameObject mask = new GameObject("BloodmoonOniWarMask");
             mask.transform.SetParent(_skinDecorRoot.transform, false);
-            mask.transform.localPosition = new Vector3(0.16f, -0.04f, 0f);
-            mask.transform.localScale = new Vector3(0.86f, 0.78f, 1f);
+            mask.transform.localPosition = new Vector3(0.11f, 0.14f, -0.01f);
+            mask.transform.localScale = new Vector3(0.82f, 0.82f, 1f);
             var msr = mask.AddComponent<SpriteRenderer>();
-            msr.sprite = ProceduralSprites.GetDemonMask(96, 64);
-            msr.color = brightCrimson;
-            msr.sortingOrder = 12;
+            msr.sprite = ProceduralSprites.GetOniWarMask(192, 160);
+            msr.color = Color.white;
+            msr.sortingOrder = 13;
+            _bossOverhaulRig?.RegisterCraftTintRenderer(msr);
 
-            // Curved Bloodmoon Horns
-            GameObject hornF = new GameObject("BloodHornFront");
-            hornF.transform.SetParent(_skinDecorRoot.transform, false);
-            hornF.transform.localPosition = new Vector3(0.18f, 0.48f, 0f);
-            hornF.transform.localScale = new Vector3(0.58f, 0.88f, 1f);
-            hornF.transform.localRotation = Quaternion.Euler(0f, 0f, -24f);
-            var hfsr = hornF.AddComponent<SpriteRenderer>();
-            hfsr.sprite = ProceduralSprites.GetHorn(64);
-            hfsr.color = brightCrimson;
-            hfsr.sortingOrder = 12;
-
-            GameObject hornB = new GameObject("BloodHornBack");
-            hornB.transform.SetParent(_skinDecorRoot.transform, false);
-            hornB.transform.localPosition = new Vector3(-0.20f, 0.46f, 0f);
-            hornB.transform.localScale = new Vector3(0.50f, 0.76f, 1f);
-            hornB.transform.localRotation = Quaternion.Euler(0f, 0f, 22f);
-            var hbsr = hornB.AddComponent<SpriteRenderer>();
-            hbsr.sprite = ProceduralSprites.GetHorn(64);
-            hbsr.color = bloodRed;
-            hbsr.sortingOrder = 11;
+            // Layered Samurai Blood-Iron Collar Plates
+            for (int side = -1; side <= 1; side += 2)
+            {
+                GameObject guard = new GameObject(side < 0 ? "BloodGuardL" : "BloodGuardR");
+                guard.transform.SetParent(_skinDecorRoot.transform, false);
+                guard.transform.localPosition = new Vector3(side * 0.48f, -0.25f, 0f);
+                guard.transform.localScale = new Vector3(0.54f, 0.30f, 1f);
+                guard.transform.localRotation = Quaternion.Euler(0f, 0f, side * 24f);
+                var gsr = guard.AddComponent<SpriteRenderer>();
+                gsr.sprite = ProceduralSprites.GetRoundedRect(64, 32, 6);
+                gsr.color = new Color(0.28f, 0.02f, 0.04f, 0.96f);
+                gsr.sortingOrder = 12;
+                _bossOverhaulRig?.RegisterCraftTintRenderer(gsr);
+            }
 
             // Swirling Smoky Swirl puffs orbiting body (#8A0303 + dark smoke)
             GameObject swirlOrbit = new GameObject("BloodmoonSmokySwirlOrbit");
@@ -829,8 +817,8 @@ namespace ShadowFight2D.Fighters
 
             GameObject cloakA = new GameObject("CloakTailUpper");
             cloakA.transform.SetParent(cloakPivot.transform, false);
-            cloakA.transform.localPosition = new Vector3(-0.46f, 0.05f, 0f);
-            cloakA.transform.localScale = new Vector3(1.12f, 0.28f, 1f);
+            cloakA.transform.localPosition = new Vector3(-0.50f, 0.06f, 0f);
+            cloakA.transform.localScale = new Vector3(1.28f, 0.34f, 1f);
             cloakA.transform.localRotation = Quaternion.Euler(0f, 0f, 12f);
             var casr = cloakA.AddComponent<SpriteRenderer>();
             casr.sprite = ProceduralSprites.GetSlashCrescent(64);
@@ -839,8 +827,8 @@ namespace ShadowFight2D.Fighters
 
             GameObject cloakB = new GameObject("CloakTailLower");
             cloakB.transform.SetParent(cloakPivot.transform, false);
-            cloakB.transform.localPosition = new Vector3(-0.56f, -0.18f, 0f);
-            cloakB.transform.localScale = new Vector3(1.24f, 0.24f, 1f);
+            cloakB.transform.localPosition = new Vector3(-0.62f, -0.20f, 0f);
+            cloakB.transform.localScale = new Vector3(1.40f, 0.30f, 1f);
             cloakB.transform.localRotation = Quaternion.Euler(0f, 0f, -14f);
             var cbsr = cloakB.AddComponent<SpriteRenderer>();
             cbsr.sprite = ProceduralSprites.GetSlashCrescent(64);
@@ -852,7 +840,7 @@ namespace ShadowFight2D.Fighters
         /// Elite 3 — Tổng Quản Lò Rèn: Heavy Basalt-Steel Armor (#1C1917) with Ancient Molten Cracks
         /// (#8B1E1E -> #FF5E1A below 50% HP) and Royal Crescent-Sun Gold Crest (#FBBF24).
         /// </summary>
-        private void BuildBossForgeMasterSkin()
+        private void BuildBossForgeMasterSkin(bool hasHdAcc = false)
         {
             Color basalt = new Color(0.11f, 0.10f, 0.09f);      // #1C1917
             Color lavaDark = new Color(0.55f, 0.12f, 0.12f);    // #8B1E1E
@@ -866,36 +854,46 @@ namespace ShadowFight2D.Fighters
             // Thick Tempered Armor Outer Ring
             GameObject armorRing = new GameObject("ForgeArmorShell");
             armorRing.transform.SetParent(_skinDecorRoot.transform, false);
-            armorRing.transform.localScale = Vector3.one * 1.32f;
+            armorRing.transform.localScale = Vector3.one * 1.44f;
             var arsr = armorRing.AddComponent<SpriteRenderer>();
             arsr.sprite = ProceduralSprites.GetRing(128, 0.20f);
             arsr.color = new Color(0.22f, 0.20f, 0.19f, 0.95f);
             arsr.sortingOrder = 10;
 
-            // Heavy Shoulder Pauldrons
+            // Heavy Beveled Basalt-Iron Shoulder Pauldrons with Forged Gold Trim (scaled up cleanly!)
             for (int side = -1; side <= 1; side += 2)
             {
                 GameObject pauldron = new GameObject(side < 0 ? "ForgePauldronL" : "ForgePauldronR");
                 pauldron.transform.SetParent(_skinDecorRoot.transform, false);
-                pauldron.transform.localPosition = new Vector3(side * 0.44f, 0.22f, 0f);
-                pauldron.transform.localScale = new Vector3(0.46f, 0.36f, 1f);
-                pauldron.transform.localRotation = Quaternion.Euler(0f, 0f, -side * 18f);
+                pauldron.transform.localPosition = new Vector3(side * 0.54f, 0.06f, 0f);
+                pauldron.transform.localScale = new Vector3(0.60f, 0.45f, 1f);
+                pauldron.transform.localRotation = Quaternion.Euler(0f, 0f, -side * 22f);
                 var psr = pauldron.AddComponent<SpriteRenderer>();
                 psr.sprite = ProceduralSprites.GetRoundedRect(64, 48, 8);
-                psr.color = basalt;
+                psr.color = new Color(0.18f, 0.15f, 0.14f, 1f);
                 psr.sortingOrder = 12;
+                _bossOverhaulRig?.RegisterCraftTintRenderer(psr);
+
+                GameObject rivet = new GameObject("PauldronGoldRim");
+                rivet.transform.SetParent(pauldron.transform, false);
+                rivet.transform.localPosition = new Vector3(0f, 0.24f, -0.01f);
+                rivet.transform.localScale = new Vector3(0.82f, 0.20f, 1f);
+                var rvsr = rivet.AddComponent<SpriteRenderer>();
+                rvsr.sprite = ProceduralSprites.GetSolidSquare(16);
+                rvsr.color = ancientGold;
+                rvsr.sortingOrder = 13;
             }
 
             // Glowing Molten Armor Cracks (pulse orange brighter below 50% HP — visual only)
             _forgeCrackRenderers = new SpriteRenderer[3];
             float[] crackAngles = { -28f, 0f, 34f };
-            Vector3[] crackPos = { new Vector3(-0.18f, -0.10f, 0f), new Vector3(0f, -0.22f, 0f), new Vector3(0.20f, -0.06f, 0f) };
+            Vector3[] crackPos = { new Vector3(-0.20f, -0.18f, 0f), new Vector3(0f, -0.28f, 0f), new Vector3(0.22f, -0.16f, 0f) };
             for (int i = 0; i < 3; i++)
             {
                 GameObject crack = new GameObject($"MoltenCrack_{i}");
                 crack.transform.SetParent(_skinDecorRoot.transform, false);
                 crack.transform.localPosition = crackPos[i];
-                crack.transform.localScale = new Vector3(0.42f, 0.08f, 1f);
+                crack.transform.localScale = new Vector3(0.50f, 0.10f, 1f);
                 crack.transform.localRotation = Quaternion.Euler(0f, 0f, crackAngles[i]);
                 var csr = crack.AddComponent<SpriteRenderer>();
                 csr.sprite = ProceduralSprites.GetSolidSquare(16);
@@ -904,22 +902,41 @@ namespace ShadowFight2D.Fighters
                 _forgeCrackRenderers[i] = csr;
             }
 
-            // Royal Crescent-Sun Gold Crest on Helm
-            GameObject crest = new GameObject("ForgeRoyalCrest");
-            crest.transform.SetParent(_skinDecorRoot.transform, false);
-            crest.transform.localPosition = new Vector3(0.06f, 0.48f, 0f);
-            crest.transform.localScale = new Vector3(0.44f, 0.34f, 1f);
-            var gcr = crest.AddComponent<SpriteRenderer>();
-            gcr.sprite = ProceduralSprites.GetDiamondStar(64);
-            gcr.color = ancientGold;
-            gcr.sortingOrder = 13;
+            // V4 High-Craft Geometric Volcanic Warlord Helm with Swept Molten Horns & Glowing T-Visor (scaled up boldly!)
+            GameObject warHelm = new GameObject("ForgeVolcanicWarHelm");
+            warHelm.transform.SetParent(_skinDecorRoot.transform, false);
+            warHelm.transform.localPosition = new Vector3(0.03f, 0.30f, -0.01f);
+            warHelm.transform.localScale = new Vector3(0.88f, 0.88f, 1f);
+            var whsr = warHelm.AddComponent<SpriteRenderer>();
+            whsr.sprite = ProceduralSprites.GetForgeWarHelm(256, 192);
+            whsr.color = Color.white;
+            whsr.sortingOrder = 13;
+            _bossOverhaulRig?.RegisterCraftTintRenderer(whsr);
+
+            // Orbiting Forged Ember Shards around the armored sphere
+            GameObject forgeOrbit = new GameObject("ForgeEmberOrbit");
+            forgeOrbit.transform.SetParent(_skinDecorRoot.transform, false);
+            _skinOrbitRoot = forgeOrbit.transform;
+            for (int i = 0; i < 3; i++)
+            {
+                float ang = i * (Mathf.PI * 2f / 3f);
+                GameObject shard = new GameObject($"ForgeAnvilShard_{i}");
+                shard.transform.SetParent(_skinOrbitRoot, false);
+                shard.transform.localPosition = new Vector3(Mathf.Cos(ang) * 0.86f, Mathf.Sin(ang) * 0.86f, 0f);
+                shard.transform.localScale = new Vector3(0.24f, 0.14f, 1f);
+                shard.transform.localRotation = Quaternion.Euler(0f, 0f, ang * Mathf.Rad2Deg);
+                var ssr = shard.AddComponent<SpriteRenderer>();
+                ssr.sprite = ProceduralSprites.GetDiamondStar(32);
+                ssr.color = (i == 0) ? ancientGold : moltenOrange;
+                ssr.sortingOrder = 12;
+            }
         }
 
         /// <summary>
         /// Elite 4 — Thống Lĩnh Cận Vệ Cyber: Cold Metallic Neon Armor (#1F2937 / #8FA3B8 / #00E5FF / #6C5CE7),
         /// scanning CyberVisor, state-reactive CyberCoreReactor, twin 2-tier MechaWings, 4 orbiting CyberNodes & Hex Shield.
         /// </summary>
-        private void BuildBossCyberCommanderSkin()
+        private void BuildBossCyberCommanderSkin(bool hasHdAcc = false)
         {
             Color titanSteel = new Color(0.12f, 0.16f, 0.22f);  // #1F2937
             Color alloySilver = new Color(0.56f, 0.64f, 0.72f); // #8FA3B8
@@ -939,23 +956,33 @@ namespace ShadowFight2D.Fighters
             frsr.color = new Color(neonCyan.r, neonCyan.g, neonCyan.b, 0.78f);
             frsr.sortingOrder = 10;
 
-            // Monochrome CyberVisor + animated scanline
+            // V4 High-Craft Geometric Cyber Mecha Samurai Helm + Animated Scanning Visor Strip
+            GameObject cyberHelm = new GameObject("CyberSamuraiGeometricHelm");
+            cyberHelm.transform.SetParent(_skinDecorRoot.transform, false);
+            cyberHelm.transform.localPosition = new Vector3(0.06f, 0.24f, -0.01f);
+            cyberHelm.transform.localScale = new Vector3(0.66f, 0.66f, 1f);
+            var chsr = cyberHelm.AddComponent<SpriteRenderer>();
+            chsr.sprite = ProceduralSprites.GetCyberSamuraiHelm(256, 176);
+            chsr.color = Color.white;
+            chsr.sortingOrder = 13;
+            _bossOverhaulRig?.RegisterCraftTintRenderer(chsr);
+
             GameObject visor = new GameObject("CyberVisor");
             visor.transform.SetParent(_skinDecorRoot.transform, false);
-            visor.transform.localPosition = new Vector3(0.22f, 0.14f, 0f);
-            visor.transform.localScale = new Vector3(0.62f, 0.18f, 1f);
+            visor.transform.localPosition = new Vector3(0.20f, 0.14f, -0.02f);
+            visor.transform.localScale = new Vector3(0.56f, 0.13f, 1f);
             var vsr = visor.AddComponent<SpriteRenderer>();
-            vsr.sprite = ProceduralSprites.GetRoundedRect(64, 20, 4);
-            vsr.color = new Color(0.04f, 0.12f, 0.18f, 0.96f);
-            vsr.sortingOrder = 12;
+            vsr.sprite = ProceduralSprites.GetRoundedRect(64, 16, 4);
+            vsr.color = new Color(0.02f, 0.10f, 0.16f, 0.92f);
+            vsr.sortingOrder = 14;
 
             GameObject scanline = new GameObject("CyberVisorScanline");
             scanline.transform.SetParent(visor.transform, false);
-            scanline.transform.localScale = new Vector3(0.26f, 0.78f, 1f);
+            scanline.transform.localScale = new Vector3(0.26f, 0.82f, 1f);
             var slsr = scanline.AddComponent<SpriteRenderer>();
             slsr.sprite = ProceduralSprites.GetSolidSquare(16);
             slsr.color = neonCyan;
-            slsr.sortingOrder = 13;
+            slsr.sortingOrder = 15;
             _cyberVisorScanline = scanline.transform;
 
             // State-reactive Chest Reactor Core (Cyan -> Gold on Scan -> Purple on Titan Morph)
@@ -968,7 +995,7 @@ namespace ShadowFight2D.Fighters
             _cyberCoreRenderer.color = neonCyan;
             _cyberCoreRenderer.sortingOrder = 13;
 
-            // 2-Tier Mechanical Wings behind Boss
+            // 2-Tier Crisp Geometric Mecha Wings behind Boss
             GameObject wingPivot = new GameObject("CyberMechaWingPivot");
             wingPivot.transform.SetParent(_skinDecorRoot.transform, false);
             wingPivot.transform.localPosition = new Vector3(-0.34f, 0.18f, 0f);
@@ -978,13 +1005,14 @@ namespace ShadowFight2D.Fighters
             {
                 GameObject wing = new GameObject($"MechaWingTier_{tier}");
                 wing.transform.SetParent(wingPivot.transform, false);
-                wing.transform.localPosition = new Vector3(-0.46f - tier * 0.12f, 0.16f - tier * 0.28f, 0f);
-                wing.transform.localScale = new Vector3(1.02f - tier * 0.12f, 0.18f, 1f);
-                wing.transform.localRotation = Quaternion.Euler(0f, 0f, tier == 0 ? 22f : -16f);
+                wing.transform.localPosition = new Vector3(-0.48f - tier * 0.12f, 0.18f - tier * 0.28f, 0f);
+                wing.transform.localScale = new Vector3(1.12f - tier * 0.14f, 0.42f, 1f);
+                wing.transform.localRotation = Quaternion.Euler(0f, 0f, tier == 0 ? 18f : -16f);
                 var wsr = wing.AddComponent<SpriteRenderer>();
-                wsr.sprite = ProceduralSprites.GetSpearHead(64, 16);
+                wsr.sprite = ProceduralSprites.GetMechaWing(96, 64);
                 wsr.color = tier == 0 ? alloySilver : neonCyan;
                 wsr.sortingOrder = 9;
+                _bossOverhaulRig?.RegisterCraftTintRenderer(wsr);
             }
 
             // 4 Orbiting CyberNodes
@@ -1019,7 +1047,7 @@ namespace ShadowFight2D.Fighters
         /// Elite 5 — Hộ Vệ Tinh Tú: Deep cosmic void sphere (#04050B) filled with drifting glowing stars
         /// surrounded by counter-rotating concentric golden & icy-blue Celestial Rings.
         /// </summary>
-        private void BuildBossAstralGuardianSkin()
+        private void BuildBossAstralGuardianSkin(bool hasHdAcc = false)
         {
             Color deepVoid = new Color(0.02f, 0.025f, 0.055f); // #04050B
             Color starWhite = new Color(0.86f, 0.94f, 1.00f);  // #DCEEFF
@@ -1050,15 +1078,58 @@ namespace ShadowFight2D.Fighters
                 ssr.sortingOrder = 11;
             }
 
-            // Outer counter-rotating Celestial Rune Ring
+            // V4 Mysterious Faceless Cosmic Entity Shroud, Eclipse Astrolabe Crown & Star-Prism Satellites
+            GameObject astralVeil = new GameObject("AstralEntityVeilCrown");
+            astralVeil.transform.SetParent(_skinDecorRoot.transform, false);
+            astralVeil.transform.localPosition = new Vector3(0.0f, 0.22f, -0.01f);
+            astralVeil.transform.localScale = new Vector3(0.76f, 0.76f, 1f);
+            var avsr = astralVeil.AddComponent<SpriteRenderer>();
+            avsr.sprite = ProceduralSprites.GetAstralVeilCrown(256, 192);
+            avsr.color = Color.white;
+            avsr.sortingOrder = 13;
+            _bossOverhaulRig?.RegisterCraftTintRenderer(avsr);
+
+            // Ethereal Drifting Cosmic Shroud Tails behind the unknown entity
+            GameObject shroudPivot = new GameObject("AstralCosmicShroudPivot");
+            shroudPivot.transform.SetParent(_skinDecorRoot.transform, false);
+            shroudPivot.transform.localPosition = new Vector3(-0.34f, 0.08f, 0.01f);
+            _skinScarfTail = shroudPivot.transform;
+            for (int t = 0; t < 2; t++)
+            {
+                GameObject tail = new GameObject($"AstralShroudTail_{t}");
+                tail.transform.SetParent(shroudPivot.transform, false);
+                tail.transform.localPosition = new Vector3(-0.50f - t * 0.12f, t == 0 ? 0.10f : -0.18f, 0f);
+                tail.transform.localScale = new Vector3(1.18f, 0.26f, 1f);
+                tail.transform.localRotation = Quaternion.Euler(0f, 0f, t == 0 ? 12f : -14f);
+                var tsr = tail.AddComponent<SpriteRenderer>();
+                tsr.sprite = ProceduralSprites.GetSlashCrescent(64);
+                tsr.color = t == 0 ? new Color(0.14f, 0.28f, 0.56f, 0.85f) : new Color(iceBlue.r, iceBlue.g, iceBlue.b, 0.72f);
+                tsr.sortingOrder = 8;
+                _bossOverhaulRig?.RegisterCraftTintRenderer(tsr);
+            }
+
+            // Outer counter-rotating Celestial Rune Ring + 4 Star-Prism Satellites
             GameObject outerRing = new GameObject("AstralOuterCelestialRing");
             outerRing.transform.SetParent(_skinDecorRoot.transform, false);
             outerRing.transform.localScale = Vector3.one * 1.62f;
             var orsr = outerRing.AddComponent<SpriteRenderer>();
             orsr.sprite = ProceduralSprites.GetBaguaRing(128);
-            orsr.color = new Color(eventGold.r, eventGold.g, eventGold.b, 0.85f);
+            orsr.color = new Color(eventGold.r, eventGold.g, eventGold.b, 0.88f);
             orsr.sortingOrder = 10;
             _skinOuterOrbitRoot = outerRing.transform;
+
+            for (int i = 0; i < 4; i++)
+            {
+                float ang = i * (Mathf.PI * 0.5f);
+                GameObject prism = new GameObject($"AstralStarPrism_{i}");
+                prism.transform.SetParent(_skinOuterOrbitRoot, false);
+                prism.transform.localPosition = new Vector3(Mathf.Cos(ang) * 0.62f, Mathf.Sin(ang) * 0.62f, 0f);
+                prism.transform.localScale = Vector3.one * 0.18f;
+                var psr = prism.AddComponent<SpriteRenderer>();
+                psr.sprite = ProceduralSprites.GetDiamondStar(32);
+                psr.color = (i % 2 == 0) ? eventGold : iceBlue;
+                psr.sortingOrder = 12;
+            }
 
             // Mid icy-blue halo ring
             GameObject midRing = new GameObject("AstralMidRing");
@@ -1075,7 +1146,7 @@ namespace ShadowFight2D.Fighters
         /// Charcoal body + Royal Gold rim + 3-Peak Crown with cracked purple Ảnh Tâm Ngọc +
         /// twin gilded mechanical pauldrons (_skinOrbitRoot) + flowing crimson-purple royal cape (_skinScarfTail).
         /// </summary>
-        private void BuildBossEmperorSkin()
+        private void BuildBossEmperorSkin(bool hasHdAcc = false)
         {
             Color charcoal = new Color(0.08f, 0.07f, 0.12f);
             Color royalGold = new Color(1.00f, 0.78f, 0.18f);
@@ -1095,29 +1166,26 @@ namespace ShadowFight2D.Fighters
             grsr.color = royalGold;
             grsr.sortingOrder = 10;
 
-            // 3-Peak Emperor Crown + Cracked Purple Ảnh Tâm Ngọc
-            float[] peakX = { -0.24f, 0f, 0.24f };
-            float[] peakH = { 0.42f, 0.56f, 0.42f };
-            for (int i = 0; i < 3; i++)
-            {
-                GameObject peak = new GameObject($"EmperorCrownPeak_{i}");
-                peak.transform.SetParent(_skinDecorRoot.transform, false);
-                peak.transform.localPosition = new Vector3(peakX[i], 0.52f + (i == 1 ? 0.08f : 0f), 0f);
-                peak.transform.localScale = new Vector3(0.24f, peakH[i], 1f);
-                var psr = peak.AddComponent<SpriteRenderer>();
-                psr.sprite = ProceduralSprites.GetDiamondStar(64);
-                psr.color = royalGold;
-                psr.sortingOrder = 13;
-            }
+            // V4 Supreme 5-Spire Imperial Dragon Crown with Cracked Purple Ảnh Tâm Ngọc
+            GameObject emperorCrown = new GameObject("EmperorSupremeCrown");
+            emperorCrown.transform.SetParent(_skinDecorRoot.transform, false);
+            emperorCrown.transform.localPosition = new Vector3(0.0f, 0.42f, -0.01f);
+            emperorCrown.transform.localScale = new Vector3(0.64f, 0.64f, 1f);
+            var ecs = emperorCrown.AddComponent<SpriteRenderer>();
+            ecs.sprite = ProceduralSprites.GetImperialDragonCrown(256, 144);
+            ecs.color = Color.white;
+            ecs.sortingOrder = 14;
+            _bossOverhaulRig?.RegisterCraftTintRenderer(ecs);
 
-            GameObject foreheadGem = new GameObject("CrackedShadowHeartGem");
-            foreheadGem.transform.SetParent(_skinDecorRoot.transform, false);
-            foreheadGem.transform.localPosition = new Vector3(0.06f, 0.42f, 0f);
-            foreheadGem.transform.localScale = Vector3.one * 0.28f;
-            var fgsr = foreheadGem.AddComponent<SpriteRenderer>();
-            fgsr.sprite = ProceduralSprites.GetDiamondStar(64);
-            fgsr.color = gemPurple;
-            fgsr.sortingOrder = 14;
+            // Royal Chest Sovereign Emblem
+            GameObject chestSigil = new GameObject("EmperorChestEmblem");
+            chestSigil.transform.SetParent(_skinDecorRoot.transform, false);
+            chestSigil.transform.localPosition = new Vector3(0.08f, -0.14f, -0.01f);
+            chestSigil.transform.localScale = new Vector3(0.32f, 0.32f, 1f);
+            var csig = chestSigil.AddComponent<SpriteRenderer>();
+            csig.sprite = ProceduralSprites.GetDiamondStar(64);
+            csig.color = gemPurple;
+            csig.sortingOrder = 13;
 
             // 2 Gilded Mechanical Shoulder Plates orbiting slowly
             GameObject orbit = new GameObject("EmperorGildedPauldrons");
@@ -1128,28 +1196,22 @@ namespace ShadowFight2D.Fighters
                 GameObject plate = new GameObject(side < 0 ? "GildedPlateL" : "GildedPlateR");
                 plate.transform.SetParent(_skinOrbitRoot, false);
                 plate.transform.localPosition = new Vector3(side * 0.78f, 0.05f, 0f);
-                plate.transform.localScale = new Vector3(0.38f, 0.24f, 1f);
+                plate.transform.localScale = new Vector3(0.42f, 0.26f, 1f);
                 var plsr = plate.AddComponent<SpriteRenderer>();
                 plsr.sprite = ProceduralSprites.GetRoundedRect(48, 32, 6);
                 plsr.color = royalGold;
                 plsr.sortingOrder = 12;
+                _bossOverhaulRig?.RegisterCraftTintRenderer(plsr);
+
+                GameObject inlay = new GameObject("GildedPlateCrimsonInlay");
+                inlay.transform.SetParent(plate.transform, false);
+                inlay.transform.localScale = new Vector3(0.68f, 0.52f, 1f);
+                var insr = inlay.AddComponent<SpriteRenderer>();
+                insr.sprite = ProceduralSprites.GetSolidSquare(16);
+                insr.color = royalCrimson;
+                insr.sortingOrder = 13;
             }
-
-            // Long Crimson-Purple Imperial Cloak Ribbon
-            GameObject capePivot = new GameObject("EmperorRoyalCapePivot");
-            capePivot.transform.SetParent(_skinDecorRoot.transform, false);
-            capePivot.transform.localPosition = new Vector3(-0.36f, 0.20f, 0f);
-            _skinScarfTail = capePivot.transform;
-
-            GameObject cape = new GameObject("ImperialCapeMain");
-            cape.transform.SetParent(capePivot.transform, false);
-            cape.transform.localPosition = new Vector3(-0.62f, -0.05f, 0f);
-            cape.transform.localScale = new Vector3(1.42f, 0.34f, 1f);
-            cape.transform.localRotation = Quaternion.Euler(0f, 0f, -8f);
-            var csr = cape.AddComponent<SpriteRenderer>();
-            csr.sprite = ProceduralSprites.GetSlashCrescent(64);
-            csr.color = royalCrimson;
-            csr.sortingOrder = 8;
+            // Note: Flowing Multi-Layer Royal Imperial Cape is animated dynamically on BossVisualOverhaulRig!
         }
 
         /// <summary>
@@ -1157,7 +1219,7 @@ namespace ShadowFight2D.Fighters
         /// Abyssal black body + blazing Void Purple-Crimson rim + 6 crystal crown spikes +
         /// pulsing chest Ảnh Tâm Ngọc + 2 counter-rotating rings (3 broken red Cyber shards + 4 void stars) + twin void tails.
         /// </summary>
-        private void BuildBossVoidSovereignSkin()
+        private void BuildBossVoidSovereignSkin(bool hasHdAcc = false)
         {
             Color abyss = new Color(0.02f, 0.01f, 0.05f);
             Color voidCrimson = new Color(0.95f, 0.12f, 0.45f);
@@ -1177,21 +1239,16 @@ namespace ShadowFight2D.Fighters
             rsr.color = voidCrimson;
             rsr.sortingOrder = 10;
 
-            // 6 Dark-Purple Crystal Crown Spikes behind Boss
-            for (int i = 0; i < 6; i++)
-            {
-                float ang = Mathf.Lerp(-75f, 75f, i / 5f);
-                float rad = (ang + 90f) * Mathf.Deg2Rad;
-                GameObject spike = new GameObject($"VoidCrystalSpike_{i}");
-                spike.transform.SetParent(_skinDecorRoot.transform, false);
-                spike.transform.localPosition = new Vector3(Mathf.Cos(rad) * 0.68f, Mathf.Sin(rad) * 0.68f, 0f);
-                spike.transform.localRotation = Quaternion.Euler(0f, 0f, ang);
-                spike.transform.localScale = new Vector3(0.24f, 0.58f, 1f);
-                var ssr = spike.AddComponent<SpriteRenderer>();
-                ssr.sprite = ProceduralSprites.GetHorn(64);
-                ssr.color = (i % 2 == 0) ? voidPurple : voidCrimson;
-                ssr.sortingOrder = 9;
-            }
+            // V4 Towering Shattered Obsidian-Crimson Demonic Sovereign Horns (Articulated Demon Wings live on BossVisualOverhaulRig!)
+            GameObject voidHorns = new GameObject("VoidSovereignDemonHorns");
+            voidHorns.transform.SetParent(_skinDecorRoot.transform, false);
+            voidHorns.transform.localPosition = new Vector3(0.0f, 0.38f, -0.01f);
+            voidHorns.transform.localScale = new Vector3(0.76f, 0.76f, 1f);
+            var vhsr = voidHorns.AddComponent<SpriteRenderer>();
+            vhsr.sprite = ProceduralSprites.GetVoidSovereignHorns(256, 160);
+            vhsr.color = Color.white;
+            vhsr.sortingOrder = 14;
+            _bossOverhaulRig?.RegisterCraftTintRenderer(vhsr);
 
             // Pulsing Chest Ảnh Tâm Ngọc Core (flashes bright white during 1.4s Backlash)
             GameObject chestGem = new GameObject("VoidShadowHeartCore");
@@ -1859,7 +1916,9 @@ namespace ShadowFight2D.Fighters
                     Vector3 arcPos = transform.position + new Vector3(facingDirection * 1.55f, 0.05f, 0f);
                     if (ShadowVFXManager.Instance != null)
                     {
-                        ShadowVFXManager.Instance.SpawnSlashArc(arcPos, facingDirection, hitIdx % 2 == 0 ? 35f : -35f, molten, 2.0f, 0.22f, hitIdx % 2 == 0 ? -95f : 95f);
+                        ShadowVFXManager.Instance.SpawnSlashArc(arcPos, facingDirection, hitIdx % 2 == 0 ? 35f : -35f, molten, 2.55f, 0.24f, hitIdx % 2 == 0 ? -105f : 105f);
+                        ShadowVFXManager.Instance.SpawnHitSparks(arcPos, new Color(1f, 0.78f, 0.18f), 10);
+                        ShadowVFXManager.Instance.SpawnFireBurst(arcPos, molten, 6, 0.95f);
                     }
                     Vector2 knock = new Vector2(facingDirection * (hitIdx >= 2 ? 9.5f : 6.2f), hitIdx >= 2 ? 4.2f : 2.2f);
                     ApplyForgeHammerHitOutcome(damage, knock, range, isHeavy: false);
@@ -1904,11 +1963,19 @@ namespace ShadowFight2D.Fighters
                 {
                     hitChecked = true;
                     Vector3 slamPos = transform.position + new Vector3(facingDirection * 1.8f, -0.35f, 0f);
-                    ProceduralAudio.Play(SoundType.GroundSlam, 0.9f, 0.9f);
+                    float gY = Arena.ArenaBuilder.Instance != null ? Arena.ArenaBuilder.Instance.groundY : -4.5f;
+                    ProceduralAudio.Play(SoundType.GroundSlam, 0.95f, 0.88f);
                     if (ShadowVFXManager.Instance != null)
                     {
-                        ShadowVFXManager.Instance.SpawnForgeLavaBurst(slamPos, 2.0f);
-                        ShadowVFXManager.Instance.SpawnBattleDebrisBurst(slamPos, BattleDebrisTheme.VolcanicBasalt, count: 6, spreadForce: 7.0f);
+                        ShadowVFXManager.Instance.SpawnForgeLavaBurst(slamPos, 2.4f);
+                        ShadowVFXManager.Instance.SpawnBattleDebrisBurst(slamPos, BattleDebrisTheme.VolcanicBasalt, count: 9, spreadForce: 8.0f);
+                        // Rushing 3-step molten ground wave forward for heavy volcanic hammer feel!
+                        for (int waveStep = 1; waveStep <= 3; waveStep++)
+                        {
+                            Vector3 wp = new Vector3(transform.position.x + facingDirection * (1.8f + waveStep * 1.45f), gY + 0.65f, 0f);
+                            ShadowVFXManager.Instance.SpawnShockwave(wp, molten, 1.45f + waveStep * 0.25f, 0.26f);
+                            ShadowVFXManager.Instance.SpawnFireBurst(wp, molten, 5, 0.85f);
+                        }
                     }
                     ApplyForgeHammerHitOutcome(heavyDmg, new Vector2(facingDirection * 12.5f, 5.5f), range, isHeavy: true);
                 }
@@ -2146,13 +2213,12 @@ namespace ShadowFight2D.Fighters
                         _rb.linearVelocity = new Vector2(-facingDirection * 3.8f, _rb.linearVelocity.y);
                     }
 
-                    SpawnWindBladeProjectile(aimDir, heavyDmg, 19.5f, 0.92f, new Vector2(facingDirection * 11f, 4.8f), isPiercing: true, scale: 1.95f);
+                    SpawnWindBladeProjectile(aimDir, heavyDmg, 19.5f, 0.92f, new Vector2(facingDirection * 11f, 4.8f), isPiercing: true, scale: 1.65f);
                     ProceduralAudio.Play(SoundType.EnergyBlast, 0.8f, 1.45f);
 
                     if (ShadowVFXManager.Instance != null)
                     {
-                        ShadowVFXManager.Instance.SpawnShockwave(transform.position + (Vector3)(aimDir * 0.9f), jade, 2.4f, 0.24f);
-                        ShadowVFXManager.Instance.SpawnWindLeavesBurst(transform.position + (Vector3)(aimDir * 0.9f), 8, jade);
+                        ShadowVFXManager.Instance.SpawnWindLeavesBurst(transform.position + (Vector3)(aimDir * 0.9f), 6, jade);
                     }
                 }
 
@@ -2187,26 +2253,67 @@ namespace ShadowFight2D.Fighters
 
         private void SpawnWindBladeProjectile(Vector2 dir, int damage, float speed, float hitRadius, Vector2 knockback, bool isPiercing, float scale)
         {
-            Color jade = new Color(0.31f, 0.89f, 0.93f);
-            Color paleCyan = new Color(0.84f, 0.99f, 1f);
+            Color jade = new Color(0.18f, 0.96f, 0.92f);
+            Color paleCyan = new Color(0.84f, 0.99f, 1.00f);
+            Color darkJadeRim = new Color(0.02f, 0.22f, 0.28f, 0.85f);
+            Material hdrAdd = GraphicsPipelineBootstrap.GetSharedAdditiveGlowMaterial();
+            // Sleek, crisp crescent matching actual projectile hitRadius (never screen-clogging!)
+            float visualScale = scale * 0.82f;
 
+            Vector3 spawnPos = transform.position + (Vector3)(dir * 0.88f);
             GameObject projObj = new GameObject(isPiercing ? "WindCycloneWave" : "WindCrescentBlade");
-            projObj.transform.position = transform.position + (Vector3)(dir * 0.85f);
-            projObj.transform.localScale = new Vector3(scale, scale * (isPiercing ? 1.15f : 0.95f), 1f);
+            projObj.transform.position = spawnPos;
+            projObj.transform.localScale = new Vector3(visualScale, visualScale * (isPiercing ? 1.12f : 0.94f), 1f);
 
+            // Layer 0 (Main): Dark-emerald contrast silhouette so wind blades pop sharply over waterfall backdrops
             SpriteRenderer sr = projObj.AddComponent<SpriteRenderer>();
             sr.sprite = ProceduralSprites.GetSlashCrescent(128);
-            sr.color = isPiercing ? paleCyan : jade;
-            sr.sortingOrder = 19;
+            sr.color = darkJadeRim;
+            sr.sortingOrder = 18;
 
-            // Inner glowing core streak
-            GameObject halo = new GameObject("WindBladeGlow");
-            halo.transform.SetParent(projObj.transform, false);
-            halo.transform.localScale = Vector3.one * 1.15f;
-            SpriteRenderer gsr = halo.AddComponent<SpriteRenderer>();
-            gsr.sprite = ProceduralSprites.GetGlowHalo(64);
-            gsr.color = new Color(jade.r, jade.g, jade.b, 0.48f);
-            gsr.sortingOrder = 18;
+            // Layer 1: Normalized HDR Jade Wind Blade (Kenney slash_02 normalized from 5.12m -> 1.0m unit size)
+            GameObject bladeObj = new GameObject("WindBladeHDR");
+            bladeObj.transform.SetParent(projObj.transform, false);
+            SpriteRenderer bsr = bladeObj.AddComponent<SpriteRenderer>();
+            bsr.sprite = ArtAssetLoader.LoadKenneyVfxSprite("slash_02") ?? ProceduralSprites.GetSlashCrescent(128);
+            float bladeNorm = (bsr.sprite != null && bsr.sprite.bounds.size.x > 0.01f) ? (1.15f / bsr.sprite.bounds.size.x) : 1f;
+            bladeObj.transform.localScale = Vector3.one * bladeNorm;
+            bsr.sharedMaterial = hdrAdd;
+            Color bladeCol = GraphicsPipelineBootstrap.ToHDRColor(isPiercing ? paleCyan : jade, 1.38f);
+            bladeCol.a = 0.88f;
+            bsr.color = bladeCol;
+            bsr.sortingOrder = 19;
+
+            // Layer 2: Thin razor-sharp core edge (normalized so it never balloons into a huge white ring)
+            GameObject coreObj = new GameObject("WindBladeWhiteCore");
+            coreObj.transform.SetParent(projObj.transform, false);
+            coreObj.transform.localPosition = new Vector3(0.05f, 0f, 0f);
+            SpriteRenderer csr = coreObj.AddComponent<SpriteRenderer>();
+            csr.sprite = ArtAssetLoader.LoadKenneyVfxSprite("slash_04") ?? ProceduralSprites.GetSlashCrescent(128);
+            float coreNorm = (csr.sprite != null && csr.sprite.bounds.size.x > 0.01f) ? (0.76f / csr.sprite.bounds.size.x) : 1f;
+            coreObj.transform.localScale = Vector3.one * coreNorm;
+            csr.sharedMaterial = hdrAdd;
+            Color coreCol = GraphicsPipelineBootstrap.ToHDRColor(paleCyan, 1.42f);
+            coreCol.a = 0.78f;
+            csr.color = coreCol;
+            csr.sortingOrder = 20;
+
+            // Slim wind ribbon TrailRenderer (replaces stacked orb afterimages for clean combat clarity)
+            TrailRenderer tr = projObj.AddComponent<TrailRenderer>();
+            tr.time = isPiercing ? 0.14f : 0.085f;
+            tr.startWidth = isPiercing ? 0.28f : 0.15f;
+            tr.endWidth = 0.02f;
+            tr.minVertexDistance = 0.12f;
+            tr.sharedMaterial = hdrAdd;
+            tr.startColor = GraphicsPipelineBootstrap.ToHDRColor(jade, 1.28f);
+            tr.endColor = new Color(jade.r, jade.g, jade.b, 0f);
+            tr.sortingOrder = 17;
+
+            // Compact muzzle burst ONLY on Heavy piercing cast (no noisy white puff ring on normal clicks!)
+            if (isPiercing && ShadowVFXManager.Instance != null)
+            {
+                ShadowVFXManager.Instance.SpawnShockwave(spawnPos, jade, 1.15f, 0.18f);
+            }
 
             CombatProjectile proj = projObj.AddComponent<CombatProjectile>();
             proj.owner = this;
@@ -2216,8 +2323,8 @@ namespace ShadowFight2D.Fighters
             proj.isPiercing = isPiercing;
             proj.trailColor = jade;
             proj.hitRadius = hitRadius;
-            proj.lifetime = isPiercing ? 0.55f : 0.44f; // ~6.5m - 9.5m effective range
-            proj.spawnTrail = true;
+            proj.lifetime = isPiercing ? 0.58f : 0.46f; // ~7.0m - 10.0m effective range
+            proj.spawnTrail = false; // TrailRenderer already provides sleek streak without giant orb ghost spam
             proj.manaGainOnHit = WeaponData != null ? WeaponData.manaGainOnHit : 15;
             proj.canBeParried = !isPiercing;
         }
@@ -2695,10 +2802,96 @@ namespace ShadowFight2D.Fighters
                 }
             }
 
-            // Beat 2: Spawn max 1 ForgeLavaZone per owner (2.5s, 12 dmg / 0.5s, 15% slow)
-            ForgeLavaZone.SpawnOrReplace(slamCenter, zoneRadius, duration: 2.5f, tickInterval: 0.5f, tickDamage: tickDmg, owner: this, target: opponent);
+            // Beat 2: Spawn max 1 ForgeLavaZone per owner (3.0s, 12 dmg / 0.5s, 15% slow, high-visibility molten pool)
+            ForgeLavaZone.SpawnOrReplace(slamCenter, zoneRadius, duration: 3.0f, tickInterval: 0.5f, tickDamage: tickDmg, owner: this, target: opponent);
+
+            // Beat 3 (V3 Anti-Platform-Camping Upgrade!): 3 Towering Vertical Magma Eruption Geysers (8.5m tall!)
+            // Cuts cleanly through ALL 5 platforms on VolcanicCanyon (1 targets opponent X directly + 2 flank ±4.8m)!
+            int geyserDmg = Mathf.Max(1, Mathf.RoundToInt((isBossCast ? 55 : 48) * dmgScale));
+            StartCoroutine(ExecuteForgeMagmaGeysersRoutine(slamCenter.x, groundY, geyserDmg, kbMult));
 
             yield return new WaitForSeconds(0.16f);
+        }
+
+        private IEnumerator ExecuteForgeMagmaGeysersRoutine(float slamX, float groundY, int geyserDmg, float kbMult)
+        {
+            float halfW = GetArenaHorizontalLimit() - 1.2f;
+            float targetX = opponent != null && !opponent.IsDead
+                ? Mathf.Clamp(opponent.transform.position.x, -halfW, halfW)
+                : Mathf.Clamp(slamX + facingDirection * 3.8f, -halfW, halfW);
+
+            float[] geyserXs = new float[]
+            {
+                targetX,
+                Mathf.Clamp(targetX - 4.8f, -halfW, halfW),
+                Mathf.Clamp(targetX + 4.8f, -halfW, halfW)
+            };
+            float geyserHeight = 8.5f;
+            float geyserWidth = 2.1f;
+            float telegraphDur = 0.45f;
+            float floorY = Arena.ArenaBuilder.Instance != null ? Arena.ArenaBuilder.Instance.FloorTopY : (groundY + 0.65f);
+
+            // 1. Crisp 0.45s Vertical Telegraph Beams stretching from floor past all 5 platforms
+            if (ShadowVFXManager.Instance != null)
+            {
+                for (int i = 0; i < geyserXs.Length; i++)
+                {
+                    ShadowVFXManager.Instance.SpawnVerticalMagmaTelegraph(new Vector3(geyserXs[i], floorY, 0f), geyserHeight, geyserWidth, telegraphDur);
+                }
+            }
+
+            float wait = 0f;
+            while (wait < telegraphDur)
+            {
+                while (Time.timeScale == 0f || (UI.FightHUD.Instance != null && UI.FightHUD.Instance.matchState == MatchState.Paused))
+                {
+                    yield return null;
+                }
+                if (IsDead || (UI.FightHUD.Instance != null && UI.FightHUD.Instance.matchState != MatchState.Fighting)) yield break;
+                wait += Time.deltaTime;
+                yield return null;
+            }
+            if (IsDead || (UI.FightHUD.Instance != null && UI.FightHUD.Instance.matchState != MatchState.Fighting)) yield break;
+
+            // 2. Simultaneous Towering Vertical Magma Eruption!
+            ProceduralAudio.Play(SoundType.EnergyBlast, 0.92f, 0.68f);
+            ProceduralAudio.Play(SoundType.GroundSlam, 0.85f, 1.05f);
+            if (ShadowVFXManager.Instance != null)
+            {
+                for (int i = 0; i < geyserXs.Length; i++)
+                {
+                    ShadowVFXManager.Instance.SpawnForgeMagmaGeyser(new Vector3(geyserXs[i], floorY, 0f), geyserHeight, geyserWidth, 0.65f);
+                }
+            }
+            if (GameManager.Instance != null && GameManager.Instance.gameCamera != null)
+            {
+                GameManager.Instance.gameCamera.Shake(0.38f, 0.24f);
+            }
+
+            // Vertical column damage check (hits targets on ANY elevated platform; capped at 1 geyser hit per target!)
+            var targets = new System.Collections.Generic.List<FighterController>(4);
+            GetActiveHostileTargets(targets);
+            for (int ti = 0; ti < targets.Count; ti++)
+            {
+                FighterController tgt = targets[ti];
+                if (tgt == null || tgt.IsDead || tgt.IsInvulnerable) continue;
+                Vector3 tp = tgt.transform.position;
+                if (tp.y < floorY - 0.8f || tp.y > floorY + geyserHeight + 0.4f) continue;
+
+                for (int g = 0; g < geyserXs.Length; g++)
+                {
+                    if (Mathf.Abs(tp.x - geyserXs[g]) <= geyserWidth * 0.56f)
+                    {
+                        float pushDir = tp.x >= geyserXs[g] ? 1f : -1f;
+                        tgt.TakeDamage(geyserDmg, new Vector2(pushDir * 6.5f * kbMult, 11.2f), this, false);
+                        if (ShadowVFXManager.Instance != null)
+                        {
+                            ShadowVFXManager.Instance.SpawnImpactFlash(tp, new Color(1f, 0.55f, 0.12f), 2.1f);
+                        }
+                        break; // Max 1 geyser hit per target per cast
+                    }
+                }
+            }
         }
 
         /// <summary>
@@ -4970,23 +5163,36 @@ namespace ShadowFight2D.Fighters
 
             float floorTopY = Arena.ArenaBuilder.Instance != null ? Arena.ArenaBuilder.Instance.FloorTopY : -3.80f;
             GameObject go = new GameObject("ForgeLavaZone");
-            go.transform.position = new Vector3(pos.x, floorTopY + 0.08f, 0f);
+            go.transform.position = new Vector3(pos.x, floorTopY + 0.14f, 0f);
+            Material hdrAdd = GraphicsPipelineBootstrap.GetSharedAdditiveGlowMaterial();
 
             GameObject pool = new GameObject("LavaPoolFill");
             pool.transform.SetParent(go.transform, false);
             SpriteRenderer psr = pool.AddComponent<SpriteRenderer>();
             psr.sprite = ProceduralSprites.GetCircle(64);
-            psr.color = new Color(1.00f, 0.34f, 0.08f, 0.72f);
-            psr.sortingOrder = 5;
-            ProceduralSprites.SetWorldSize(pool.transform, psr.sprite, radius * 2.0f, 0.52f);
+            psr.color = new Color(1.00f, 0.32f, 0.05f, 0.92f);
+            psr.sortingOrder = 10;
+            ProceduralSprites.SetWorldSize(pool.transform, psr.sprite, radius * 2.10f, 0.72f);
 
             GameObject rim = new GameObject("LavaPoolRim");
             rim.transform.SetParent(go.transform, false);
             SpriteRenderer rsr = rim.AddComponent<SpriteRenderer>();
-            rsr.sprite = ProceduralSprites.GetRing(128, 0.14f);
-            rsr.color = new Color(0.98f, 0.78f, 0.18f, 0.90f);
-            rsr.sortingOrder = 6;
-            ProceduralSprites.SetWorldSize(rim.transform, rsr.sprite, radius * 2.08f, 0.60f);
+            rsr.sprite = ProceduralSprites.GetRing(128, 0.18f);
+            rsr.sharedMaterial = hdrAdd;
+            rsr.color = GraphicsPipelineBootstrap.ToHDRColor(new Color(1.00f, 0.80f, 0.18f, 0.98f), 1.55f);
+            rsr.sortingOrder = 11;
+            ProceduralSprites.SetWorldSize(rim.transform, rsr.sprite, radius * 2.18f, 0.82f);
+
+            // Rising heat glow ribbon hovering visibly above the boiling magma pool
+            GameObject heatGlow = new GameObject("LavaPoolHeatAura");
+            heatGlow.transform.SetParent(go.transform, false);
+            heatGlow.transform.localPosition = new Vector3(0f, 0.42f, 0f);
+            SpriteRenderer hsr = heatGlow.AddComponent<SpriteRenderer>();
+            hsr.sprite = ProceduralSprites.GetGlowHalo(128);
+            hsr.sharedMaterial = hdrAdd;
+            hsr.color = GraphicsPipelineBootstrap.ToHDRColor(new Color(1.00f, 0.42f, 0.08f, 0.45f), 1.35f);
+            hsr.sortingOrder = 12;
+            ProceduralSprites.SetWorldSize(heatGlow.transform, hsr.sprite, radius * 2.25f, 1.35f);
 
             ForgeLavaZone zone = go.AddComponent<ForgeLavaZone>();
             zone._owner = owner;
@@ -5024,7 +5230,14 @@ namespace ShadowFight2D.Fighters
             if (_poolRenderer != null) _poolRenderer.color = poolCol;
             if (_rimRenderer != null)
             {
-                _rimRenderer.color = new Color(0.98f, 0.78f, 0.18f, lifeRatio > 0.82f ? (1f - (lifeRatio - 0.82f) / 0.18f) * 0.9f : 0.88f * boil);
+                Color hdrRim = GraphicsPipelineBootstrap.ToHDRColor(new Color(1.00f, 0.80f, 0.18f, 1f), 1.50f);
+                hdrRim.a = lifeRatio > 0.82f ? (1f - (lifeRatio - 0.82f) / 0.18f) * 0.95f : 0.95f * boil;
+                _rimRenderer.color = hdrRim;
+            }
+            if (lifeRatio <= 0.84f && ShadowVFXManager.Instance != null && Random.value < dt * 5.5f)
+            {
+                Vector3 bubblePos = transform.position + new Vector3(Random.Range(-_radius * 0.82f, _radius * 0.82f), 0.15f, 0f);
+                ShadowVFXManager.Instance.SpawnFireBurst(bubblePos, new Color(1f, 0.45f, 0.08f), 2, 0.45f);
             }
 
             // Apply 15% slow and 12 dmg / 0.5s tick when any hostile target stands inside the lava pool
@@ -5196,7 +5409,7 @@ namespace ShadowFight2D.Fighters
         private void Update()
         {
             if (Time.timeScale == 0f) return;
-            if (UI.FightHUD.Instance != null && UI.FightHUD.Instance.matchState == MatchState.Paused) return;
+            if (UI.FightHUD.Instance != null && UI.FightHUD.Instance.matchState != MatchState.Fighting) return;
 
             if (_owner == null || _owner.IsDead)
             {

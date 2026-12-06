@@ -18,6 +18,31 @@ namespace ShadowFight2D.Story
         public const int TOTAL_STAGES = 21;
         public const int TOTAL_CHAPTERS = 6;
 
+        /// <summary>
+        /// MASTER SWITCH — Temporary Pre-Presentation Final Boss Seal.
+        /// Flip this single boolean from <c>true</c> to <c>false</c> to immediately re-enable
+        /// Chapter 6 / Stage 21 (Story Mode), Demo Mod 21-stage unlock, and Boss Raid Final Boss!
+        /// </summary>
+        public const bool SEAL_FINAL_BOSS_FOR_PUBLIC_RELEASE = true;
+
+        private static bool? _finalBossSealOverride = null;
+
+        /// <summary>
+        /// Active seal state (defaults to <see cref="SEAL_FINAL_BOSS_FOR_PUBLIC_RELEASE"/>).
+        /// Automated QA verifiers can temporarily toggle this in-memory and restore via <see cref="ResetFinalBossSealToDefault"/>.
+        /// </summary>
+        public static bool IsFinalBossSealed
+        {
+            get => _finalBossSealOverride ?? SEAL_FINAL_BOSS_FOR_PUBLIC_RELEASE;
+            set => _finalBossSealOverride = value;
+        }
+
+        public static void ResetFinalBossSealToDefault() => _finalBossSealOverride = null;
+
+        public static int EffectivePlayableStages => IsFinalBossSealed ? 20 : TOTAL_STAGES;
+        public static bool IsFinalBossStageSealed(int stageNumber) => IsFinalBossSealed && stageNumber >= 21;
+        public static bool IsFinalBossChapterSealed(int chapterIndex) => IsFinalBossSealed && chapterIndex >= 6;
+
         private static StoryChapterInfo[] _chapters;
         private static StoryStageDef[] _stages;
         private static StoryPrologueSlide[] _prologueSlides;
@@ -788,9 +813,9 @@ namespace ShadowFight2D.Story
                     },
                     victoryDialogue = new StoryDialogueLine[]
                     {
-                        new StoryDialogueLine("Vị Vua Hắc Hóa", "Không... Không thể nào... Ảnh Tâm Ngọc... sức mạnh bất tử mà ta đánh đổi cả triều đại... đang tan biến..."),
+                        new StoryDialogueLine("Chúa Tể Hỗn Mang", "Không... Không thể nào... Ảnh Tâm Ngọc... sức mạnh bất tử mà ta đánh đổi cả triều đại... đang tan biến..."),
                         new StoryDialogueLine("Truyền Nhân Thái Cổ", "Sức mạnh đoạt bằng máu và dối trá vốn chưa từng thuộc về ngươi. Ánh sáng của Ảnh Tâm Ngọc đã tự mình chối bỏ ngai vàng mục ruỗng này!", true),
-                        new StoryDialogueLine("Vị Vua Hắc Hóa", "Khụ... Một kẻ phàm trần... lại đánh bại cả Tam Giới hợp nhất... Thế gian này rồi sẽ...", false),
+                        new StoryDialogueLine("Chúa Tể Hỗn Mang", "Khụ... Một kẻ phàm trần... lại đánh bại cả Tam Giới hợp nhất... Thế gian này rồi sẽ...", false),
                         new StoryDialogueLine("Truyền Nhân Thái Cổ", "Triều đại dối trá đã chấm dứt. Nỗi oan đêm trăng máu cuối cùng cũng được rửa sạch.", true),
                         new StoryDialogueLine("Truyền Nhân Thái Cổ", "Sư phụ, Đại Sư Huynh... đệ đã mang Ảnh Tâm Ngọc trở về Thái Cổ Môn rồi. Hai người hãy yên nghỉ nhé.", true)
                     },

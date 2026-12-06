@@ -117,6 +117,7 @@ namespace ShadowFight2D.Fighters
         private GameObject _visualBody;
         private SpriteRenderer _bodyRenderer;
         private SpriteRenderer _glowRenderer;
+        private Material _defaultSpriteMaterial;
         private SpriteRenderer _eyeRenderer;
         private BossVisualOverhaulRig _bossOverhaulRig;
         private GameObject _skinDecorRoot;
@@ -236,7 +237,7 @@ namespace ShadowFight2D.Fighters
             {
                 _bodyRenderer.color = GetBaseBodyColor();
             }
-            if (_bossOverhaulRig != null && _bossOverhaulRig.HasHighResBossArt)
+            if (_bossOverhaulRig != null && _bossOverhaulRig.HasTintableArt)
             {
                 _bossOverhaulRig.SetArtTint(Color.white);
             }
@@ -463,6 +464,7 @@ namespace ShadowFight2D.Fighters
             GameObject glow = new GameObject("GlowAura");
             glow.transform.SetParent(_visualBody.transform, false);
             _glowRenderer = glow.AddComponent<SpriteRenderer>();
+            _defaultSpriteMaterial = _glowRenderer.sharedMaterial;
             _glowRenderer.sprite = ProceduralSprites.GetGlowHalo(128);
             _glowRenderer.color = new Color(themeColor.r, themeColor.g, themeColor.b, 0.35f);
             _glowRenderer.sortingOrder = 8;
@@ -495,8 +497,18 @@ namespace ShadowFight2D.Fighters
                 if (Application.isPlaying) Destroy(_skinDecorRoot);
                 else DestroyImmediate(_skinDecorRoot);
             }
-            if (_bodyRenderer != null) _bodyRenderer.enabled = true;
+            if (_bodyRenderer != null)
+            {
+                _bodyRenderer.enabled = true;
+                _bodyRenderer.color = GetBaseBodyColor();
+            }
             if (_eyeRenderer != null) _eyeRenderer.enabled = true;
+            if (_glowRenderer != null)
+            {
+                _glowRenderer.transform.localScale = Vector3.one * 1.6f;
+                if (_defaultSpriteMaterial != null) _glowRenderer.sharedMaterial = _defaultSpriteMaterial;
+                _glowRenderer.color = new Color(themeColor.r, themeColor.g, themeColor.b, 0.35f);
+            }
             _bossOverhaulRig = null;
 
             _skinDecorRoot = new GameObject("SkinDecor");
@@ -1654,9 +1666,9 @@ namespace ShadowFight2D.Fighters
                         {
                             float arcAngle = hitIdx == 0 ? 35f : (hitIdx == 1 ? -35f : 10f);
                             float sweepAngle = hitIdx == 0 ? -75f : (hitIdx == 1 ? 75f : -40f);
-                            float arcScale = weaponType == WeaponType.Unarmed ? 1.25f : (weaponType == WeaponType.Spear ? 2.6f : 2.0f);
+                            float arcScale = weaponType == WeaponType.Unarmed ? 1.10f : (weaponType == WeaponType.Spear ? 2.15f : 1.72f);
                             Vector3 arcPos = transform.position + new Vector3(facingDirection * (WeaponData.attackRange * 0.5f), 0.05f, 0f);
-                            ShadowVFXManager.Instance.SpawnSlashArc(arcPos, facingDirection, arcAngle, themeColor, arcScale, duration * 0.65f, sweepAngle);
+                            ShadowVFXManager.Instance.SpawnSlashArc(arcPos, facingDirection, arcAngle, themeColor, arcScale, duration * 0.60f, sweepAngle);
                         }
                     }
                 }
@@ -1780,20 +1792,20 @@ namespace ShadowFight2D.Fighters
                         {
                             if (weaponType == WeaponType.Katana)
                             {
-                                Vector3 arcPos = transform.position + new Vector3(facingDirection * 1.5f, 0.05f, 0f);
-                                ShadowVFXManager.Instance.SpawnSlashArc(arcPos, facingDirection, 45f, Color.Lerp(themeColor, Color.white, 0.45f), 2.8f, 0.28f, -95f);
-                                ShadowVFXManager.Instance.SpawnImpactFlash(arcPos, themeColor, 2.4f);
+                                Vector3 arcPos = transform.position + new Vector3(facingDirection * 1.45f, 0.05f, 0f);
+                                ShadowVFXManager.Instance.SpawnSlashArc(arcPos, facingDirection, 45f, Color.Lerp(themeColor, Color.white, 0.32f), 2.30f, 0.24f, -90f);
+                                ShadowVFXManager.Instance.SpawnImpactFlash(arcPos, themeColor, 1.35f);
                             }
                             else if (weaponType == WeaponType.Unarmed)
                             {
-                                Vector3 arcPos = transform.position + new Vector3(facingDirection * 0.95f, 0.45f, 0f);
-                                ShadowVFXManager.Instance.SpawnSlashArc(arcPos, facingDirection, -55f, themeColor, 2.2f, 0.26f, 100f);
-                                ShadowVFXManager.Instance.SpawnShockwave(transform.position, themeColor, 2.2f, 0.2f);
+                                Vector3 arcPos = transform.position + new Vector3(facingDirection * 0.90f, 0.42f, 0f);
+                                ShadowVFXManager.Instance.SpawnSlashArc(arcPos, facingDirection, -55f, themeColor, 1.75f, 0.22f, 95f);
+                                ShadowVFXManager.Instance.SpawnShockwave(transform.position, themeColor, 1.35f, 0.18f);
                             }
                             else if (weaponType == WeaponType.Spear)
                             {
-                                ShadowVFXManager.Instance.SpawnSlashArc(transform.position, facingDirection, 25f, themeColor, 2.8f, 0.32f, -120f);
-                                ShadowVFXManager.Instance.SpawnSlashArc(transform.position, -facingDirection, -25f, themeColor, 2.8f, 0.32f, 120f);
+                                ShadowVFXManager.Instance.SpawnSlashArc(transform.position, facingDirection, 25f, themeColor, 2.25f, 0.26f, -110f);
+                                ShadowVFXManager.Instance.SpawnSlashArc(transform.position, -facingDirection, -25f, themeColor, 2.25f, 0.26f, 110f);
                             }
                         }
                     }
@@ -2637,7 +2649,7 @@ namespace ShadowFight2D.Fighters
                         _bodyRenderer.color = Color.Lerp(damageTint, baseBodyColor, (t - 0.22f) / 0.78f);
                     }
                 }
-                if (_bossOverhaulRig != null && _bossOverhaulRig.HasHighResBossArt)
+                if (_bossOverhaulRig != null && _bossOverhaulRig.HasTintableArt)
                 {
                     Color artFlash = new Color(1.65f, 1.65f, 1.65f, 1f);
                     Color artDamage = new Color(1.0f, 0.30f, 0.30f, 1f);
@@ -2652,7 +2664,7 @@ namespace ShadowFight2D.Fighters
             }
 
             if (_bodyRenderer != null) _bodyRenderer.color = GetBaseBodyColor();
-            if (_bossOverhaulRig != null && _bossOverhaulRig.HasHighResBossArt) _bossOverhaulRig.SetArtTint(Color.white);
+            if (_bossOverhaulRig != null && _bossOverhaulRig.HasTintableArt) _bossOverhaulRig.SetArtTint(Color.white);
             _attackTilt = 0f;
             _squashStretch = Vector2.one;
             if (_visualBody != null) _visualBody.transform.localPosition = Vector3.zero;
@@ -2671,6 +2683,17 @@ namespace ShadowFight2D.Fighters
 
         private void Die()
         {
+            StopAllCoroutines();
+            _hitStunCoroutine = null;
+            _isDashing = false;
+            _isBlocking = false;
+            _isCounterStance = false;
+            isStoryGravityLocked = false;
+            if (_rb != null)
+            {
+                _rb.gravityScale = 3.6f;
+            }
+            currentHealth = 0;
             state = FighterState.Dead;
             ProceduralAudio.Play(SoundType.KO_Gong, 1f);
             if (ShadowVFXManager.Instance != null)
@@ -2681,7 +2704,7 @@ namespace ShadowFight2D.Fighters
             {
                 _bodyRenderer.color = new Color(0.2f, 0.2f, 0.2f, 0.5f);
             }
-            if (_bossOverhaulRig != null && _bossOverhaulRig.HasHighResBossArt)
+            if (_bossOverhaulRig != null && _bossOverhaulRig.HasTintableArt)
             {
                 _bossOverhaulRig.SetArtTint(new Color(0.35f, 0.35f, 0.40f, 0.48f));
             }
@@ -2748,7 +2771,7 @@ namespace ShadowFight2D.Fighters
             {
                 _bodyRenderer.color = GetBaseBodyColor();
             }
-            if (_bossOverhaulRig != null && _bossOverhaulRig.HasHighResBossArt)
+            if (_bossOverhaulRig != null && _bossOverhaulRig.HasTintableArt)
             {
                 _bossOverhaulRig.SetArtTint(Color.white);
             }

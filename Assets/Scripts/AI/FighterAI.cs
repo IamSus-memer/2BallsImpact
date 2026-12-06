@@ -489,9 +489,9 @@ namespace ShadowFight2D.AI
                     return;
                 }
 
-                if (mapType == ArenaType.VolcanicCanyon && absX > 10.6f && dist < 4.5f)
+                if (mapType == ArenaType.VolcanicCanyon && !IsBossOrElite() && absX > 12.2f && dist < 4.5f && diffY >= -1.0f)
                 {
-                    _desiredMoveX = Mathf.Sign(transform.position.x) * (absX < 11.8f ? 1f : -1f);
+                    _desiredMoveX = Mathf.Sign(transform.position.x) * (absX < 13.6f ? 1f : -1f);
                     _queuedJump = true;
                     _moveCommitTimer = 0.25f;
                     return;
@@ -559,14 +559,19 @@ namespace ShadowFight2D.AI
                 _desiredMoveX = 0f;
             }
 
-            // 6. VERTICAL PURSUIT (Jump onto platforms / drop through one-way platforms)
+            // 6. VERTICAL PURSUIT (Jump onto platforms / reliably drop through one-way platforms without getting stuck)
             if (diffY > 1.35f && (absDiffX < 8.5f || IsBossOrElite()) && Random.value < (IsBossOrElite() ? 0.58f : 0.40f))
             {
                 _queuedJump = true;
             }
-            else if (diffY < -1.45f && transform.position.y > -2.2f && Random.value < 0.50f)
+            else if (diffY < -1.25f && transform.position.y > -2.5f && Random.value < (IsBossOrElite() ? 0.88f : 0.62f))
             {
                 _desiredMoveY = -1f;
+                if (absDiffX > 0.6f)
+                {
+                    _desiredMoveX = dirToTarget;
+                    _moveCommitTimer = 0.18f;
+                }
             }
         }
     }

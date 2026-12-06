@@ -39,6 +39,7 @@ namespace ShadowFight2D.Editor
 
             try
             {
+                Story.StoryDatabase.IsFinalBossSealed = false; // Verify full Final Boss Raid engine even while public seal is active
                 // Spin up a clean isolated runtime harness inside Unity Engine
                 GameObject arenaObj = new GameObject("TempArena");
                 arenaObj.transform.SetParent(tempRoot.transform, false);
@@ -104,6 +105,7 @@ namespace ShadowFight2D.Editor
             }
             finally
             {
+                Story.StoryDatabase.ResetFinalBossSealToDefault();
                 if (BossRaidManager.Instance != null)
                 {
                     BossRaidManager.Instance.CleanupRaid(false);

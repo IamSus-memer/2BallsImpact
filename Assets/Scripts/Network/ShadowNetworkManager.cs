@@ -1079,10 +1079,30 @@ namespace ShadowFight2D.Network
                     SteamLobbyManager.Instance.LeaveLobby();
                 }
 
+                // Prevent soft-lock if disconnected while paused for spectator replacement or mid-round!
+                isNetworkPausedForReplacement = false;
+                networkPauseReason = "";
+                hasPendingReplacementOffer = false;
+                assignedLocalPlayerId = 0;
+
+                if (GameManager.Instance != null)
+                {
+                    GameManager.Instance.CancelPendingRoundEnd();
+                    if (GameManager.Instance.IsPaused)
+                    {
+                        GameManager.Instance.ResumeGame();
+                    }
+                }
+                Time.timeScale = 1f;
+
                 ResetFighterControlTypes(false);
 
                 if (FightHUD.Instance != null)
                 {
+                    if (FightHUD.Instance.matchState != MatchState.Selection)
+                    {
+                        FightHUD.Instance.ReturnToMainMenu();
+                    }
                     string hint = CurrentTransportMode == NetworkTransportMode.Steam
                         ? "[MAT KET NOI] MẤT KẾT NỐI STEAM VỚI HOST! (KIỂM TRA STEAM ĐANG MỞ & STEAM ID)"
                         : "[MAT KET NOI] MẤT KẾT NỐI VỚI SERVER! (KIỂM TRA IP HOST & WINDOWS FIREWALL)";

@@ -38,6 +38,7 @@ namespace ShadowFight2D.Editor
 
             try
             {
+                Story.StoryDatabase.IsFinalBossSealed = false; // Verify full Final Boss Raid network engine even while public seal is active
                 // 1. Test REAL Mirror IL Weaver serialization round-trip of all RaidNetworkMessages
                 Test1_MirrorWeaverSerialization();
 
@@ -106,6 +107,7 @@ namespace ShadowFight2D.Editor
             }
             finally
             {
+                Story.StoryDatabase.ResetFinalBossSealToDefault();
                 if (BossRaidManager.Instance != null) BossRaidManager.Instance.CleanupRaid(false);
                 UnityEngine.Object.DestroyImmediate(tempRoot);
                 GameManager.Instance = prevGm;
