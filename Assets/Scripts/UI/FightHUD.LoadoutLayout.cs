@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using ShadowFight2D.Core;
+using ShadowFight2D.Fighters;
 using ShadowFight2D.Weapons;
 using ShadowFight2D.Skills;
 using ShadowFight2D.Audio;
@@ -13,7 +14,18 @@ namespace ShadowFight2D.UI
 {
     public partial class FightHUD
     {
-        private Vector2 _storyLoadoutScrollPos = Vector2.zero;
+        // Hover tooltip state for weapon / skill / map selector boxes
+        private bool _hoverTooltipActive = false;
+        private Rect _hoverTooltipAnchorRect;
+        private string _hoverTooltipTitle = "";
+        private string _hoverTooltipStats = "";
+        private string _hoverTooltipDesc = "";
+        private Color _hoverTooltipAccent = Color.cyan;
+
+        private void ResetHoverTooltip()
+        {
+            _hoverTooltipActive = false;
+        }
 
         /// <summary>
         /// Ensures PvP / Offline Free Battle selections never contain Boss-exclusive weapons,
@@ -55,372 +67,1019 @@ namespace ShadowFight2D.UI
                 p1SelectedSkill2 = SkillId.DarkSurge;
         }
 
-        private void DrawPlayableSkinsGrid(int playerNum, SkinType curSkin, Color pColor, float contentWidth)
+        // =========================================================================
+        // 2-COLUMN ARROW SELECTOR LOADOUT PANEL (ONLINE & OFFLINE PVP)
+        // Left:  << [ Value ] >> rows (Color, Skin, Weapon, Skill 1, Skill 2, Map, [P2 Control])
+        //        Hovering Weapon / Skill 1 / Skill 2 / Map displays a floating stats tooltip.
+        // Right: Top = Live Character Preview | Bottom = Character Stats & Active Skills
+        // =========================================================================
+        private void DrawPlayerSelectionPanel(Rect rect, int playerNum, bool isOnlineMode = false)
         {
-            SkinType[] playableSkins = FighterCustomization.GetPlayablePlayerSkins();
+            int myColorIdx = playerNum == 1 ? p1ColorIndex : p2ColorIndex;
+            int otherColorIdx = playerNum == 1 ? p2ColorIndex : p1ColorIndex;
+            Color pColor = FighterCustomization.GetColor(myColorIdx);
+            string colorName = FighterCustomization.ColorNames[myColorIdx % FighterCustomization.ColorNames.Length];
 
-            // Row 1: 3 skins
-            float row1W = (contentWidth - 12f) / 3f;
-            GUILayout.BeginHorizontal();
-            for (int i = 0; i < 3 && i < playableSkins.Length; i++)
+            SkinType curSkin = playerNum == 1 ? p1SelectedSkin : p2SelectedSkin;
+            WeaponType curW = playerNum == 1 ? p1SelectedWeapon : p2SelectedWeapon;
+            SkillId curS1 = playerNum == 1 ? p1SelectedSkill1 : p2SelectedSkill1;
+            SkillId curS2 = playerNum == 1 ? p1SelectedSkill2 : p2SelectedSkill2;
+            ArenaType curMap = playerNum == 1 ? p1SelectedArena : p2SelectedArena;
+
+            string skinTitle = FighterCustomization.GetSkinName(curSkin);
+            WeaponData wData = WeaponData.GetDefault(curW);
+            SkillData s1Data = SkillData.GetDefault(curS1);
+            SkillData s2Data = SkillData.GetDefault(curS2);
+
+            // Main outer frame
+            GUI.DrawTexture(rect, playerNum == 1 ? _p1PanelBgTex : _p2PanelBgTex);
+            DrawNeonBorder(rect, new Color(pColor.r, pColor.g, pColor.b, 0.65f), 2f);
+
+            // Top accent bar
+            GUI.color = pColor;
+            GUI.DrawTexture(new Rect(rect.x, rect.y, rect.width, 4f), _whiteTex);
+            GUI.color = Color.white;
+
+            // Header bar inside frame
+            float headerH = 32f;
+            Rect headerRect = new Rect(rect.x + 12f, rect.y + 6f, rect.width - 24f, headerH);
+            GUIStyle headerStyle = new GUIStyle(_titleStyle)
             {
-                DrawSingleSkinButton(playerNum, playableSkins[i], curSkin, pColor, row1W);
-            }
-            GUILayout.EndHorizontal();
-            GUILayout.Space(2);
-
-            // Row 2: remaining 2 skins
-            if (playableSkins.Length > 3)
-            {
-                int rem = playableSkins.Length - 3;
-                float row2W = (contentWidth - (rem - 1) * 4f - 4f) / rem;
-                GUILayout.BeginHorizontal();
-                for (int i = 3; i < playableSkins.Length; i++)
-                {
-                    DrawSingleSkinButton(playerNum, playableSkins[i], curSkin, pColor, row2W);
-                }
-                GUILayout.EndHorizontal();
-            }
-            GUI.backgroundColor = Color.white;
-        }
-
-        private void DrawPlayableArenasGrid(int playerNum, ArenaType curMap, Color pColor, float contentWidth)
-        {
-            ArenaType[] playableArenas = FighterCustomization.GetPlayablePvPArenas();
-
-            float mapRow1W = (contentWidth - 12f) / 3f;
-            GUILayout.BeginHorizontal();
-            for (int i = 0; i < 3 && i < playableArenas.Length; i++)
-            {
-                DrawSingleArenaButton(playerNum, playableArenas[i], curMap, pColor, mapRow1W);
-            }
-            GUILayout.EndHorizontal();
-            GUILayout.Space(2);
-
-            if (playableArenas.Length > 3)
-            {
-                int rem = playableArenas.Length - 3;
-                float mapRow2W = (contentWidth - (rem - 1) * 4f - 4f) / rem;
-                GUILayout.BeginHorizontal();
-                for (int i = 3; i < playableArenas.Length; i++)
-                {
-                    DrawSingleArenaButton(playerNum, playableArenas[i], curMap, pColor, mapRow2W);
-                }
-                GUILayout.EndHorizontal();
-            }
-            GUI.backgroundColor = Color.white;
-        }
-
-        /// <summary>
-        /// Multi-row grouped weapon grid cleanly supporting 4 Default + 5 Elite weapons (9 total).
-        /// Boss-exclusive weapons are never displayed.
-        /// </summary>
-        private void DrawWeaponButtonsGrid(int playerNum, WeaponType curWeapon, Color pColor, float contentWidth, bool enforceStoryUnlock)
-        {
-            WeaponType[] defaultWeapons = FighterCustomization.GetDefaultWeapons();
-            WeaponType[] allPlayable = FighterCustomization.GetPlayablePvPWeapons();
-            List<WeaponType> eliteWeapons = new List<WeaponType>();
-            for (int i = 0; i < allPlayable.Length; i++)
-            {
-                if (FighterCustomization.IsEliteUnlockWeapon(allPlayable[i]))
-                    eliteWeapons.Add(allPlayable[i]);
-            }
-
-            // Group 1: Default 4 weapons (1 row x 4 cols, or 2x2 if narrow)
-            DrawLoadoutSubGroupTag("MẶC ĐỊNH (4)", new Color(0.75f, 0.86f, 0.96f), contentWidth);
-            int defCols = contentWidth < 360f ? 2 : 4;
-            DrawWeaponRows(playerNum, defaultWeapons, curWeapon, pColor, contentWidth, defCols, enforceStoryUnlock);
-
-            GUILayout.Space(3);
-
-            // Group 2: Elite 5 weapons (3 + 2 cols, or 2 + 2 + 1 if narrow)
-            string eliteHeader = enforceStoryUnlock ? "DI SẢN ELITE — MỞ KHÓA KHI HẠ ELITE (5)" : "DI SẢN ELITE (5)";
-            DrawLoadoutSubGroupTag(eliteHeader, new Color(1f, 0.82f, 0.34f), contentWidth);
-            int eliteCols = contentWidth < 360f ? 2 : 3;
-            DrawWeaponRows(playerNum, eliteWeapons.ToArray(), curWeapon, pColor, contentWidth, eliteCols, enforceStoryUnlock);
-
-            GUI.backgroundColor = Color.white;
-        }
-
-        private void DrawWeaponRows(int playerNum, WeaponType[] list, WeaponType curWeapon, Color pColor, float contentWidth, int cols, bool enforceStoryUnlock)
-        {
-            if (list == null || list.Length == 0) return;
-
-            for (int start = 0; start < list.Length; start += cols)
-            {
-                int countInRow = Mathf.Min(cols, list.Length - start);
-                float btnW = (contentWidth - (countInRow - 1) * 4f - 6f) / countInRow;
-
-                GUILayout.BeginHorizontal();
-                for (int c = 0; c < countInRow; c++)
-                {
-                    WeaponType wt = list[start + c];
-                    bool unlocked = !enforceStoryUnlock || StoryProgressManager.IsWeaponUnlockedInStory(wt);
-                    bool isSelected = unlocked && curWeapon == wt;
-
-                    if (!unlocked)
-                    {
-                        GUI.backgroundColor = new Color(0.14f, 0.14f, 0.18f, 0.72f);
-                    }
-                    else if (isSelected)
-                    {
-                        GUI.backgroundColor = Color.Lerp(pColor, Color.white, 0.14f);
-                    }
-                    else if (FighterCustomization.IsEliteUnlockWeapon(wt))
-                    {
-                        GUI.backgroundColor = new Color(0.28f, 0.22f, 0.16f);
-                    }
-                    else
-                    {
-                        GUI.backgroundColor = new Color(0.19f, 0.22f, 0.28f);
-                    }
-
-                    string shortName = GetWeaponShortName(wt);
-                    string label = !unlocked ? $"🔒 {shortName}" : (isSelected ? $"✓ {shortName}" : shortName);
-
-                    GUIStyle btnStyle = new GUIStyle(GUI.skin.button)
-                    {
-                        fontSize = contentWidth < 400f ? 11 : 12,
-                        fontStyle = isSelected ? FontStyle.Bold : FontStyle.Normal
-                    };
-                    if (!unlocked)
-                    {
-                        btnStyle.normal.textColor = new Color(0.58f, 0.62f, 0.68f);
-                    }
-
-                    GUIContent content = unlocked
-                        ? new GUIContent(" " + label, CustomGameIcons.GetWeaponBtnIcon(wt))
-                        : new GUIContent(label);
-
-                    if (GUILayout.Button(content, btnStyle, GUILayout.Width(btnW), GUILayout.Height(30)))
-                    {
-                        if (unlocked)
-                        {
-                            if (playerNum == 1) p1SelectedWeapon = wt;
-                            else p2SelectedWeapon = wt;
-                            ApplyPreviewToFighters(!enforceStoryUnlock);
-                            ProceduralAudio.Play(SoundType.MenuClick, 0.6f);
-                        }
-                        else
-                        {
-                            ShowBanner(GetEliteWeaponUnlockHint(wt), 2.4f);
-                            ProceduralAudio.Play(SoundType.MenuClick, 0.4f);
-                        }
-                    }
-                }
-                GUILayout.EndHorizontal();
-                GUILayout.Space(2);
-            }
-        }
-
-        /// <summary>
-        /// Multi-row grouped skill grid cleanly supporting 6 Default + 5 Elite skills (11 total).
-        /// Boss-exclusive skills are never displayed.
-        /// </summary>
-        private void DrawSkillButtonsGridGrouped(int playerNum, int slot, SkillId current, Color highlight, float contentWidth, bool enforceStoryUnlock)
-        {
-            SkillId[] defaultSkills = FighterCustomization.GetDefaultSkills();
-            SkillId[] allPlayable = FighterCustomization.GetPlayablePvPSkills();
-            List<SkillId> eliteSkills = new List<SkillId>();
-            for (int i = 0; i < allPlayable.Length; i++)
-            {
-                if (FighterCustomization.IsEliteUnlockSkill(allPlayable[i]))
-                    eliteSkills.Add(allPlayable[i]);
-            }
-
-            int cols = contentWidth < 360f ? 2 : 3;
-
-            DrawLoadoutSubGroupTag("MẶC ĐỊNH (6)", new Color(0.56f, 0.88f, 1f), contentWidth);
-            DrawSkillRows(playerNum, slot, defaultSkills, current, highlight, contentWidth, cols, enforceStoryUnlock);
-
-            GUILayout.Space(2);
-
-            string eliteHeader = enforceStoryUnlock ? "DI SẢN ELITE — MỞ KHÓA KHI HẠ ELITE (5)" : "DI SẢN ELITE (5)";
-            DrawLoadoutSubGroupTag(eliteHeader, new Color(1f, 0.80f, 0.34f), contentWidth);
-            DrawSkillRows(playerNum, slot, eliteSkills.ToArray(), current, highlight, contentWidth, cols, enforceStoryUnlock);
-
-            GUI.backgroundColor = Color.white;
-        }
-
-        private void DrawSkillRows(int playerNum, int slot, SkillId[] list, SkillId current, Color highlight, float contentWidth, int cols, bool enforceStoryUnlock)
-        {
-            if (list == null || list.Length == 0) return;
-
-            for (int start = 0; start < list.Length; start += cols)
-            {
-                int countInRow = Mathf.Min(cols, list.Length - start);
-                float btnW = (contentWidth - (countInRow - 1) * 4f - 6f) / countInRow;
-
-                GUILayout.BeginHorizontal();
-                for (int c = 0; c < countInRow; c++)
-                {
-                    SkillId s = list[start + c];
-                    bool unlocked = !enforceStoryUnlock || StoryProgressManager.IsSkillUnlockedInStory(s);
-                    bool isSel = unlocked && current == s;
-
-                    if (!unlocked)
-                    {
-                        GUI.backgroundColor = new Color(0.14f, 0.14f, 0.18f, 0.72f);
-                    }
-                    else if (isSel)
-                    {
-                        GUI.backgroundColor = Color.Lerp(highlight, Color.white, 0.14f);
-                    }
-                    else if (FighterCustomization.IsEliteUnlockSkill(s))
-                    {
-                        GUI.backgroundColor = new Color(0.28f, 0.21f, 0.16f);
-                    }
-                    else
-                    {
-                        GUI.backgroundColor = new Color(0.19f, 0.22f, 0.28f);
-                    }
-
-                    string sName = GetSkillShortName(s);
-                    string label = !unlocked ? $"🔒 {sName}" : (isSel ? $"✓ {sName}" : sName);
-
-                    GUIStyle btnStyle = new GUIStyle(GUI.skin.button)
-                    {
-                        fontSize = contentWidth < 400f ? 10 : 11,
-                        fontStyle = isSel ? FontStyle.Bold : FontStyle.Normal
-                    };
-                    if (!unlocked)
-                    {
-                        btnStyle.normal.textColor = new Color(0.58f, 0.62f, 0.68f);
-                    }
-
-                    GUIContent content = unlocked
-                        ? new GUIContent(" " + label, CustomGameIcons.GetSkillBtnIcon(s))
-                        : new GUIContent(label);
-
-                    if (GUILayout.Button(content, btnStyle, GUILayout.Width(btnW), GUILayout.Height(28)))
-                    {
-                        if (unlocked)
-                        {
-                            if (playerNum == 1)
-                            {
-                                if (slot == 1) p1SelectedSkill1 = s;
-                                else p1SelectedSkill2 = s;
-                            }
-                            else
-                            {
-                                if (slot == 1) p2SelectedSkill1 = s;
-                                else p2SelectedSkill2 = s;
-                            }
-                            ApplyPreviewToFighters(!enforceStoryUnlock);
-                            ProceduralAudio.Play(SoundType.MenuClick, 0.6f);
-                        }
-                        else
-                        {
-                            ShowBanner(GetEliteSkillUnlockHint(s), 2.4f);
-                            ProceduralAudio.Play(SoundType.MenuClick, 0.4f);
-                        }
-                    }
-                }
-                GUILayout.EndHorizontal();
-                GUILayout.Space(2);
-            }
-        }
-
-        private void DrawLoadoutSubGroupTag(string text, Color accentColor, float width)
-        {
-            Rect r = GUILayoutUtility.GetRect(width, 16f);
-            GUIStyle tagStyle = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 10,
-                fontStyle = FontStyle.Bold,
-                alignment = TextAnchor.MiddleLeft,
-                normal = { textColor = accentColor }
+                fontSize = isOnlineMode ? 19 : 16,
+                fontStyle = FontStyle.BoldAndItalic,
+                alignment = TextAnchor.MiddleLeft
             };
-            GUI.Label(new Rect(r.x + 2f, r.y, r.width - 4f, r.height), "▸ " + text, tagStyle);
+            headerStyle.normal.textColor = pColor;
+            string headerTitle = isOnlineMode
+                ? $"NHÂN VẬT CỦA BẠN (P{playerNum})  •  {colorName}  |  {skinTitle}"
+                : $"NGƯỜI CHƠI {playerNum}  •  {colorName}  |  {skinTitle}";
+            GUI.Label(headerRect, headerTitle, headerStyle);
+
+            // Horizontal divider under header
+            float bodyTopY = rect.y + 40f;
+            GUI.color = new Color(pColor.r, pColor.g, pColor.b, 0.35f);
+            GUI.DrawTexture(new Rect(rect.x + 2f, bodyTopY - 2f, rect.width - 4f, 1.5f), _whiteTex);
+            GUI.color = Color.white;
+
+            // Split body into 2 columns
+            float pad = 10f;
+            float bodyH = rect.yMax - bodyTopY - pad;
+            float leftRatio = isOnlineMode ? 0.57f : 0.56f;
+            float dividerX = rect.x + rect.width * leftRatio;
+
+            // Vertical divider between left controls and right preview/stats
+            GUI.color = new Color(pColor.r, pColor.g, pColor.b, 0.42f);
+            GUI.DrawTexture(new Rect(dividerX, bodyTopY, 1.5f, rect.yMax - bodyTopY - 2f), _whiteTex);
+            GUI.color = Color.white;
+
+            Rect leftRect = new Rect(rect.x + pad, bodyTopY + 6f, (dividerX - rect.x) - pad * 2f, bodyH - 6f);
+            Rect rightRect = new Rect(dividerX + pad, bodyTopY + 6f, (rect.xMax - dividerX) - pad * 2f, bodyH - 6f);
+
+            // === LEFT COLUMN: ARROW SELECTOR ROWS ===
+            bool showControlRow = (!isOnlineMode && playerNum == 2);
+            int rowCount = showControlRow ? 7 : 6;
+            float hintH = 20f;
+            float rowsAvailH = leftRect.height - hintH - 4f;
+            float rowGap = Mathf.Clamp(rowsAvailH * 0.022f, 5f, 12f);
+            float rowH = Mathf.Clamp((rowsAvailH - rowGap * (rowCount - 1)) / rowCount, 32f, 60f);
+            float totalRowsH = rowCount * rowH + (rowCount - 1) * rowGap;
+            float curY = leftRect.y + Mathf.Max(0f, (rowsAvailH - totalRowsH) * 0.5f);
+
+            // 1. MÀU SẮC
+            int colorCount = FighterCustomization.ColorPalette.Length;
+            int colorDir = DrawArrowSelectorRow(
+                new Rect(leftRect.x, curY, leftRect.width, rowH),
+                "Màu sắc",
+                "",
+                colorName,
+                $"{myColorIdx + 1}/{colorCount}",
+                null,
+                pColor,
+                pColor,
+                false, null, null, null,
+                isOnlineMode);
+            if (colorDir != 0)
+            {
+                int nextColor = CycleColorIndex(myColorIdx, colorDir, isOnlineMode ? -1 : otherColorIdx);
+                if (playerNum == 1) p1ColorIndex = nextColor;
+                else p2ColorIndex = nextColor;
+                ApplyPreviewToFighters();
+                ProceduralAudio.Play(SoundType.MenuClick, 0.65f);
+            }
+            curY += rowH + rowGap;
+
+            // 2. NGOẠI TRANG (5 playable skins)
+            SkinType[] playableSkins = FighterCustomization.GetPlayablePlayerSkins();
+            int skinIdx = Array.IndexOf(playableSkins, curSkin);
+            if (skinIdx < 0) skinIdx = 0;
+            int skinDir = DrawArrowSelectorRow(
+                new Rect(leftRect.x, curY, leftRect.width, rowH),
+                "Ngoại trang",
+                "Skin",
+                skinTitle,
+                $"{skinIdx + 1}/{playableSkins.Length}",
+                CustomGameIcons.GetSkinBtnIcon(curSkin),
+                null,
+                pColor,
+                false, null, null, null,
+                isOnlineMode);
+            if (skinDir != 0)
+            {
+                int nextIdx = (skinIdx + skinDir + playableSkins.Length) % playableSkins.Length;
+                if (playerNum == 1) p1SelectedSkin = playableSkins[nextIdx];
+                else p2SelectedSkin = playableSkins[nextIdx];
+                ApplyPreviewToFighters();
+                ProceduralAudio.Play(SoundType.MenuClick, 0.65f);
+            }
+            curY += rowH + rowGap;
+
+            // 3. VŨ KHÍ (9 playable weapons: 4 default + 5 Elite)
+            WeaponType[] playableWeapons = FighterCustomization.GetPlayablePvPWeapons();
+            int weapIdx = Array.IndexOf(playableWeapons, curW);
+            if (weapIdx < 0) weapIdx = 0;
+            bool isEliteW = FighterCustomization.IsEliteUnlockWeapon(curW);
+            Color weaponAccent = isEliteW ? new Color(1f, 0.72f, 0.22f) : new Color(1f, 0.86f, 0.42f);
+            string weapDisplay = isEliteW ? $"★ {GetWeaponShortName(curW)}" : GetWeaponShortName(curW);
+            int weapDir = DrawArrowSelectorRow(
+                new Rect(leftRect.x, curY, leftRect.width, rowH),
+                "Vũ khí",
+                isEliteW ? "Di sản Elite" : "Mặc định",
+                weapDisplay,
+                $"{weapIdx + 1}/{playableWeapons.Length}",
+                CustomGameIcons.GetWeaponBtnIcon(curW),
+                null,
+                weaponAccent,
+                true,
+                $"{wData.vietnameseTitle} ({wData.weaponName})",
+                BuildWeaponTooltipStats(wData),
+                wData.description,
+                isOnlineMode);
+            if (weapDir != 0)
+            {
+                int nextIdx = (weapIdx + weapDir + playableWeapons.Length) % playableWeapons.Length;
+                if (playerNum == 1) p1SelectedWeapon = playableWeapons[nextIdx];
+                else p2SelectedWeapon = playableWeapons[nextIdx];
+                ApplyPreviewToFighters();
+                ProceduralAudio.Play(SoundType.MenuClick, 0.65f);
+            }
+            curY += rowH + rowGap;
+
+            // 4. CHIÊU 1 (11 playable skills: 6 default + 5 Elite)
+            SkillId[] playableSkills = FighterCustomization.GetPlayablePvPSkills();
+            int s1Idx = Array.IndexOf(playableSkills, curS1);
+            if (s1Idx < 0) s1Idx = 0;
+            string s1Key = playerNum == 1 ? "Phím U" : "H / Num4";
+            bool isEliteS1 = FighterCustomization.IsEliteUnlockSkill(curS1);
+            Color s1Accent = isEliteS1 ? new Color(1f, 0.78f, 0.30f) : new Color(0.32f, 0.92f, 1f);
+            string s1Display = isEliteS1 ? $"★ {GetSkillShortName(curS1)}" : GetSkillShortName(curS1);
+            int s1Dir = DrawArrowSelectorRow(
+                new Rect(leftRect.x, curY, leftRect.width, rowH),
+                "Chiêu 1",
+                s1Key,
+                s1Display,
+                $"{s1Idx + 1}/{playableSkills.Length}",
+                CustomGameIcons.GetSkillBtnIcon(curS1),
+                null,
+                s1Accent,
+                true,
+                $"{s1Data.vietnameseTitle}  [{s1Key}]",
+                BuildSkillTooltipStats(s1Data),
+                s1Data.description,
+                isOnlineMode);
+            if (s1Dir != 0)
+            {
+                int nextIdx = (s1Idx + s1Dir + playableSkills.Length) % playableSkills.Length;
+                if (playerNum == 1) p1SelectedSkill1 = playableSkills[nextIdx];
+                else p2SelectedSkill1 = playableSkills[nextIdx];
+                ApplyPreviewToFighters();
+                ProceduralAudio.Play(SoundType.MenuClick, 0.65f);
+            }
+            curY += rowH + rowGap;
+
+            // 5. CHIÊU 2 (11 playable skills: 6 default + 5 Elite)
+            int s2Idx = Array.IndexOf(playableSkills, curS2);
+            if (s2Idx < 0) s2Idx = 0;
+            string s2Key = playerNum == 1 ? "Phím I" : "Y / Num5";
+            bool isEliteS2 = FighterCustomization.IsEliteUnlockSkill(curS2);
+            Color s2Accent = isEliteS2 ? new Color(1f, 0.78f, 0.30f) : new Color(0.32f, 0.92f, 1f);
+            string s2Display = isEliteS2 ? $"★ {GetSkillShortName(curS2)}" : GetSkillShortName(curS2);
+            int s2Dir = DrawArrowSelectorRow(
+                new Rect(leftRect.x, curY, leftRect.width, rowH),
+                "Chiêu 2",
+                s2Key,
+                s2Display,
+                $"{s2Idx + 1}/{playableSkills.Length}",
+                CustomGameIcons.GetSkillBtnIcon(curS2),
+                null,
+                s2Accent,
+                true,
+                $"{s2Data.vietnameseTitle}  [{s2Key}]",
+                BuildSkillTooltipStats(s2Data),
+                s2Data.description,
+                isOnlineMode);
+            if (s2Dir != 0)
+            {
+                int nextIdx = (s2Idx + s2Dir + playableSkills.Length) % playableSkills.Length;
+                if (playerNum == 1) p1SelectedSkill2 = playableSkills[nextIdx];
+                else p2SelectedSkill2 = playableSkills[nextIdx];
+                ApplyPreviewToFighters();
+                ProceduralAudio.Play(SoundType.MenuClick, 0.65f);
+            }
+            curY += rowH + rowGap;
+
+            // 6. BẢN ĐỒ / MAP (5 playable PvP arenas)
+            ArenaType[] playableArenas = FighterCustomization.GetPlayablePvPArenas();
+            int aIdx = Array.IndexOf(playableArenas, curMap);
+            if (aIdx < 0) aIdx = 0;
+            Color mapAccent = new Color(0.42f, 0.96f, 0.62f);
+            string mapShort = FighterCustomization.GetArenaShortName(curMap);
+            int mapDir = DrawArrowSelectorRow(
+                new Rect(leftRect.x, curY, leftRect.width, rowH),
+                "Map",
+                "Đấu trường",
+                mapShort,
+                $"{aIdx + 1}/{playableArenas.Length}",
+                CustomGameIcons.GetArenaBtnIcon(curMap),
+                null,
+                mapAccent,
+                true,
+                FighterCustomization.GetArenaTitle(curMap),
+                "Cơ chế & Hiệu ứng đặc biệt của đấu trường (Khác nhau sẽ random 50/50)",
+                FighterCustomization.GetArenaDescription(curMap),
+                isOnlineMode);
+            if (mapDir != 0)
+            {
+                int nextIdx = (aIdx + mapDir + playableArenas.Length) % playableArenas.Length;
+                ArenaType nextArena = playableArenas[nextIdx];
+                if (playerNum == 1) p1SelectedArena = nextArena;
+                else p2SelectedArena = nextArena;
+
+                activeMatchArena = nextArena;
+                if (Arena.ArenaBuilder.Instance != null)
+                {
+                    Arena.ArenaBuilder.Instance.RebuildArena(nextArena);
+                }
+                if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.IsNetworkActive)
+                {
+                    ShadowNetworkManager.Instance.SyncSelectionChange();
+                }
+                ProceduralAudio.Play(SoundType.MenuClick, 0.65f);
+            }
+            curY += rowH + rowGap;
+
+            // 7. ĐIỀU KHIỂN P2 (Offline P2 only)
+            if (showControlRow)
+            {
+                ControlType[] offlineCtrls = { ControlType.Human, ControlType.AI_Easy, ControlType.AI_Medium, ControlType.AI_Hard };
+                int ctrlIdx = Array.IndexOf(offlineCtrls, p2ControlType);
+                if (ctrlIdx < 0) ctrlIdx = 0;
+                string ctrlLabel = p2ControlType == ControlType.Human
+                    ? "Bàn Phím (P2)"
+                    : (p2ControlType == ControlType.AI_Easy ? "Bot AI — Dễ" : (p2ControlType == ControlType.AI_Medium ? "Bot AI — Vừa" : "Bot AI — Khó"));
+                Texture2D ctrlIcon = p2ControlType == ControlType.Human ? CustomGameIcons.HumanIcon : CustomGameIcons.BotIcon;
+                int ctrlDir = DrawArrowSelectorRow(
+                    new Rect(leftRect.x, curY, leftRect.width, rowH),
+                    "Điều khiển",
+                    "P2 / AI",
+                    ctrlLabel,
+                    $"{ctrlIdx + 1}/{offlineCtrls.Length}",
+                    ctrlIcon,
+                    null,
+                    new Color(1f, 0.85f, 0.30f),
+                    false, null, null, null,
+                    isOnlineMode);
+                if (ctrlDir != 0)
+                {
+                    int nextIdx = (ctrlIdx + ctrlDir + offlineCtrls.Length) % offlineCtrls.Length;
+                    p2ControlType = offlineCtrls[nextIdx];
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.65f);
+                }
+            }
+
+            // Bottom hover hint
+            GUIStyle leftHintStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 11,
+                fontStyle = FontStyle.Italic,
+                alignment = TextAnchor.MiddleCenter,
+                normal = { textColor = new Color(0.68f, 0.82f, 0.95f, 0.85f) }
+            };
+            GUI.Label(new Rect(leftRect.x, leftRect.yMax - hintH, leftRect.width, hintH),
+                "Di chuột vào ô Vũ khí / Chiêu 1 / Chiêu 2 / Map để xem thông số chi tiết", leftHintStyle);
+
+            // === RIGHT COLUMN: TOP = CHARACTER PREVIEW, BOTTOM = STATS & ACTIVE SKILLS ===
+            DrawRightColumnPreviewAndStats(rightRect, playerNum, isOnlineMode, pColor, colorName, skinTitle, curW, wData, curS1, s1Data, curS2, s2Data);
         }
 
-        /// <summary>
-        /// Compact P1 loadout panel rendered inside Story Mode so the player can equip
-        /// unlocked Elite weapons/skills right before entering a Story stage.
-        /// </summary>
+        // =========================================================================
+        // STORY MODE P1 LOADOUT PANEL (ARROW SELECTORS + HOVER TOOLTIPS + PREVIEW/STATS)
+        // =========================================================================
         private void DrawStoryPlayerLoadoutPanel(Rect rect)
         {
             SanitizeStoryPlayerLoadout();
 
             Color pColor = FighterCustomization.GetColor(p1ColorIndex);
+            string colorName = FighterCustomization.ColorNames[p1ColorIndex % FighterCustomization.ColorNames.Length];
+            string skinTitle = FighterCustomization.GetSkinName(p1SelectedSkin);
+            WeaponData wData = WeaponData.GetDefault(p1SelectedWeapon);
+            SkillData s1Data = SkillData.GetDefault(p1SelectedSkill1);
+            SkillData s2Data = SkillData.GetDefault(p1SelectedSkill2);
+
             GUI.DrawTexture(rect, _p1PanelBgTex);
-            DrawNeonBorder(rect, new Color(pColor.r, pColor.g, pColor.b, 0.55f), 1.5f);
+            DrawNeonBorder(rect, new Color(pColor.r, pColor.g, pColor.b, 0.6f), 1.8f);
 
-            Rect inner = new Rect(rect.x + 10f, rect.y + 8f, rect.width - 20f, rect.height - 14f);
-            float contentW = inner.width - 20f;
+            GUI.color = pColor;
+            GUI.DrawTexture(new Rect(rect.x, rect.y, rect.width, 3f), _whiteTex);
+            GUI.color = Color.white;
 
-            GUILayout.BeginArea(inner);
-            _storyLoadoutScrollPos = GUILayout.BeginScrollView(_storyLoadoutScrollPos, false, false);
+            float pad = 10f;
+            float curY = rect.y + 8f;
+            float innerW = rect.width - pad * 2f;
 
-            DrawSectionHeader("TRANG BỊ NHÂN VẬT CHÍNH (CỐT TRUYỆN)", pColor, contentW);
-            GUILayout.Space(4);
-
-            // Compact live preview card at top of Story loadout
-            DrawCharacterPreviewCardInPanel(1, contentW);
-            GUILayout.Space(6);
-
-            // Color swatches (2 rows x 4)
-            DrawSectionHeader("MÀU SẮC", pColor, contentW);
-            GUILayout.Space(2);
-            float colBtnW = (contentW - 16f) / 4f;
-            for (int row = 0; row < 2; row++)
+            // Header
+            GUIStyle titleSt = new GUIStyle(EditorBoldLabel())
             {
-                GUILayout.BeginHorizontal();
-                for (int col = 0; col < 4; col++)
-                {
-                    int i = row * 4 + col;
-                    if (i >= FighterCustomization.ColorPalette.Length) break;
+                fontSize = 13,
+                alignment = TextAnchor.MiddleCenter,
+                normal = { textColor = pColor }
+            };
+            GUI.Label(new Rect(rect.x + pad, curY, innerW, 20f), "TRANG BỊ NHÂN VẬT CHÍNH", titleSt);
+            curY += 22f;
 
-                    bool isMine = (p1ColorIndex == i);
-                    Color sw = FighterCustomization.ColorPalette[i];
-                    GUI.backgroundColor = isMine ? Color.Lerp(sw, Color.white, 0.22f) : sw * 0.72f;
-                    string cLabel = isMine ? $"✓ {FighterCustomization.ColorNames[i]}" : FighterCustomization.ColorNames[i];
-                    GUIStyle cStyle = new GUIStyle(GUI.skin.button) { fontSize = 11, fontStyle = isMine ? FontStyle.Bold : FontStyle.Normal };
-                    if (GUILayout.Button(cLabel, cStyle, GUILayout.Width(colBtnW), GUILayout.Height(24)))
-                    {
-                        p1ColorIndex = i;
-                        ApplyPreviewToFighters(false);
-                        ProceduralAudio.Play(SoundType.MenuClick, 0.6f);
-                    }
-                }
-                GUILayout.EndHorizontal();
-                GUILayout.Space(2);
+            // Top Preview + Compact Stats side-by-side
+            float previewBandH = Mathf.Clamp(rect.height * 0.24f, 108f, 146f);
+            float pvSize = Mathf.Min(previewBandH - 6f, innerW * 0.38f);
+            Rect pvBox = new Rect(rect.x + pad, curY, pvSize, pvSize);
+            GUI.DrawTexture(new Rect(pvBox.x - 2f, pvBox.y - 2f, pvBox.width + 4f, pvBox.height + 4f), _darkTex);
+            if (_p1PreviewRT != null && _p1PreviewRT.IsCreated())
+                GUI.DrawTexture(pvBox, _p1PreviewRT, ScaleMode.ScaleToFit);
+            else
+                GUI.DrawTexture(pvBox, _lolHudBgTex);
+            DrawNeonBorder(pvBox, pColor, 1.5f);
+
+            float stX = pvBox.xMax + 8f;
+            float stW = rect.xMax - pad - stX;
+            int maxHp = p1 != null ? p1.maxHealth : 1000;
+            float maxMp = p1 != null ? p1.maxMana : 100f;
+            float maxSt = p1 != null ? p1.maxStamina : 100f;
+
+            float pGap = 4f;
+            float pW = (stW - pGap * 2f) / 3f;
+            DrawCompactStatPill(new Rect(stX, curY, pW, 24f), "HP", maxHp.ToString(), new Color(0.28f, 0.95f, 0.56f));
+            DrawCompactStatPill(new Rect(stX + pW + pGap, curY, pW, 24f), "MP", $"{maxMp:0}", new Color(0.32f, 0.72f, 1f));
+            DrawCompactStatPill(new Rect(stX + (pW + pGap) * 2f, curY, pW, 24f), "TL", $"{maxSt:0}", new Color(1f, 0.80f, 0.25f));
+
+            Rect wMiniBox = new Rect(stX, curY + 28f, stW, pvSize - 28f);
+            GUI.DrawTexture(wMiniBox, _darkTex);
+            DrawNeonBorder(wMiniBox, new Color(1f, 0.84f, 0.34f, 0.4f), 1f);
+            GUIStyle wMiniSt = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 10,
+                wordWrap = true,
+                normal = { textColor = new Color(0.88f, 0.93f, 0.98f) }
+            };
+            GUI.Label(new Rect(wMiniBox.x + 6f, wMiniBox.y + 4f, wMiniBox.width - 12f, wMiniBox.height - 8f),
+                $"<b>{GetWeaponShortName(p1SelectedWeapon)}</b>\nCombo: {FormatComboDamage(wData.comboDamage)} | Nặng: {wData.heavyDamage}\nTầm: {wData.attackRange:0.#}m | Tốc: {wData.attackSpeed:0.##}s",
+                new GUIStyle(wMiniSt) { richText = true });
+
+            curY += pvSize + 10f;
+
+            // Arrow Selectors for Story Mode (5 rows: Color, Skin, Weapon, Skill 1, Skill 2)
+            float bottomSkillsH = 92f;
+            float hintH = 18f;
+            float availRowsH = Mathf.Max(175f, rect.yMax - curY - bottomSkillsH - hintH - 14f);
+            float rGap = 5f;
+            float rH = Mathf.Clamp((availRowsH - rGap * 4f) / 5f, 30f, 44f);
+
+            // 1. Màu sắc
+            int colorCount = FighterCustomization.ColorPalette.Length;
+            int colorDir = DrawArrowSelectorRow(
+                new Rect(rect.x + pad, curY, innerW, rH),
+                "Màu sắc", "", colorName, $"{p1ColorIndex + 1}/{colorCount}",
+                null, pColor, pColor, false, null, null, null, false);
+            if (colorDir != 0)
+            {
+                p1ColorIndex = CycleColorIndex(p1ColorIndex, colorDir, -1);
+                ApplyPreviewToFighters(false);
+                ProceduralAudio.Play(SoundType.MenuClick, 0.6f);
+            }
+            curY += rH + rGap;
+
+            // 2. Ngoại trang
+            SkinType[] playableSkins = FighterCustomization.GetPlayablePlayerSkins();
+            int skIdx = Array.IndexOf(playableSkins, p1SelectedSkin);
+            if (skIdx < 0) skIdx = 0;
+            int skDir = DrawArrowSelectorRow(
+                new Rect(rect.x + pad, curY, innerW, rH),
+                "Ngoại trang", "", skinTitle, $"{skIdx + 1}/{playableSkins.Length}",
+                CustomGameIcons.GetSkinBtnIcon(p1SelectedSkin), null, pColor, false, null, null, null, false);
+            if (skDir != 0)
+            {
+                p1SelectedSkin = playableSkins[(skIdx + skDir + playableSkins.Length) % playableSkins.Length];
+                ApplyPreviewToFighters(false);
+                ProceduralAudio.Play(SoundType.MenuClick, 0.6f);
+            }
+            curY += rH + rGap;
+
+            // 3. Vũ khí (only unlocked in Story Mode)
+            WeaponType[] allStoryWeapons = FighterCustomization.GetPlayablePvPWeapons();
+            List<WeaponType> unlockedWeapons = new List<WeaponType>();
+            for (int i = 0; i < allStoryWeapons.Length; i++)
+            {
+                if (StoryProgressManager.IsWeaponUnlockedInStory(allStoryWeapons[i]))
+                    unlockedWeapons.Add(allStoryWeapons[i]);
+            }
+            if (unlockedWeapons.Count == 0) unlockedWeapons.Add(WeaponType.Katana);
+            int uWIdx = unlockedWeapons.IndexOf(p1SelectedWeapon);
+            if (uWIdx < 0) uWIdx = 0;
+            bool isEliteW = FighterCustomization.IsEliteUnlockWeapon(p1SelectedWeapon);
+            Color wAcc = isEliteW ? new Color(1f, 0.72f, 0.22f) : new Color(1f, 0.86f, 0.42f);
+            int wDir = DrawArrowSelectorRow(
+                new Rect(rect.x + pad, curY, innerW, rH),
+                "Vũ khí", $"Mở {unlockedWeapons.Count}/{allStoryWeapons.Length}",
+                isEliteW ? $"★ {GetWeaponShortName(p1SelectedWeapon)}" : GetWeaponShortName(p1SelectedWeapon),
+                $"{uWIdx + 1}/{unlockedWeapons.Count}",
+                CustomGameIcons.GetWeaponBtnIcon(p1SelectedWeapon), null, wAcc,
+                true,
+                $"{wData.vietnameseTitle} ({wData.weaponName})",
+                BuildWeaponTooltipStats(wData),
+                wData.description,
+                false);
+            if (wDir != 0)
+            {
+                p1SelectedWeapon = unlockedWeapons[(uWIdx + wDir + unlockedWeapons.Count) % unlockedWeapons.Count];
+                ApplyPreviewToFighters(false);
+                ProceduralAudio.Play(SoundType.MenuClick, 0.6f);
+            }
+            curY += rH + rGap;
+
+            // 4. Chiêu 1 (only unlocked in Story Mode)
+            SkillId[] allStorySkills = FighterCustomization.GetPlayablePvPSkills();
+            List<SkillId> unlockedSkills = new List<SkillId>();
+            for (int i = 0; i < allStorySkills.Length; i++)
+            {
+                if (StoryProgressManager.IsSkillUnlockedInStory(allStorySkills[i]))
+                    unlockedSkills.Add(allStorySkills[i]);
+            }
+            if (unlockedSkills.Count == 0) unlockedSkills.Add(SkillId.ShadowStep);
+            int uS1Idx = unlockedSkills.IndexOf(p1SelectedSkill1);
+            if (uS1Idx < 0) uS1Idx = 0;
+            bool isEliteS1 = FighterCustomization.IsEliteUnlockSkill(p1SelectedSkill1);
+            Color s1Acc = isEliteS1 ? new Color(1f, 0.78f, 0.30f) : new Color(0.32f, 0.92f, 1f);
+            int s1Dir = DrawArrowSelectorRow(
+                new Rect(rect.x + pad, curY, innerW, rH),
+                "Chiêu 1", "Phím U",
+                isEliteS1 ? $"★ {GetSkillShortName(p1SelectedSkill1)}" : GetSkillShortName(p1SelectedSkill1),
+                $"{uS1Idx + 1}/{unlockedSkills.Count}",
+                CustomGameIcons.GetSkillBtnIcon(p1SelectedSkill1), null, s1Acc,
+                true,
+                $"{s1Data.vietnameseTitle}  [Phím U]",
+                BuildSkillTooltipStats(s1Data),
+                s1Data.description,
+                false);
+            if (s1Dir != 0)
+            {
+                p1SelectedSkill1 = unlockedSkills[(uS1Idx + s1Dir + unlockedSkills.Count) % unlockedSkills.Count];
+                ApplyPreviewToFighters(false);
+                ProceduralAudio.Play(SoundType.MenuClick, 0.6f);
+            }
+            curY += rH + rGap;
+
+            // 5. Chiêu 2 (only unlocked in Story Mode)
+            int uS2Idx = unlockedSkills.IndexOf(p1SelectedSkill2);
+            if (uS2Idx < 0) uS2Idx = 0;
+            bool isEliteS2 = FighterCustomization.IsEliteUnlockSkill(p1SelectedSkill2);
+            Color s2Acc = isEliteS2 ? new Color(1f, 0.78f, 0.30f) : new Color(0.32f, 0.92f, 1f);
+            int s2Dir = DrawArrowSelectorRow(
+                new Rect(rect.x + pad, curY, innerW, rH),
+                "Chiêu 2", "Phím I",
+                isEliteS2 ? $"★ {GetSkillShortName(p1SelectedSkill2)}" : GetSkillShortName(p1SelectedSkill2),
+                $"{uS2Idx + 1}/{unlockedSkills.Count}",
+                CustomGameIcons.GetSkillBtnIcon(p1SelectedSkill2), null, s2Acc,
+                true,
+                $"{s2Data.vietnameseTitle}  [Phím I]",
+                BuildSkillTooltipStats(s2Data),
+                s2Data.description,
+                false);
+            if (s2Dir != 0)
+            {
+                p1SelectedSkill2 = unlockedSkills[(uS2Idx + s2Dir + unlockedSkills.Count) % unlockedSkills.Count];
+                ApplyPreviewToFighters(false);
+                ProceduralAudio.Play(SoundType.MenuClick, 0.6f);
+            }
+            curY += rH + 8f;
+
+            // Active skill summary cards at bottom
+            float cardH = Mathf.Clamp((rect.yMax - curY - hintH - 12f) * 0.5f, 32f, 44f);
+            DrawActiveSkillMiniCard(new Rect(rect.x + pad, curY, innerW, cardH), "U", p1SelectedSkill1, s1Data, s1Acc, false);
+            curY += cardH + 4f;
+            DrawActiveSkillMiniCard(new Rect(rect.x + pad, curY, innerW, cardH), "I", p1SelectedSkill2, s2Data, s2Acc, false);
+
+            GUIStyle hintSt = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 10,
+                fontStyle = FontStyle.Italic,
+                alignment = TextAnchor.MiddleCenter,
+                normal = { textColor = new Color(0.68f, 0.82f, 0.95f, 0.85f) }
+            };
+            GUI.Label(new Rect(rect.x + pad, rect.yMax - hintH - 2f, innerW, hintH),
+                "Hover vào Vũ khí / Chiêu thức để xem thông số • Hạ Elite để mở thêm", hintSt);
+        }
+
+        // =========================================================================
+        // SHARED ARROW SELECTOR ROW, RIGHT COLUMN PREVIEW/STATS & HOVER TOOLTIP
+        // =========================================================================
+        private int DrawArrowSelectorRow(
+            Rect rowRect,
+            string labelText,
+            string subLabel,
+            string valueText,
+            string counterText,
+            Texture2D iconTex,
+            Color? colorSwatch,
+            Color accentColor,
+            bool hasTooltip,
+            string tooltipTitle,
+            string tooltipStats,
+            string tooltipDesc,
+            bool isWideMode)
+        {
+            float labelW = Mathf.Clamp(rowRect.width * (isWideMode ? 0.22f : 0.25f), 72f, 138f);
+            float arrowW = Mathf.Clamp(rowRect.width * (isWideMode ? 0.09f : 0.11f), 30f, 48f);
+            float gap = 5f;
+
+            // Left label
+            Rect lblRect = new Rect(rowRect.x, rowRect.y, labelW, rowRect.height);
+            bool hasSub = !string.IsNullOrEmpty(subLabel) && rowRect.height >= 34f;
+            GUIStyle lblStyle = new GUIStyle(EditorBoldLabel())
+            {
+                fontSize = isWideMode ? 15 : 13,
+                alignment = hasSub ? TextAnchor.LowerLeft : TextAnchor.MiddleLeft,
+                normal = { textColor = new Color(0.94f, 0.96f, 1f) }
+            };
+            if (hasSub)
+            {
+                GUI.Label(new Rect(lblRect.x, lblRect.y, lblRect.width, lblRect.height * 0.56f), labelText, lblStyle);
+                GUIStyle subLblStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 10,
+                    alignment = TextAnchor.UpperLeft,
+                    normal = { textColor = new Color(accentColor.r, accentColor.g, accentColor.b, 0.85f) }
+                };
+                GUI.Label(new Rect(lblRect.x, lblRect.y + lblRect.height * 0.54f, lblRect.width, lblRect.height * 0.44f), subLabel, subLblStyle);
+            }
+            else
+            {
+                GUI.Label(lblRect, labelText, lblStyle);
+            }
+
+            // Arrow buttons & central value box
+            float ctrlX = lblRect.xMax + gap;
+            float ctrlW = rowRect.xMax - ctrlX;
+            Rect prevBtnRect = new Rect(ctrlX, rowRect.y + 2f, arrowW, rowRect.height - 4f);
+            Rect nextBtnRect = new Rect(rowRect.xMax - arrowW, rowRect.y + 2f, arrowW, rowRect.height - 4f);
+            Rect valueBoxRect = new Rect(prevBtnRect.xMax + gap, rowRect.y + 1f, Mathf.Max(40f, ctrlW - arrowW * 2f - gap * 2f), rowRect.height - 2f);
+
+            int resultDir = 0;
+
+            GUIStyle arrowStyle = new GUIStyle(_buttonStyle)
+            {
+                fontSize = isWideMode ? 16 : 13,
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter
+            };
+
+            GUI.backgroundColor = new Color(0.18f, 0.23f, 0.32f, 0.95f);
+            if (GUI.Button(prevBtnRect, "<<", arrowStyle))
+            {
+                resultDir = -1;
+            }
+            if (GUI.Button(nextBtnRect, ">>", arrowStyle))
+            {
+                resultDir = 1;
             }
             GUI.backgroundColor = Color.white;
-            GUILayout.Space(5);
+            DrawNeonBorder(prevBtnRect, new Color(accentColor.r, accentColor.g, accentColor.b, 0.35f), 1f);
+            DrawNeonBorder(nextBtnRect, new Color(accentColor.r, accentColor.g, accentColor.b, 0.35f), 1f);
 
-            // Skins (5 playable skins only)
-            DrawSectionHeader("NGOẠI TRANG (5 BỘ)", pColor, contentW);
-            GUILayout.Space(2);
-            DrawPlayableSkinsGrid(1, p1SelectedSkin, pColor, contentW);
-            GUILayout.Space(6);
+            // Detect hover on the central value box
+            Vector2 mousePos = Event.current != null ? Event.current.mousePosition : new Vector2(-9999f, -9999f);
+            bool isHovered = valueBoxRect.Contains(mousePos);
 
-            // Weapons (4 default + 5 Elite unlockable)
-            DrawSectionHeader("VŨ KHÍ (MỞ KHÓA QUA ELITE)", new Color(1f, 0.82f, 0.36f), contentW);
-            GUILayout.Space(2);
-            DrawWeaponButtonsGrid(1, p1SelectedWeapon, pColor, contentW, enforceStoryUnlock: true);
-            WeaponData wd = WeaponData.GetDefault(p1SelectedWeapon);
-            DrawSubInfoCard(wd.vietnameseTitle, wd.description, pColor, contentW);
-            GUILayout.Space(6);
+            // Value box background & border
+            GUI.DrawTexture(valueBoxRect, isHovered ? _pauseSnapBgTex : _lolSlotBgTex);
+            DrawNeonBorder(valueBoxRect, isHovered ? accentColor : new Color(accentColor.r, accentColor.g, accentColor.b, 0.45f), isHovered ? 2f : 1.2f);
 
-            // Skill 1
-            DrawSectionHeader("CHIÊU THỨC 1 (PHÍM U)", new Color(0.32f, 0.90f, 1f), contentW);
-            GUILayout.Space(2);
-            DrawSkillButtonsGridGrouped(1, 1, p1SelectedSkill1, pColor, contentW, enforceStoryUnlock: true);
-            SkillData s1 = SkillData.GetDefault(p1SelectedSkill1);
-            DrawSubInfoCard($"{s1.vietnameseTitle}  •  {s1.damage} DMG | {s1.manaCost} MP | {s1.cooldown}s", "", new Color(1f, 0.88f, 0.42f), contentW, true);
-            GUILayout.Space(5);
+            // Left accent strip inside value box
+            GUI.color = accentColor;
+            GUI.DrawTexture(new Rect(valueBoxRect.x + 1f, valueBoxRect.y + 1f, 3f, valueBoxRect.height - 2f), _whiteTex);
+            GUI.color = Color.white;
 
-            // Skill 2
-            DrawSectionHeader("CHIÊU THỨC 2 (PHÍM I)", new Color(0.32f, 0.90f, 1f), contentW);
-            GUILayout.Space(2);
-            DrawSkillButtonsGridGrouped(1, 2, p1SelectedSkill2, pColor, contentW, enforceStoryUnlock: true);
-            SkillData s2 = SkillData.GetDefault(p1SelectedSkill2);
-            DrawSubInfoCard($"{s2.vietnameseTitle}  •  {s2.damage} DMG | {s2.manaCost} MP | {s2.cooldown}s", "", new Color(1f, 0.88f, 0.42f), contentW, true);
+            float contentX = valueBoxRect.x + 9f;
 
-            GUILayout.Space(6);
-            GUILayout.EndScrollView();
-            GUILayout.EndArea();
+            if (colorSwatch.HasValue)
+            {
+                float swSize = Mathf.Clamp(valueBoxRect.height - 14f, 15f, 26f);
+                Rect swRect = new Rect(contentX, valueBoxRect.y + (valueBoxRect.height - swSize) * 0.5f, swSize, swSize);
+                GUI.color = colorSwatch.Value;
+                GUI.DrawTexture(swRect, _whiteTex);
+                GUI.color = Color.white;
+                DrawNeonBorder(swRect, Color.white, 1f);
+                contentX = swRect.xMax + 7f;
+            }
+            else if (iconTex != null)
+            {
+                float icSize = Mathf.Clamp(valueBoxRect.height - 10f, 16f, 28f);
+                Rect icRect = new Rect(contentX, valueBoxRect.y + (valueBoxRect.height - icSize) * 0.5f, icSize, icSize);
+                GUI.DrawTexture(icRect, iconTex, ScaleMode.ScaleToFit);
+                contentX = icRect.xMax + 7f;
+            }
+
+            float rightReserve = hasTooltip ? 52f : 36f;
+            GUIStyle valStyle = new GUIStyle(EditorBoldLabel())
+            {
+                fontSize = isWideMode ? 14 : 12,
+                alignment = TextAnchor.MiddleLeft,
+                normal = { textColor = isHovered ? Color.white : Color.Lerp(accentColor, Color.white, 0.55f) }
+            };
+            GUI.Label(new Rect(contentX, valueBoxRect.y, Mathf.Max(20f, valueBoxRect.xMax - contentX - rightReserve), valueBoxRect.height), valueText, valStyle);
+
+            GUIStyle metaStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 10,
+                alignment = TextAnchor.MiddleRight,
+                normal = { textColor = isHovered ? accentColor : new Color(0.68f, 0.76f, 0.86f, 0.85f) }
+            };
+            string metaText = hasTooltip ? $"{counterText} [i]" : counterText;
+            GUI.Label(new Rect(valueBoxRect.xMax - rightReserve - 5f, valueBoxRect.y, rightReserve, valueBoxRect.height), metaText, metaStyle);
+
+            if (hasTooltip && isHovered)
+            {
+                RegisterHoverTooltip(valueBoxRect, tooltipTitle, tooltipStats, tooltipDesc, accentColor);
+            }
+
+            return resultDir;
+        }
+
+        private void DrawRightColumnPreviewAndStats(
+            Rect rightRect,
+            int playerNum,
+            bool isOnlineMode,
+            Color pColor,
+            string colorName,
+            string skinTitle,
+            WeaponType curW,
+            WeaponData wData,
+            SkillId curS1,
+            SkillData s1Data,
+            SkillId curS2,
+            SkillData s2Data)
+        {
+            // TOP-RIGHT: Live Character Preview Viewport
+            float previewZoneH = Mathf.Clamp(rightRect.height * 0.43f, 120f, 250f);
+            Rect previewZoneRect = new Rect(rightRect.x, rightRect.y, rightRect.width, previewZoneH);
+
+            float previewTitleH = 20f;
+            GUIStyle pvTitleStyle = new GUIStyle(EditorBoldLabel())
+            {
+                fontSize = isOnlineMode ? 13 : 12,
+                alignment = TextAnchor.MiddleCenter,
+                normal = { textColor = pColor }
+            };
+            GUI.Label(new Rect(previewZoneRect.x, previewZoneRect.y, previewZoneRect.width, previewTitleH),
+                $"GIAO DIỆN NHÂN VẬT P{playerNum}", pvTitleStyle);
+
+            float pvCaptionH = 18f;
+            float maxSquare = Mathf.Min(previewZoneRect.width - 14f, previewZoneRect.height - previewTitleH - pvCaptionH - 8f);
+            float pvSize = Mathf.Max(72f, maxSquare);
+            Rect pvBox = new Rect(
+                previewZoneRect.x + (previewZoneRect.width - pvSize) * 0.5f,
+                previewZoneRect.y + previewTitleH + 3f,
+                pvSize,
+                pvSize);
+
+            GUI.DrawTexture(new Rect(pvBox.x - 2f, pvBox.y - 2f, pvBox.width + 4f, pvBox.height + 4f), _darkTex);
+            RenderTexture rt = (playerNum == 1) ? _p1PreviewRT : _p2PreviewRT;
+            if (rt != null && rt.IsCreated())
+                GUI.DrawTexture(pvBox, rt, ScaleMode.ScaleToFit);
+            else
+                GUI.DrawTexture(pvBox, _lolHudBgTex);
+            DrawNeonBorder(pvBox, pColor, 1.8f);
+
+            GUIStyle pvCapStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 11,
+                alignment = TextAnchor.MiddleCenter,
+                normal = { textColor = new Color(0.84f, 0.90f, 0.96f) }
+            };
+            GUI.Label(new Rect(previewZoneRect.x, pvBox.yMax + 2f, previewZoneRect.width, pvCaptionH),
+                $"{skinTitle}  •  {colorName}", pvCapStyle);
+
+            // Horizontal divider
+            float divY = previewZoneRect.yMax + 4f;
+            GUI.color = new Color(pColor.r, pColor.g, pColor.b, 0.42f);
+            GUI.DrawTexture(new Rect(rightRect.x, divY, rightRect.width, 1.5f), _whiteTex);
+            GUI.color = Color.white;
+
+            // BOTTOM-RIGHT: Stats & Active Skills
+            float statsTopY = divY + 6f;
+            Rect statsRect = new Rect(rightRect.x, statsTopY, rightRect.width, Mathf.Max(80f, rightRect.yMax - statsTopY));
+            float curY = statsRect.y;
+
+            GUIStyle secStyle = new GUIStyle(EditorBoldLabel())
+            {
+                fontSize = isOnlineMode ? 13 : 12,
+                alignment = TextAnchor.MiddleLeft,
+                normal = { textColor = new Color(1f, 0.88f, 0.36f) }
+            };
+            GUI.Label(new Rect(statsRect.x, curY, statsRect.width, 18f), "CHỈ SỐ NHÂN VẬT", secStyle);
+            curY += 20f;
+
+            FighterController f = (playerNum == 1) ? p1 : p2;
+            int maxHp = f != null ? f.maxHealth : 1000;
+            float maxMana = f != null ? f.maxMana : 100f;
+            float maxStam = f != null ? f.maxStamina : 100f;
+            float moveSpd = f != null ? f.moveSpeed : 8.5f;
+
+            float pillGap = 5f;
+            float pillW = (statsRect.width - pillGap * 2f) / 3f;
+            float pillH = 26f;
+            DrawCompactStatPill(new Rect(statsRect.x, curY, pillW, pillH), "HP", maxHp.ToString(), new Color(0.28f, 0.95f, 0.56f));
+            DrawCompactStatPill(new Rect(statsRect.x + pillW + pillGap, curY, pillW, pillH), "MP", $"{maxMana:0}", new Color(0.32f, 0.72f, 1f));
+            DrawCompactStatPill(new Rect(statsRect.x + (pillW + pillGap) * 2f, curY, pillW, pillH), "TL", $"{maxStam:0}", new Color(1f, 0.80f, 0.25f));
+            curY += pillH + 5f;
+
+            // Weapon stats box
+            float weapBoxH = isOnlineMode ? 48f : 44f;
+            Rect weapBox = new Rect(statsRect.x, curY, statsRect.width, weapBoxH);
+            GUI.DrawTexture(weapBox, _darkTex);
+            DrawNeonBorder(weapBox, new Color(1f, 0.84f, 0.34f, 0.4f), 1f);
+
+            GUIStyle weapLine1 = new GUIStyle(EditorBoldLabel())
+            {
+                fontSize = isOnlineMode ? 12 : 11,
+                alignment = TextAnchor.MiddleLeft,
+                normal = { textColor = new Color(1f, 0.88f, 0.45f) }
+            };
+            GUIStyle weapLine2 = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = isOnlineMode ? 11 : 10,
+                alignment = TextAnchor.MiddleLeft,
+                normal = { textColor = new Color(0.84f, 0.90f, 0.96f) }
+            };
+            string comboStr = FormatComboDamage(wData.comboDamage);
+            GUI.Label(new Rect(weapBox.x + 8f, weapBox.y + 3f, weapBox.width - 16f, 18f),
+                $"Vũ khí: {GetWeaponShortName(curW)}   •   Tốc chạy: {moveSpd:0.#}", weapLine1);
+            GUI.Label(new Rect(weapBox.x + 8f, weapBox.y + 21f, weapBox.width - 16f, 20f),
+                $"Combo: {comboStr} | Nặng: {wData.heavyDamage} | Tầm: {wData.attackRange:0.#}m | Tốc: {wData.attackSpeed:0.##}s", weapLine2);
+            curY += weapBoxH + 7f;
+
+            // Active Skills Header
+            GUIStyle skillSecStyle = new GUIStyle(EditorBoldLabel())
+            {
+                fontSize = isOnlineMode ? 13 : 12,
+                alignment = TextAnchor.MiddleLeft,
+                normal = { textColor = new Color(0.35f, 0.94f, 1f) }
+            };
+            GUI.Label(new Rect(statsRect.x, curY, statsRect.width, 18f), "CHIÊU THỨC HIỆN TẠI", skillSecStyle);
+            curY += 20f;
+
+            float netReserve = isOnlineMode ? 36f : 4f;
+            float skillsAvailH = Mathf.Max(68f, statsRect.yMax - curY - netReserve);
+            float skillCardGap = 5f;
+            float skillCardH = Mathf.Clamp((skillsAvailH - skillCardGap) * 0.5f, 34f, 52f);
+
+            string s1Key = playerNum == 1 ? "U" : "H";
+            string s2Key = playerNum == 1 ? "I" : "Y";
+
+            DrawActiveSkillMiniCard(
+                new Rect(statsRect.x, curY, statsRect.width, skillCardH),
+                s1Key, curS1, s1Data, new Color(0.32f, 0.92f, 1f), isOnlineMode);
+            curY += skillCardH + skillCardGap;
+
+            DrawActiveSkillMiniCard(
+                new Rect(statsRect.x, curY, statsRect.width, skillCardH),
+                s2Key, curS2, s2Data, new Color(0.65f, 0.68f, 1f), isOnlineMode);
+
+            if (isOnlineMode)
+            {
+                var net = ShadowNetworkManager.Instance;
+                string netStatus = "Chưa kết nối (Chờ tạo phòng hoặc vào phòng)";
+                Color netStatusCol = new Color(1f, 0.86f, 0.32f);
+                if (net != null && net.IsNetworkActive)
+                {
+                    if (net.CurrentRole == NetworkPlayRole.Host)
+                    {
+                        netStatus = net.ConnectedClientsCount > 1 ? "HOST P1 — Đối thủ đã vào phòng!" : "HOST P1 — Đang chờ P2 kết nối";
+                        netStatusCol = Color.cyan;
+                    }
+                    else if (net.CurrentRole == NetworkPlayRole.Client)
+                    {
+                        netStatus = $"CLIENT P2 — Đã kết nối {net.networkAddress} ({net.RoundTripTime:F0}ms)";
+                        netStatusCol = new Color(0.4f, 1f, 0.5f);
+                    }
+                    else if (net.CurrentRole == NetworkPlayRole.DedicatedServer)
+                    {
+                        netStatus = $"SERVER — Đang chạy ({net.ConnectedClientsCount} người)";
+                        netStatusCol = new Color(1f, 0.85f, 0.3f);
+                    }
+                }
+
+                Rect netBoxRect = new Rect(statsRect.x, statsRect.yMax - 30f, statsRect.width, 28f);
+                GUI.DrawTexture(netBoxRect, _netBarBgTex);
+                DrawNeonBorder(netBoxRect, new Color(netStatusCol.r, netStatusCol.g, netStatusCol.b, 0.72f), 1.2f);
+                GUIStyle netStatusStyle = new GUIStyle(EditorBoldLabel())
+                {
+                    fontSize = 11,
+                    alignment = TextAnchor.MiddleCenter,
+                    normal = { textColor = netStatusCol }
+                };
+                GUI.Label(netBoxRect, $"TRẠNG THÁI: {netStatus}", netStatusStyle);
+            }
+        }
+
+        private void DrawCompactStatPill(Rect rect, string label, string val, Color accent)
+        {
+            GUI.DrawTexture(rect, _darkTex);
+            DrawNeonBorder(rect, new Color(accent.r, accent.g, accent.b, 0.5f), 1f);
+            GUIStyle pillStyle = new GUIStyle(EditorBoldLabel())
+            {
+                fontSize = 11,
+                alignment = TextAnchor.MiddleCenter,
+                normal = { textColor = accent }
+            };
+            GUI.Label(rect, $"{label}: {val}", pillStyle);
+        }
+
+        private void DrawActiveSkillMiniCard(Rect rect, string keyLabel, SkillId skillId, SkillData data, Color accent, bool isWideMode)
+        {
+            Vector2 mousePos = Event.current != null ? Event.current.mousePosition : new Vector2(-9999f, -9999f);
+            bool hovered = rect.Contains(mousePos);
+
+            GUI.DrawTexture(rect, hovered ? _pauseSnapBgTex : _darkTex);
+            DrawNeonBorder(rect, hovered ? accent : new Color(accent.r, accent.g, accent.b, 0.42f), hovered ? 1.8f : 1f);
+
+            float icSize = Mathf.Clamp(rect.height - 8f, 20f, 34f);
+            Rect icRect = new Rect(rect.x + 6f, rect.y + (rect.height - icSize) * 0.5f, icSize, icSize);
+            Texture2D icon = CustomGameIcons.GetSkillIcon(skillId);
+            if (icon != null)
+            {
+                GUI.DrawTexture(icRect, icon, ScaleMode.ScaleToFit);
+            }
+
+            float txtX = icRect.xMax + 8f;
+            float txtW = rect.xMax - txtX - 6f;
+
+            GUIStyle titleSt = new GUIStyle(EditorBoldLabel())
+            {
+                fontSize = isWideMode ? 12 : 11,
+                alignment = TextAnchor.LowerLeft,
+                normal = { textColor = Color.Lerp(accent, Color.white, 0.45f) }
+            };
+            GUIStyle statSt = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = isWideMode ? 11 : 10,
+                alignment = TextAnchor.UpperLeft,
+                normal = { textColor = new Color(0.84f, 0.90f, 0.96f) }
+            };
+
+            GUI.Label(new Rect(txtX, rect.y + 1f, txtW, rect.height * 0.50f), $"[{keyLabel}] {GetSkillShortName(skillId)}", titleSt);
+            GUI.Label(new Rect(txtX, rect.y + rect.height * 0.50f, txtW, rect.height * 0.48f),
+                $"DMG: {data.damage}  |  MP: {data.manaCost}  |  Hồi: {data.cooldown:0.#}s", statSt);
+
+            if (hovered)
+            {
+                RegisterHoverTooltip(rect, $"{data.vietnameseTitle}  [Phím {keyLabel}]", BuildSkillTooltipStats(data), data.description, accent);
+            }
+        }
+
+        private void RegisterHoverTooltip(Rect anchorRect, string title, string stats, string desc, Color accent)
+        {
+            _hoverTooltipActive = true;
+            _hoverTooltipAnchorRect = anchorRect;
+            _hoverTooltipTitle = title;
+            _hoverTooltipStats = stats;
+            _hoverTooltipDesc = desc;
+            _hoverTooltipAccent = accent;
+        }
+
+        private void DrawHoverTooltipOverlay()
+        {
+            if (!_hoverTooltipActive) return;
+
+            float tipW = Mathf.Clamp(Screen.width * 0.30f, 290f, 430f);
+            float pad = 12f;
+            float innerW = tipW - pad * 2f;
+
+            GUIStyle titleStyle = new GUIStyle(EditorBoldLabel())
+            {
+                fontSize = 13,
+                wordWrap = true,
+                normal = { textColor = _hoverTooltipAccent }
+            };
+            GUIStyle statsStyle = new GUIStyle(EditorBoldLabel())
+            {
+                fontSize = 11,
+                wordWrap = true,
+                normal = { textColor = new Color(1f, 0.90f, 0.45f) }
+            };
+            GUIStyle descStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 12,
+                wordWrap = true,
+                normal = { textColor = new Color(0.92f, 0.95f, 0.99f) }
+            };
+
+            float titleH = titleStyle.CalcHeight(new GUIContent(_hoverTooltipTitle), innerW);
+            float statsH = string.IsNullOrEmpty(_hoverTooltipStats) ? 0f : statsStyle.CalcHeight(new GUIContent(_hoverTooltipStats), innerW);
+            float descH = string.IsNullOrEmpty(_hoverTooltipDesc) ? 0f : descStyle.CalcHeight(new GUIContent(_hoverTooltipDesc), innerW);
+
+            float tipH = pad + titleH + (statsH > 0f ? 4f + statsH : 0f) + 8f + (descH > 0f ? descH : 0f) + pad;
+
+            float arrowH = 9f;
+            float tipX = Mathf.Clamp(_hoverTooltipAnchorRect.center.x - tipW * 0.5f, 10f, Screen.width - tipW - 10f);
+            bool placeBelow = (_hoverTooltipAnchorRect.yMax + arrowH + tipH + 10f <= Screen.height);
+            float tipY = placeBelow
+                ? (_hoverTooltipAnchorRect.yMax + arrowH)
+                : Mathf.Max(10f, _hoverTooltipAnchorRect.y - arrowH - tipH);
+
+            Rect tipRect = new Rect(tipX, tipY, tipW, tipH);
+
+            // Drop shadow
+            GUI.color = new Color(0f, 0f, 0f, 0.65f);
+            GUI.DrawTexture(new Rect(tipRect.x + 4f, tipRect.y + 4f, tipRect.width, tipRect.height), _whiteTex);
+            GUI.color = Color.white;
+
+            // Main tooltip background & border
+            GUI.DrawTexture(tipRect, _guideBgTex);
+            DrawNeonBorder(tipRect, _hoverTooltipAccent, 2f);
+
+            // Speech-bubble pointer arrow pointing to hovered box
+            float ptrCenterX = Mathf.Clamp(_hoverTooltipAnchorRect.center.x, tipRect.x + 18f, tipRect.xMax - 18f);
+            int steps = 7;
+            for (int i = 0; i < steps; i++)
+            {
+                float halfW = (i + 1) * 1.4f;
+                float sliceY = placeBelow ? (tipRect.y - (steps - i)) : (tipRect.yMax + (steps - 1 - i));
+                GUI.color = _hoverTooltipAccent;
+                GUI.DrawTexture(new Rect(ptrCenterX - halfW - 1.5f, sliceY, (halfW + 1.5f) * 2f, 1.5f), _whiteTex);
+                GUI.color = new Color(0.04f, 0.05f, 0.08f, 0.98f);
+                if (i > 0)
+                {
+                    GUI.DrawTexture(new Rect(ptrCenterX - halfW + 0.5f, sliceY, Mathf.Max(1f, (halfW - 0.5f) * 2f), 1.5f), _whiteTex);
+                }
+            }
+            GUI.color = Color.white;
+
+            float y = tipRect.y + pad;
+            GUI.Label(new Rect(tipRect.x + pad, y, innerW, titleH + 2f), _hoverTooltipTitle, titleStyle);
+            y += titleH + 4f;
+
+            if (statsH > 0f)
+            {
+                GUI.Label(new Rect(tipRect.x + pad, y, innerW, statsH + 2f), _hoverTooltipStats, statsStyle);
+                y += statsH + 4f;
+            }
+
+            GUI.color = new Color(_hoverTooltipAccent.r, _hoverTooltipAccent.g, _hoverTooltipAccent.b, 0.35f);
+            GUI.DrawTexture(new Rect(tipRect.x + pad, y, innerW, 1f), _whiteTex);
+            GUI.color = Color.white;
+            y += 5f;
+
+            if (descH > 0f)
+            {
+                GUI.Label(new Rect(tipRect.x + pad, y, innerW, descH + 2f), _hoverTooltipDesc, descStyle);
+            }
+        }
+
+        private int CycleColorIndex(int currentIdx, int dir, int forbiddenIdx)
+        {
+            int count = FighterCustomization.ColorPalette.Length;
+            if (count <= 0) return 0;
+            int next = ((currentIdx + dir) % count + count) % count;
+            if (forbiddenIdx >= 0 && next == forbiddenIdx)
+            {
+                next = ((next + dir) % count + count) % count;
+            }
+            return next;
+        }
+
+        private string FormatComboDamage(int[] comboDamage)
+        {
+            if (comboDamage == null || comboDamage.Length == 0) return "-";
+            return string.Join("/", comboDamage);
+        }
+
+        private string BuildWeaponTooltipStats(WeaponData w)
+        {
+            string comboStr = FormatComboDamage(w.comboDamage);
+            return $"Combo ({w.comboHits} hit): {comboStr}  |  Đòn nặng: {w.heavyDamage}\n" +
+                   $"Tầm đánh: {w.attackRange:0.#}m  |  Tốc đánh: {w.attackSpeed:0.##}s  |  Thể lực: {w.normalStaminaCost:0}/{w.heavyStaminaCost:0}  |  +{w.manaGainOnHit} MP";
+        }
+
+        private string BuildSkillTooltipStats(SkillData s)
+        {
+            return $"Sát thương: {s.damage}  |  Mana: {s.manaCost}  |  Hồi chiêu: {s.cooldown:0.#}s  |  Tung chiêu: {s.castTime:0.##}s";
         }
 
         private string GetEliteWeaponUnlockHint(WeaponType wt)

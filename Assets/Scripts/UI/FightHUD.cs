@@ -588,6 +588,8 @@ namespace ShadowFight2D.UI
                 }
             }
 
+            ResetHoverTooltip();
+
             if (matchState == MatchState.Selection)
             {
                 switch (currentMenuMode)
@@ -607,6 +609,11 @@ namespace ShadowFight2D.UI
                     case GameMenuMode.BossRaidSetup:
                         DrawBossRaidSetupScreen();
                         break;
+                }
+
+                if (!blockBackground)
+                {
+                    DrawHoverTooltipOverlay();
                 }
             }
             else
@@ -1030,21 +1037,14 @@ namespace ShadowFight2D.UI
             float netBarW = w * 0.98f;
             DrawMirrorNetworkBar(new Rect((w - netBarW) * 0.5f, 48f, netBarW, 74f));
 
-            // Two Columns: Left = Player Setup, Right = Character Preview Showcase
-            float gap = 12f;
-            float panelWidth = (w - gap * 3f) * 0.5f;
+            // Unified 2-Column Loadout Panel: Left = Arrow Selectors, Right-Top = Character Preview, Right-Bottom = Stats & Active Skills
+            float marginX = Mathf.Clamp(w * 0.03f, 12f, 44f);
+            float panelWidth = w - marginX * 2f;
             float topY = 128f;
             float panelHeight = h - topY - 64f;
-            float leftX = gap;
-            float rightX = gap * 2f + panelWidth;
 
             int localId = LocalOnlinePlayerId;
-
-            // LEFT: Player Setup (only for self)
-            DrawPlayerSelectionPanel(new Rect(leftX, topY, panelWidth, panelHeight), localId, isOnlineMode: true);
-
-            // RIGHT: Live Character Preview Showcase
-            DrawOnlineCharacterShowcase(new Rect(rightX, topY, panelWidth, panelHeight), localId);
+            DrawPlayerSelectionPanel(new Rect(marginX, topY, panelWidth, panelHeight), localId, isOnlineMode: true);
 
             // Bottom Action Bar
             float bottomY = h - 54f;
@@ -1981,184 +1981,7 @@ namespace ShadowFight2D.UI
             }
         }
 
-        private void DrawPlayerSelectionPanel(Rect rect, int playerNum, bool isOnlineMode = false)
-        {
-            int myColorIdx = playerNum == 1 ? p1ColorIndex : p2ColorIndex;
-            int otherColorIdx = playerNum == 1 ? p2ColorIndex : p1ColorIndex;
-            Color pColor = FighterCustomization.GetColor(myColorIdx);
-            string colorName = FighterCustomization.ColorNames[myColorIdx % FighterCustomization.ColorNames.Length];
-
-            GUI.DrawTexture(rect, playerNum == 1 ? _p1PanelBgTex : _p2PanelBgTex);
-            DrawNeonBorder(rect, new Color(pColor.r, pColor.g, pColor.b, 0.36f), 1.5f);
-
-            GUI.color = pColor;
-            GUI.DrawTexture(new Rect(rect.x, rect.y, rect.width, 4f), _whiteTex);
-            GUI.color = Color.white;
-
-            Rect innerRect = new Rect(rect.x + 12, rect.y + 8, rect.width - 24, rect.height - 14);
-            float contentWidth = innerRect.width - 22f;
-
-            GUILayout.BeginArea(innerRect);
-
-            if (playerNum == 1)
-                _p1ScrollPos = GUILayout.BeginScrollView(_p1ScrollPos, false, false);
-            else
-                _p2ScrollPos = GUILayout.BeginScrollView(_p2ScrollPos, false, false);
-
-            GUIStyle headerStyle = new GUIStyle(_titleStyle) { fontSize = 18, fontStyle = FontStyle.BoldAndItalic };
-            headerStyle.normal.textColor = pColor;
-            SkinType curSkin = playerNum == 1 ? p1SelectedSkin : p2SelectedSkin;
-            string skinTitle = FighterCustomization.SkinNames[(int)curSkin % FighterCustomization.SkinNames.Length];
-            string headerTitle = isOnlineMode
-                ? $"NHÂN VẬT CỦA BẠN (P{playerNum})  •  {colorName}  |  {skinTitle}"
-                : $"NGƯỜI CHƠI {playerNum}  •  {colorName}  |  {skinTitle}";
-            GUILayout.Label(headerTitle, headerStyle);
-
-            GUILayout.Space(5);
-
-            string colorHeader = isOnlineMode
-                ? "MÀU SẮC NHÂN VẬT"
-                : "MÀU SẮC (KHÔNG TRÙNG ĐỐI THỦ)";
-            DrawSectionHeader(colorHeader, pColor, contentWidth);
-            GUILayout.Space(3);
-            float colBtnW = (contentWidth - 18f) / 4f;
-            for (int row = 0; row < 2; row++)
-            {
-                GUILayout.BeginHorizontal();
-                for (int col = 0; col < 4; col++)
-                {
-                    int i = row * 4 + col;
-                    if (i >= FighterCustomization.ColorPalette.Length) break;
-
-                    bool isMine = (myColorIdx == i);
-                    bool isTakenByOther = !isOnlineMode && (otherColorIdx == i);
-                    Color swatchCol = FighterCustomization.ColorPalette[i];
-
-                    if (isTakenByOther)
-                    {
-                        GUI.backgroundColor = new Color(swatchCol.r * 0.25f, swatchCol.g * 0.25f, swatchCol.b * 0.25f, 0.55f);
-                    }
-                    else
-                    {
-                        GUI.backgroundColor = isMine ? Color.Lerp(swatchCol, Color.white, 0.22f) : swatchCol * 0.72f;
-                    }
-
-                    string cLabel = isTakenByOther
-                        ? $"✕ {FighterCustomization.ColorNames[i]}"
-                        : (isMine ? $"✓ {FighterCustomization.ColorNames[i]}" : FighterCustomization.ColorNames[i]);
-
-                    GUIStyle cBtnStyle = new GUIStyle(GUI.skin.button)
-                    {
-                        fontSize = 12,
-                        fontStyle = isMine ? FontStyle.Bold : FontStyle.Normal
-                    };
-
-                    if (GUILayout.Button(cLabel, cBtnStyle, GUILayout.Width(colBtnW), GUILayout.Height(27)))
-                    {
-                        if (!isTakenByOther)
-                        {
-                            if (playerNum == 1) p1ColorIndex = i;
-                            else p2ColorIndex = i;
-                            ApplyPreviewToFighters();
-                            ProceduralAudio.Play(SoundType.MenuClick, 0.65f);
-                        }
-                        else
-                        {
-                            ShowBanner("MÀU NÀY ĐÃ ĐƯỢC ĐỐI THỦ CHỌN! HÃY CHỌN MÀU KHÁC!", 2f);
-                        }
-                    }
-                }
-                GUILayout.EndHorizontal();
-                GUILayout.Space(2);
-            }
-            GUI.backgroundColor = Color.white;
-
-            GUILayout.Space(6);
-
-            DrawSectionHeader("NGOẠI TRANG (5 BỘ)", pColor, contentWidth);
-            GUILayout.Space(3);
-            DrawPlayableSkinsGrid(playerNum, curSkin, pColor, contentWidth);
-
-            GUILayout.Space(7);
-
-            DrawSectionHeader("VŨ KHÍ CHIẾN ĐẤU (9 LOẠI)", new Color(1f, 0.82f, 0.36f), contentWidth);
-            GUILayout.Space(3);
-            WeaponType curW = playerNum == 1 ? p1SelectedWeapon : p2SelectedWeapon;
-            DrawWeaponButtonsGrid(playerNum, curW, pColor, contentWidth, enforceStoryUnlock: false);
-            GUILayout.Space(3);
-
-            WeaponData wData = WeaponData.GetDefault(playerNum == 1 ? p1SelectedWeapon : p2SelectedWeapon);
-            DrawSubInfoCard(wData.vietnameseTitle, wData.description, pColor, contentWidth);
-
-            GUILayout.Space(7);
-
-            SkillId curS1 = playerNum == 1 ? p1SelectedSkill1 : p2SelectedSkill1;
-            DrawSectionHeader(playerNum == 1 ? "CHIÊU THỨC 1 (PHÍM U)" : "CHIÊU THỨC 1 (PHÍM H / NUM 4)", new Color(0.32f, 0.90f, 1f), contentWidth);
-            GUILayout.Space(3);
-            DrawSkillButtonsGridGrouped(playerNum, 1, curS1, pColor, contentWidth, enforceStoryUnlock: false);
-            SkillData s1Data = SkillData.GetDefault(curS1);
-            DrawSubInfoCard($"{s1Data.vietnameseTitle}   •   Sát thương: {s1Data.damage}   |   Mana: {s1Data.manaCost}   |   Hồi: {s1Data.cooldown}s", "", new Color(1f, 0.88f, 0.42f), contentWidth, true);
-
-            GUILayout.Space(6);
-
-            SkillId curS2 = playerNum == 1 ? p1SelectedSkill2 : p2SelectedSkill2;
-            DrawSectionHeader(playerNum == 1 ? "CHIÊU THỨC 2 (PHÍM I)" : "CHIÊU THỨC 2 (PHÍM Y / NUM 5)", new Color(0.32f, 0.90f, 1f), contentWidth);
-            GUILayout.Space(3);
-            DrawSkillButtonsGridGrouped(playerNum, 2, curS2, pColor, contentWidth, enforceStoryUnlock: false);
-            SkillData s2Data = SkillData.GetDefault(curS2);
-            DrawSubInfoCard($"{s2Data.vietnameseTitle}   •   Sát thương: {s2Data.damage}   |   Mana: {s2Data.manaCost}   |   Hồi: {s2Data.cooldown}s", "", new Color(1f, 0.88f, 0.42f), contentWidth, true);
-
-            GUILayout.Space(7);
-
-            DrawSectionHeader("BẢN ĐỒ THI ĐẤU (KHÁC NHAU SẼ NGẪU NHIÊN 50/50)", new Color(0.45f, 0.95f, 0.65f), contentWidth);
-            GUILayout.Space(3);
-            ArenaType curMap = playerNum == 1 ? p1SelectedArena : p2SelectedArena;
-            DrawPlayableArenasGrid(playerNum, curMap, pColor, contentWidth);
-            GUILayout.Space(3);
-
-            DrawSubInfoCard(FighterCustomization.GetArenaTitle(curMap), FighterCustomization.GetArenaDescription(curMap), new Color(0.35f, 0.92f, 1f), contentWidth);
-
-            if (!isOnlineMode && playerNum == 2)
-            {
-                GUILayout.Space(7);
-                DrawSectionHeader("CHẾ ĐỘ ĐIỀU KHIỂN NGƯỜI CHƠI 2", new Color(1f, 0.85f, 0.30f), contentWidth);
-                GUILayout.Space(3);
-                float ctrlBtnW = (contentWidth - 18f) / 4f;
-                GUILayout.BeginHorizontal();
-                foreach (ControlType ct in Enum.GetValues(typeof(ControlType)))
-                {
-                    if (ct == ControlType.NetworkRemote) continue;
-
-                    bool isCur = p2ControlType == ct;
-                    GUI.backgroundColor = isCur ? new Color(0.95f, 0.82f, 0.22f) : new Color(0.19f, 0.22f, 0.28f);
-                    string ctLabel = ct == ControlType.Human
-                        ? "Bàn Phím"
-                        : (ct == ControlType.AI_Easy ? "Bot Dễ" : (ct == ControlType.AI_Medium ? "Bot Vừa" : "Bot Khó"));
-                    if (isCur) ctLabel = "✓ " + ctLabel;
-                    GUIStyle ctStyle = new GUIStyle(GUI.skin.button) { fontSize = 12, fontStyle = isCur ? FontStyle.Bold : FontStyle.Normal };
-                    Texture2D ctIcon = (ct == ControlType.Human) ? CustomGameIcons.HumanIcon : CustomGameIcons.BotIcon;
-                    if (GUILayout.Button(new GUIContent(" " + ctLabel, ctIcon), ctStyle, GUILayout.Width(ctrlBtnW), GUILayout.Height(30)))
-                    {
-                        p2ControlType = ct;
-                        ProceduralAudio.Play(SoundType.MenuClick, 0.6f);
-                    }
-                }
-                GUILayout.EndHorizontal();
-                GUI.backgroundColor = Color.white;
-            }
-
-            if (!isOnlineMode)
-            {
-                GUILayout.Space(8);
-                DrawSectionHeader($"XEM TRƯỚC NHÂN VẬT P{playerNum}", pColor, contentWidth);
-                GUILayout.Space(3);
-                DrawCharacterPreviewCardInPanel(playerNum, contentWidth);
-                GUILayout.Space(4);
-            }
-
-            GUILayout.EndScrollView();
-            GUILayout.EndArea();
-        }
+        // DrawPlayerSelectionPanel is implemented in FightHUD.LoadoutLayout.cs (arrow-based 2-column layout + hover tooltips)
 
         private void DrawSingleArenaButton(int playerNum, ArenaType at, ArenaType curArena, Color pColor, float width)
         {
