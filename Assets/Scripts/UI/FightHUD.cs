@@ -267,6 +267,8 @@ namespace ShadowFight2D.UI
             DestroyTex(_guideBgTex);
             DestroyTex(_vnDarkTranslucentTex);
             DestroyTex(_vnNameplateTex);
+            DestroyTex(_bloodmoonCornerFogTex);
+            DestroyTex(_bloodmoonFullFogTex);
 
             if (_p1PreviewRT != null)
             {

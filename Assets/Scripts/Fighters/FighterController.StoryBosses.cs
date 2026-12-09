@@ -42,6 +42,7 @@ namespace ShadowFight2D.Fighters
         public float superGravitySlowTimer = 0f;
         public int sealedSkillSlot = 0;
         public float sealedSkillTimer = 0f;
+        public float singularityDebuffTimer = 0f;
 
         // Final Boss Phase 2 visual helpers (afterimage trail + Backlash chest-core flash)
         private SpriteRenderer _voidSovereignGemRenderer;
@@ -69,14 +70,22 @@ namespace ShadowFight2D.Fighters
             }
         }
 
+        public void ApplySingularityDebuff(float duration)
+        {
+            bool showText = singularityDebuffTimer <= 0.1f;
+            singularityDebuffTimer = Mathf.Max(singularityDebuffTimer, duration);
+            sealedSkillSlot = 3; // Seal both Skill 1 & Skill 2
+            sealedSkillTimer = Mathf.Max(sealedSkillTimer, duration);
+            if (showText && ShadowVFXManager.Instance != null)
+            {
+                ShadowVFXManager.Instance.SpawnStatusText(transform.position + Vector3.up * 0.95f, "ĐIỂM KỲ DỊ • KHÓA 2 CHIÊU & GIẢM 30%!", new Color(0.75f, 0.42f, 1.00f));
+            }
+        }
+
         public float GetEffectiveSkillCooldown(SkillData skill)
         {
             if (skill == null) return 1f;
             float cd = skill.cooldown;
-            if (skill.id == SkillId.WormholeShift && bossMechanic != null && bossMechanic.isActive && bossMechanic.mechanicId == BossMechanicId.Elite5_AstralAnomaly)
-            {
-                cd = bossMechanic.isAstralTwinSpawned ? 4.5f : 6.5f;
-            }
             if (isRaidBoss && bossMechanic != null && bossMechanic.isActive && bossMechanic.isRaidMode)
             {
                 cd *= Mathf.Clamp(bossMechanic.raidCooldownMultiplier, 0.5f, 1.0f);
@@ -350,6 +359,11 @@ namespace ShadowFight2D.Fighters
             {
                 superGravitySlowTimer = Mathf.Max(0f, superGravitySlowTimer - dt);
                 slowMult = Mathf.Min(slowMult, 0.50f);
+            }
+            if (singularityDebuffTimer > 0f)
+            {
+                singularityDebuffTimer = Mathf.Max(0f, singularityDebuffTimer - dt);
+                slowMult = Mathf.Min(slowMult, 0.70f);
             }
             storySlowMultiplier = slowMult;
             if (sealedSkillTimer > 0f)
@@ -2609,11 +2623,11 @@ namespace ShadowFight2D.Fighters
         }
 
         /// <summary>
-        /// Elite 2 Signature Skill — HUYẾT NGUYỆT TỨ KIẾM (BloodmoonSwords)
-        /// Detaches 4 crimson floating blades from behind the back and launches them to home
-        /// onto the opponent for up to 2 chase passes (speed 13.5f, turnRate 150°/s, 0.65s/pass,
-        /// 35 dmg/hit capped at 4 hits = 140 dmg with 0.35s per-hit invuln, parriable),
-        /// then returns to owner's back at 20.0f speed.
+        /// Elite 2 Signature Skill — HUYẾT NGUYỆT TỨ KIẾM / VẠN KIẾM QUY TÔNG (BloodmoonSwords)
+        /// Detaches 4 crimson floating blades from behind the back and launches them in 4 locked-position
+        /// straight-line dashes (high speed 46.0f, no mid-dash steering so targets can dodge, 0.15s pause
+        /// to re-lock target position between dashes, 35 dmg/hit capped at 4 hits = 140 dmg),
+        /// then returns all 4 swords behind the owner's back.
         /// </summary>
         private IEnumerator ExecuteBloodmoonSwordsRoutine(SkillData skill)
         {
@@ -2693,11 +2707,10 @@ namespace ShadowFight2D.Fighters
                     opponent,
                     tracker,
                     damagePerHit: swordHitDmg,
-                    swordSpeed: 13.5f,
-                    turnRateDegPerSec: 150f,
-                    passDuration: 0.65f,
-                    maxChasePasses: 2,
-                    returnSpeed: 20.0f
+                    swordSpeed: 46.0f,
+                    pauseDuration: 0.15f,
+                    maxChasePasses: 4,
+                    returnSpeed: 22.0f
                 );
             }
 
@@ -2939,8 +2952,9 @@ namespace ShadowFight2D.Fighters
         /// <summary>
         /// Elite 5 Signature Skill — TINH KHÔNG LỖ SÂU (WormholeShift)
         /// Opens 1 persistent pair of cosmic Wormhole Portals (Portal A at departure, Portal B beside target)
-        /// lasting 4.0s (max 1 active pair per caster). Teleports caster instantly to Portal B dealing 105
-        /// spatial shockwave damage. Both fighters can traverse either portal during its 4.0s lifetime (1.0s CD).
+        /// lasting 7.0s (max 1 active pair per caster). Teleports caster instantly to Portal B dealing 105
+        /// spatial shockwave damage. Both fighters share a per-pair 3.0s transit cooldown after each warp
+        /// (the initial skill-cast teleport does not trigger the 3.0s pair cooldown).
         /// </summary>
         private IEnumerator ExecuteWormholeShiftRoutine(SkillData skill)
         {
@@ -2953,7 +2967,7 @@ namespace ShadowFight2D.Fighters
                 portalBPos = new Vector3(destX, Mathf.Max(opponent.transform.position.y, groundY + 1.05f), 0f);
             }
 
-            CosmicWormholePair.SpawnOrReplace(portalAPos, portalBPos, duration: 4.0f, owner: this);
+            CosmicWormholePair.SpawnOrReplace(portalAPos, portalBPos, duration: 7.0f, owner: this);
 
             ProceduralAudio.Play(SoundType.WormholeWarp, 0.95f, 1.05f);
             transform.position = new Vector3(portalBPos.x, portalBPos.y, transform.position.z);
@@ -3554,6 +3568,7 @@ namespace ShadowFight2D.Fighters
             CelestialBoomerangProjectile.ClearAll();
             CosmicWormholePair.ClearAll();
             AstralAnomalyField.ClearAll();
+            AstralSingularityZone.ClearAll();
             EventHorizonProjectile.ClearAll();
             AstralTwinEntity.ClearAll();
             AstralAncientPillar.ClearAll();
@@ -4055,13 +4070,17 @@ namespace ShadowFight2D.Fighters
         private static readonly System.Collections.Generic.Dictionary<FighterController, CosmicWormholePair> _pairsByOwner =
             new System.Collections.Generic.Dictionary<FighterController, CosmicWormholePair>();
 
+        private const float TRANSIT_COOLDOWN_SECONDS = 3.0f;
+
         private FighterController _owner;
         private Transform _portalA;
         private Transform _portalB;
+        private SpriteRenderer _rimA;
+        private SpriteRenderer _rimB;
         private float _duration;
         private float _elapsed = 0f;
-        private readonly System.Collections.Generic.Dictionary<FighterController, float> _transitCooldowns =
-            new System.Collections.Generic.Dictionary<FighterController, float>();
+        private float _sharedTransitCooldownUntil = -10f;
+        private float _ownerSpawnGraceUntil = -10f;
 
         public static void ClearAll()
         {
@@ -4117,18 +4136,18 @@ namespace ShadowFight2D.Fighters
             CosmicWormholePair pair = go.AddComponent<CosmicWormholePair>();
             pair._owner = owner;
             pair._duration = duration;
-            pair._portalA = pair.CreatePortalVisual("WormholePortal_A", posA);
-            pair._portalB = pair.CreatePortalVisual("WormholePortal_B", posB);
+            pair._portalA = pair.CreatePortalVisual("WormholePortal_A", posA, out pair._rimA);
+            pair._portalB = pair.CreatePortalVisual("WormholePortal_B", posB, out pair._rimB);
 
-            // Prevent immediate re-warp for caster right on arrival
+            // Prevent caster from immediately re-warping back on arrival without starting the 3s shared pair cooldown
             if (owner != null)
             {
-                pair._transitCooldowns[owner] = Time.time + 1.0f;
+                pair._ownerSpawnGraceUntil = Time.time + 0.45f;
                 _pairsByOwner[owner] = pair;
             }
         }
 
-        private Transform CreatePortalVisual(string name, Vector3 pos)
+        private Transform CreatePortalVisual(string name, Vector3 pos, out SpriteRenderer rimRenderer)
         {
             GameObject p = new GameObject(name);
             p.transform.SetParent(transform, false);
@@ -4149,6 +4168,7 @@ namespace ShadowFight2D.Fighters
             rsr.sprite = ProceduralSprites.GetRing(128, 0.16f);
             rsr.color = new Color(0.65f, 0.88f, 1.00f, 0.95f);
             rsr.sortingOrder = 15;
+            rimRenderer = rsr;
 
             return p.transform;
         }
@@ -4165,10 +4185,24 @@ namespace ShadowFight2D.Fighters
                 return;
             }
 
-            if (_portalA != null) _portalA.Rotate(0f, 0f, 180f * Time.deltaTime);
-            if (_portalB != null) _portalB.Rotate(0f, 0f, -180f * Time.deltaTime);
+            if (_owner != null && _ownerSpawnGraceUntil > Time.time && _portalB != null)
+            {
+                if (Vector2.Distance(_owner.transform.position, _portalB.position) > 1.15f)
+                {
+                    _ownerSpawnGraceUntil = -10f;
+                }
+            }
 
-            // Both fighters can step into either portal to warp to the paired portal (1.0s transit cooldown)
+            bool onCooldown = Time.time < _sharedTransitCooldownUntil;
+            float spinSpeed = onCooldown ? 45f : 180f;
+            if (_portalA != null) _portalA.Rotate(0f, 0f, spinSpeed * Time.deltaTime);
+            if (_portalB != null) _portalB.Rotate(0f, 0f, -spinSpeed * Time.deltaTime);
+
+            Color rimCol = onCooldown ? new Color(0.45f, 0.55f, 0.70f, 0.30f) : new Color(0.65f, 0.88f, 1.00f, 0.95f);
+            if (_rimA != null) _rimA.color = rimCol;
+            if (_rimB != null) _rimB.color = rimCol;
+
+            // Both fighters can step into either portal to warp to the paired portal (shared 3.0s pair cooldown)
             if (GameManager.Instance != null)
             {
                 TryWarpFighter(GameManager.Instance.player1);
@@ -4180,21 +4214,22 @@ namespace ShadowFight2D.Fighters
         {
             if (f == null || f.IsDead || f.state == FighterState.KnockedDown || _portalA == null || _portalB == null) return;
             if (f.bossMechanic != null && f.bossMechanic.IsBossAIControlSuspended) return;
-            if (_transitCooldowns.TryGetValue(f, out float nextOk) && Time.time < nextOk) return;
+            if (Time.time < _sharedTransitCooldownUntil) return;
+            if (f == _owner && Time.time < _ownerSpawnGraceUntil) return;
 
             float dA = Vector2.Distance(f.transform.position, _portalA.position);
             float dB = Vector2.Distance(f.transform.position, _portalB.position);
 
             if (dA <= 0.92f)
             {
-                _transitCooldowns[f] = Time.time + 1.0f;
+                _sharedTransitCooldownUntil = Time.time + TRANSIT_COOLDOWN_SECONDS;
                 f.transform.position = new Vector3(_portalB.position.x, _portalB.position.y, f.transform.position.z);
                 ProceduralAudio.Play(SoundType.Teleport, 0.7f, 1.3f);
                 if (ShadowVFXManager.Instance != null) ShadowVFXManager.Instance.SpawnCosmicStarBurst(_portalB.position, new Color(0.65f, 0.88f, 1f), 6, 1.4f);
             }
             else if (dB <= 0.92f)
             {
-                _transitCooldowns[f] = Time.time + 1.0f;
+                _sharedTransitCooldownUntil = Time.time + TRANSIT_COOLDOWN_SECONDS;
                 f.transform.position = new Vector3(_portalA.position.x, _portalA.position.y, f.transform.position.z);
                 ProceduralAudio.Play(SoundType.Teleport, 0.7f, 1.3f);
                 if (ShadowVFXManager.Instance != null) ShadowVFXManager.Instance.SpawnCosmicStarBurst(_portalA.position, new Color(0.65f, 0.88f, 1f), 6, 1.4f);
@@ -4221,6 +4256,8 @@ namespace ShadowFight2D.Fighters
         private float _elapsed = 0f;
         private float _dpsAcc = 0f;
         private bool _zeroGLaunched = false;
+        private readonly System.Collections.Generic.HashSet<AstralAnomalyField> _mergedWith =
+            new System.Collections.Generic.HashSet<AstralAnomalyField>();
 
         public static void ClearAll()
         {
@@ -4295,6 +4332,24 @@ namespace ShadowFight2D.Fighters
                 return;
             }
 
+            // Detect Zero-G <-> Super-G intersection to form a Black Singularity Zone (0.3s formation)
+            if (!_isSuperGravity)
+            {
+                for (int i = 0; i < _active.Count; i++)
+                {
+                    AstralAnomalyField other = _active[i];
+                    if (other == null || !other._isSuperGravity || _mergedWith.Contains(other)) continue;
+                    float distBetween = Vector2.Distance(transform.position, other.transform.position);
+                    if (distBetween < (_radius + other._radius))
+                    {
+                        _mergedWith.Add(other);
+                        other._mergedWith.Add(this);
+                        Vector3 midPos = (transform.position + other.transform.position) * 0.5f;
+                        AstralSingularityZone.Spawn(midPos, _boss, _player);
+                    }
+                }
+            }
+
             var anomTargets = new System.Collections.Generic.List<FighterController>(4);
             Raid.BossRaidManager.PopulateHostileTargets(_boss, _player, anomTargets);
             bool anyInsideSuper = false;
@@ -4342,6 +4397,150 @@ namespace ShadowFight2D.Fighters
                         {
                             p.TakeDamage(11, Vector2.zero, _boss, false); // 22 dmg/s
                         }
+                    }
+                }
+            }
+        }
+
+        private void OnDestroy() => _active.Remove(this);
+    }
+
+    /// <summary>
+    /// Formed at the intersection of Zero-G and Super-G fields after a 0.3s formation delay.
+    /// Creates a solid black Singularity core with a surrounding escapable pull zone:
+    /// touching the core seals both player skills and reduces speed/jump/dash by 30% for 2.5s.
+    /// </summary>
+    public class AstralSingularityZone : MonoBehaviour
+    {
+        private const float FORMATION_TIME = 0.30f;
+        private const float ACTIVE_DURATION = 4.0f;
+        private const float CORE_RADIUS = 1.55f;
+        private const float PULL_RADIUS = 6.2f;
+        private const float DEBUFF_DURATION = 2.5f;
+
+        private static readonly System.Collections.Generic.List<AstralSingularityZone> _active =
+            new System.Collections.Generic.List<AstralSingularityZone>();
+
+        private FighterController _boss;
+        private FighterController _player;
+        private Transform _coreTf;
+        private Transform _rimTf;
+        private Transform _pullRingTf;
+        private SpriteRenderer _pullRingSr;
+        private float _elapsed = 0f;
+        private bool _formed = false;
+
+        public static void ClearAll()
+        {
+            for (int i = _active.Count - 1; i >= 0; i--)
+                if (_active[i] != null && _active[i].gameObject != null)
+                {
+                    if (Application.isPlaying) Destroy(_active[i].gameObject);
+                    else DestroyImmediate(_active[i].gameObject);
+                }
+            _active.Clear();
+        }
+
+        public static void Spawn(Vector3 pos, FighterController boss, FighterController player)
+        {
+            GameObject go = new GameObject("AstralSingularityZone");
+            go.transform.position = pos;
+
+            GameObject core = new GameObject("SingularityBlackCore");
+            core.transform.SetParent(go.transform, false);
+            core.transform.localScale = Vector3.one * (CORE_RADIUS * 2f * 0.25f);
+            var csr = core.AddComponent<SpriteRenderer>();
+            csr.sprite = ProceduralSprites.GetCircle(128);
+            csr.color = new Color(0.01f, 0.01f, 0.02f, 1.0f);
+            csr.sortingOrder = 18;
+
+            GameObject rim = new GameObject("SingularityRim");
+            rim.transform.SetParent(go.transform, false);
+            rim.transform.localScale = Vector3.one * (CORE_RADIUS * 2.15f * 0.25f);
+            var rsr = rim.AddComponent<SpriteRenderer>();
+            rsr.sprite = ProceduralSprites.GetRing(128, 0.14f);
+            rsr.color = new Color(0.48f, 0.16f, 0.85f, 0.96f);
+            rsr.sortingOrder = 19;
+
+            GameObject pullRing = new GameObject("SingularityPullZone");
+            pullRing.transform.SetParent(go.transform, false);
+            pullRing.transform.localScale = Vector3.one * (PULL_RADIUS * 2f);
+            var psr = pullRing.AddComponent<SpriteRenderer>();
+            psr.sprite = ProceduralSprites.GetRing(128, 0.05f);
+            psr.color = new Color(0.32f, 0.10f, 0.56f, 0.35f);
+            psr.sortingOrder = 6;
+
+            AstralSingularityZone zone = go.AddComponent<AstralSingularityZone>();
+            zone._boss = boss;
+            zone._player = player;
+            zone._coreTf = core.transform;
+            zone._rimTf = rim.transform;
+            zone._pullRingTf = pullRing.transform;
+            zone._pullRingSr = psr;
+            _active.Add(zone);
+
+            if (ShadowVFXManager.Instance != null)
+            {
+                ShadowVFXManager.Instance.SpawnStatusText(pos + Vector3.up * 0.9f, "⚫ ĐIỂM KỲ DỊ ĐANG HÌNH THÀNH!", new Color(0.75f, 0.42f, 1.00f));
+            }
+            ProceduralAudio.Play(SoundType.EnergyCharge, 0.90f, 0.55f);
+        }
+
+        private void Update()
+        {
+            if (Time.timeScale == 0f) return;
+            if (UI.FightHUD.Instance != null && UI.FightHUD.Instance.matchState != MatchState.Fighting) return;
+
+            float dt = Time.deltaTime;
+            _elapsed += dt;
+            if (_elapsed >= FORMATION_TIME + ACTIVE_DURATION)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            if (!_formed)
+            {
+                float t = Mathf.Clamp01(_elapsed / FORMATION_TIME);
+                if (_coreTf != null) _coreTf.localScale = Vector3.one * Mathf.Lerp(CORE_RADIUS * 0.4f, CORE_RADIUS * 2f, t);
+                if (_rimTf != null) _rimTf.localScale = Vector3.one * Mathf.Lerp(CORE_RADIUS * 0.5f, CORE_RADIUS * 2.15f, t);
+                if (_elapsed >= FORMATION_TIME)
+                {
+                    _formed = true;
+                    if (_pullRingSr != null) _pullRingSr.color = new Color(0.32f, 0.10f, 0.56f, 0.55f);
+                    if (ShadowVFXManager.Instance != null)
+                    {
+                        ShadowVFXManager.Instance.SpawnCosmicStarBurst(transform.position, new Color(0.55f, 0.22f, 0.92f), 10, 2.2f);
+                    }
+                    ProceduralAudio.Play(SoundType.WormholeWarp, 0.95f, 0.65f);
+                }
+                return;
+            }
+
+            if (_rimTf != null) _rimTf.Rotate(0f, 0f, -210f * dt);
+            if (_pullRingTf != null) _pullRingTf.Rotate(0f, 0f, 45f * dt);
+
+            var targets = new System.Collections.Generic.List<FighterController>(4);
+            Raid.BossRaidManager.PopulateHostileTargets(_boss, _player, targets);
+            for (int i = 0; i < targets.Count; i++)
+            {
+                FighterController p = targets[i];
+                if (p == null || p.IsDead) continue;
+
+                float dist = Vector2.Distance(transform.position, p.transform.position);
+                if (dist <= PULL_RADIUS)
+                {
+                    if (dist > 0.25f && !p.IsInvulnerable)
+                    {
+                        Vector2 pullDir = ((Vector2)(transform.position - p.transform.position)).normalized;
+                        float pullSpeed = Mathf.Lerp(4.4f, 2.2f, dist / PULL_RADIUS);
+                        p.transform.position += (Vector3)(pullDir * pullSpeed * dt);
+                        p.ClampWithinArenaBounds();
+                    }
+
+                    if (dist <= CORE_RADIUS && !p.IsInvulnerable)
+                    {
+                        p.ApplySingularityDebuff(DEBUFF_DURATION);
                     }
                 }
             }
@@ -4406,7 +4605,7 @@ namespace ShadowFight2D.Fighters
             rim.transform.localScale = Vector3.one * 1.95f;
             var rsr = rim.AddComponent<SpriteRenderer>();
             rsr.sprite = ProceduralSprites.GetRing(128, 0.16f);
-            rsr.color = new Color(0.96f, 0.72f, 0.25f, 0.98f); // #F5B841
+            rsr.color = new Color(0.96f, 0.72f, 0.25f, 0.98f);
             rsr.sortingOrder = 22;
 
             EventHorizonProjectile eh = go.AddComponent<EventHorizonProjectile>();
@@ -4432,24 +4631,23 @@ namespace ShadowFight2D.Fighters
             transform.position += (Vector3)(_dir * 13.5f * dt);
             transform.Rotate(0f, 0f, 300f * dt);
 
+            var targets = new System.Collections.Generic.List<FighterController>(4);
+            Raid.BossRaidManager.PopulateHostileTargets(_boss, _player, targets);
+            for (int ti = 0; ti < targets.Count; ti++)
             {
-                var ehTargets = new System.Collections.Generic.List<FighterController>(4);
-                Raid.BossRaidManager.PopulateHostileTargets(_boss, _player, ehTargets);
-                for (int ti = 0; ti < ehTargets.Count; ti++)
+                FighterController p = targets[ti];
+                if (p == null || p.IsDead || p.IsInvulnerable) continue;
+                if (Vector2.Distance(transform.position, p.transform.position) <= 1.35f)
                 {
-                    FighterController tgt = ehTargets[ti];
-                    if (tgt != null && !tgt.IsDead && !tgt.IsInvulnerable && Vector2.Distance(transform.position, tgt.transform.position) <= 1.5f)
+                    p.TakeDamage(72, new Vector2(Mathf.Sign(_dir.x) * 6.5f, 3.0f), _boss, true);
+                    p.ApplyEventHorizonSeal(0.45f, 4.0f);
+                    ProceduralAudio.Play(SoundType.EnergyBlast, 0.95f, 0.65f);
+                    if (ShadowVFXManager.Instance != null)
                     {
-                        tgt.TakeDamage(40, Vector2.zero, _boss, false);
-                        tgt.ApplyEventHorizonSeal(lockDuration: 1.4f, sealDuration: 6.0f);
-                        ProceduralAudio.Play(SoundType.KO_Gong, 0.8f, 1.35f);
-                        if (ShadowVFXManager.Instance != null)
-                        {
-                            ShadowVFXManager.Instance.SpawnCosmicStarBurst(tgt.transform.position, new Color(0.96f, 0.72f, 0.25f), 14, 2.5f);
-                        }
-                        Destroy(gameObject);
-                        return;
+                        ShadowVFXManager.Instance.SpawnCosmicStarBurst(transform.position, new Color(0.96f, 0.72f, 0.25f), 14, 2.8f);
                     }
+                    Destroy(gameObject);
+                    return;
                 }
             }
         }
@@ -4471,6 +4669,11 @@ namespace ShadowFight2D.Fighters
         private BossMechanicController _controller;
         private float _cooldownMultiplier = 1.5f;
         private float _attackTimer = 1.4f;
+        private float _gravityCooldownTimer = 4.0f;
+        private bool _gravityPreparing = false;
+        private float _gravityTelegraphTimer = 0f;
+        private bool _nextGravityIsSuper = true;
+        private Vector3 _gravityCenter;
         private SpriteRenderer _bodySr;
         private Transform _ringTransform;
 
@@ -4620,6 +4823,37 @@ namespace ShadowFight2D.Fighters
                 else
                 {
                     CelestialBoomerangProjectile.Spawn(transform.position + new Vector3(dir * 0.8f, 0f, 0f), dir, _boss, 30, 24, 6.0f);
+                }
+            }
+
+            // Twin also casts Zero-G and Super-G with 1.5x slower cooldown than the original Boss (9.0s * 1.5 = 13.5s)
+            if (_gravityPreparing)
+            {
+                _gravityTelegraphTimer -= dt;
+                if (_gravityTelegraphTimer <= 0f)
+                {
+                    _gravityPreparing = false;
+                    _gravityCooldownTimer = 9.0f * _cooldownMultiplier;
+                    AstralAnomalyField.Spawn(_gravityCenter, 5.0f, 3.5f, _nextGravityIsSuper, _boss, _player);
+                    _nextGravityIsSuper = !_nextGravityIsSuper;
+                }
+            }
+            else
+            {
+                _gravityCooldownTimer -= dt;
+                if (_gravityCooldownTimer <= 0f)
+                {
+                    _gravityPreparing = true;
+                    _gravityTelegraphTimer = 0.55f;
+                    _gravityCenter = _player.transform.position;
+                    Color teleCol = _nextGravityIsSuper ? new Color(0.58f, 0.28f, 0.96f) : new Color(0.60f, 0.88f, 1.00f);
+                    string teleText = _nextGravityIsSuper ? "SONG THỂ • SIÊU TRỌNG LỰC!" : "SONG THỂ • KHÔNG TRỌNG LỰC!";
+                    if (ShadowVFXManager.Instance != null)
+                    {
+                        ShadowVFXManager.Instance.SpawnTelegraphCircle(_gravityCenter, 5.0f, teleCol, 0.55f);
+                        ShadowVFXManager.Instance.SpawnStatusText(transform.position + Vector3.up * 0.85f, teleText, teleCol);
+                    }
+                    ProceduralAudio.Play(SoundType.EnergyCharge, 0.85f, _nextGravityIsSuper ? 0.65f : 1.35f);
                 }
             }
         }
@@ -5301,12 +5535,19 @@ namespace ShadowFight2D.Fighters
     }
 
     /// <summary>
-    /// Individual crimson homing blade launched by SkillId.BloodmoonSwords.
-    /// Chases target for 2 passes with moderate turn rate (150°/s) so players can Dash or Parry,
-    /// then smoothly returns to the owner's back.
+    /// Individual crimson blade launched by SkillId.BloodmoonSwords.
+    /// Locks onto the target's current position and dashes straight at high speed without steering
+    /// so opponents can dodge; pauses 0.6s to re-lock and repeats for 4 dashes before returning.
     /// </summary>
     public class BloodmoonHomingSword : MonoBehaviour
     {
+        private enum SwordState
+        {
+            Dashing,
+            Pausing,
+            Returning
+        }
+
         private static readonly System.Collections.Generic.List<BloodmoonHomingSword> _activeSwords =
             new System.Collections.Generic.List<BloodmoonHomingSword>();
 
@@ -5314,16 +5555,18 @@ namespace ShadowFight2D.Fighters
         private FighterController _target;
         private BloodmoonVolleyTracker _tracker;
         private Vector2 _dir;
+        private Vector2 _lockedEndPos;
         private int _damage;
         private float _speed;
-        private float _turnRateDeg;
-        private float _passDuration;
+        private float _pauseDuration;
         private int _maxPasses;
         private float _returnSpeed;
 
+        private SwordState _state = SwordState.Dashing;
         private int _currentPass = 0;
-        private float _passTimer = 0f;
-        private bool _returning = false;
+        private float _dashTimer = 0f;
+        private float _pauseTimer = 0f;
+        private bool _hitThisDash = false;
         private float _trailTimer = 0f;
 
         public static void ClearAllSwords()
@@ -5364,8 +5607,7 @@ namespace ShadowFight2D.Fighters
             BloodmoonVolleyTracker tracker,
             int damagePerHit,
             float swordSpeed,
-            float turnRateDegPerSec,
-            float passDuration,
+            float pauseDuration,
             int maxChasePasses,
             float returnSpeed)
         {
@@ -5398,12 +5640,32 @@ namespace ShadowFight2D.Fighters
             sword._dir = initialDir.sqrMagnitude > 0.01f ? initialDir.normalized : Vector2.right;
             sword._damage = damagePerHit;
             sword._speed = swordSpeed;
-            sword._turnRateDeg = turnRateDegPerSec;
-            sword._passDuration = passDuration;
+            sword._pauseDuration = pauseDuration;
             sword._maxPasses = maxChasePasses;
             sword._returnSpeed = returnSpeed;
+            sword.BeginLockedDash();
 
             _activeSwords.Add(sword);
+        }
+
+        private void BeginLockedDash()
+        {
+            _state = SwordState.Dashing;
+            _dashTimer = 0f;
+            _hitThisDash = false;
+
+            Vector3 lockPos = (_target != null && !_target.IsDead)
+                ? _target.transform.position
+                : (transform.position + (Vector3)(_dir * 7.5f));
+
+            Vector2 toTarget = (Vector2)(lockPos - transform.position);
+            if (toTarget.sqrMagnitude > 0.0025f)
+            {
+                _dir = toTarget.normalized;
+            }
+
+            _lockedEndPos = (Vector2)lockPos + _dir * 1.4f;
+            transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(_dir.y, _dir.x) * Mathf.Rad2Deg);
         }
 
         private void Update()
@@ -5419,79 +5681,78 @@ namespace ShadowFight2D.Fighters
 
             float dt = Time.deltaTime;
 
-            if (!_returning)
+            if (_state == SwordState.Dashing)
             {
-                _passTimer += dt;
-                if (_target != null && !_target.IsDead)
-                {
-                    Vector2 toTarget = (Vector2)(_target.transform.position - transform.position);
-                    if (toTarget.sqrMagnitude > 0.04f)
-                    {
-                        float curAng = Mathf.Atan2(_dir.y, _dir.x) * Mathf.Rad2Deg;
-                        float desiredAng = Mathf.Atan2(toTarget.y, toTarget.x) * Mathf.Rad2Deg;
-                        float nextAng = Mathf.MoveTowardsAngle(curAng, desiredAng, _turnRateDeg * dt);
-                        float rad = nextAng * Mathf.Deg2Rad;
-                        _dir = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
-                    }
+                _dashTimer += dt;
+                transform.position += (Vector3)(_dir * _speed * dt);
+                transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(_dir.y, _dir.x) * Mathf.Rad2Deg);
 
-                    // Allow player's Bloodmoon Homing Swords to also strike Elite 5 Astral Twin & Ancient Pillars
-                    if (_tracker != null && _tracker.hitsDealt < _tracker.maxTotalHits && Time.time - _tracker.lastHitTime >= _tracker.hitInvulnPerPass)
+                if (!_hitThisDash && _tracker != null && _tracker.hitsDealt < _tracker.maxTotalHits && Time.time - _tracker.lastHitTime >= _tracker.hitInvulnPerPass)
+                {
+                    if (StoryTargetRegistry.TryDamageAtPoint(transform.position, 0.95f, _damage, _owner))
                     {
-                        if (StoryTargetRegistry.TryDamageAtPoint(transform.position, 0.95f, _damage, _owner))
+                        _tracker.lastHitTime = Time.time;
+                        _tracker.hitsDealt++;
+                        _hitThisDash = true;
+                    }
+                }
+
+                if (!_hitThisDash && _tracker != null && _tracker.hitsDealt < _tracker.maxTotalHits && Time.time - _tracker.lastHitTime >= _tracker.hitInvulnPerPass)
+                {
+                    var swordTargets = new System.Collections.Generic.List<FighterController>(4);
+                    Raid.BossRaidManager.PopulateHostileTargets(_owner, _target, swordTargets);
+                    for (int ti = 0; ti < swordTargets.Count; ti++)
+                    {
+                        FighterController tgt = swordTargets[ti];
+                        if (tgt == null || tgt.IsDead || tgt.IsInvulnerable) continue;
+                        if (Vector2.Distance(transform.position, tgt.transform.position) <= 0.85f)
                         {
                             _tracker.lastHitTime = Time.time;
                             _tracker.hitsDealt++;
-                            _currentPass++;
-                            _passTimer = 0f;
-                            if (_currentPass >= _maxPasses || _tracker.hitsDealt >= _tracker.maxTotalHits)
-                                _returning = true;
-                        }
-                    }
-
-                    // Hit check against any hostile target (respects volley max hits + per-pass invuln; parriable!)
-                    if (_tracker != null && _tracker.hitsDealt < _tracker.maxTotalHits && Time.time - _tracker.lastHitTime >= _tracker.hitInvulnPerPass)
-                    {
-                        var swordTargets = new System.Collections.Generic.List<FighterController>(4);
-                        Raid.BossRaidManager.PopulateHostileTargets(_owner, _target, swordTargets);
-                        for (int ti = 0; ti < swordTargets.Count; ti++)
-                        {
-                            FighterController tgt = swordTargets[ti];
-                            if (tgt == null || tgt.IsDead || tgt.IsInvulnerable) continue;
-                            if (Vector2.Distance(transform.position, tgt.transform.position) <= 0.85f)
+                            _hitThisDash = true;
+                            tgt.TakeDamage(_damage, new Vector2(Mathf.Sign(_dir.x) * 5.5f, 2.2f), _owner, true);
+                            ProceduralAudio.Play(SoundType.HitSlash, 0.85f, 1.15f);
+                            if (ShadowVFXManager.Instance != null)
                             {
-                                _tracker.lastHitTime = Time.time;
-                                _tracker.hitsDealt++;
-                                tgt.TakeDamage(_damage, new Vector2(Mathf.Sign(_dir.x) * 5.5f, 2.2f), _owner, true);
-                                ProceduralAudio.Play(SoundType.HitSlash, 0.85f, 1.15f);
-                                if (ShadowVFXManager.Instance != null)
-                                {
-                                    ShadowVFXManager.Instance.SpawnHitSparks(tgt.transform.position, new Color(0.92f, 0.12f, 0.18f), 14);
-                                    ShadowVFXManager.Instance.SpawnImpactFlash(tgt.transform.position, new Color(0.82f, 0.06f, 0.10f), 1.7f);
-                                }
-                                _currentPass++;
-                                _passTimer = 0f;
-                                if (_currentPass >= _maxPasses || _tracker.hitsDealt >= _tracker.maxTotalHits)
-                                {
-                                    _returning = true;
-                                }
-                                break;
+                                ShadowVFXManager.Instance.SpawnHitSparks(tgt.transform.position, new Color(0.92f, 0.12f, 0.18f), 14);
+                                ShadowVFXManager.Instance.SpawnImpactFlash(tgt.transform.position, new Color(0.82f, 0.06f, 0.10f), 1.7f);
                             }
+                            break;
                         }
                     }
                 }
 
-                transform.position += (Vector3)(_dir * _speed * dt);
-                float rot = Mathf.Atan2(_dir.y, _dir.x) * Mathf.Rad2Deg;
-                transform.rotation = Quaternion.Euler(0f, 0f, rot);
-
-                if (_passTimer >= _passDuration)
+                bool reachedLockedSpot = Vector2.Dot(_lockedEndPos - (Vector2)transform.position, _dir) <= 0f;
+                if (reachedLockedSpot || _dashTimer >= 0.75f)
                 {
-                    _passTimer = 0f;
                     _currentPass++;
                     if (_currentPass >= _maxPasses)
                     {
-                        _returning = true;
+                        _state = SwordState.Returning;
                     }
+                    else
+                    {
+                        _state = SwordState.Pausing;
+                        _pauseTimer = _pauseDuration;
+                    }
+                }
+            }
+            else if (_state == SwordState.Pausing)
+            {
+                _pauseTimer -= dt;
+                if (_target != null && !_target.IsDead)
+                {
+                    Vector2 aim = (Vector2)(_target.transform.position - transform.position);
+                    if (aim.sqrMagnitude > 0.0025f)
+                    {
+                        float aimAng = Mathf.Atan2(aim.y, aim.x) * Mathf.Rad2Deg;
+                        transform.rotation = Quaternion.Euler(0f, 0f, aimAng);
+                    }
+                }
+
+                if (_pauseTimer <= 0f)
+                {
+                    BeginLockedDash();
                 }
             }
             else
@@ -5509,11 +5770,14 @@ namespace ShadowFight2D.Fighters
                 transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(retDir.y, retDir.x) * Mathf.Rad2Deg);
             }
 
-            _trailTimer += dt;
-            if (_trailTimer >= 0.045f && ShadowVFXManager.Instance != null)
+            if (_state != SwordState.Pausing)
             {
-                _trailTimer = 0f;
-                ShadowVFXManager.Instance.SpawnAfterimage(transform.position, transform.rotation, Vector3.one * 0.65f, new Color(0.58f, 0.02f, 0.06f), 0.13f);
+                _trailTimer += dt;
+                if (_trailTimer >= 0.045f && ShadowVFXManager.Instance != null)
+                {
+                    _trailTimer = 0f;
+                    ShadowVFXManager.Instance.SpawnAfterimage(transform.position, transform.rotation, Vector3.one * 0.65f, new Color(0.58f, 0.02f, 0.06f), 0.13f);
+                }
             }
         }
 

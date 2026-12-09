@@ -181,6 +181,8 @@ namespace ShadowFight2D.UI
         private bool _victoryDialogueDoneShowingRewards = false;
         private Texture2D _vnDarkTranslucentTex;
         private Texture2D _vnNameplateTex;
+        private Texture2D _bloodmoonCornerFogTex;
+        private Texture2D _bloodmoonFullFogTex;
 
         public bool IsPhaseCinematicActive => _phaseCinematicLetterboxTarget > 0.01f || _phaseCinematicLetterboxCurrent > 0.01f;
 
@@ -198,6 +200,128 @@ namespace ShadowFight2D.UI
                 _vnNameplateTex.SetPixel(0, 0, new Color(0.06f, 0.085f, 0.15f, 0.96f));
                 _vnNameplateTex.Apply();
             }
+        }
+
+        private static float SampleTileableNoise(float u, float v, float scale, float offsetX, float offsetY)
+        {
+            float a = Mathf.PerlinNoise(u * scale + offsetX, v * scale + offsetY);
+            float b = Mathf.PerlinNoise((u - 1f) * scale + offsetX, v * scale + offsetY);
+            float c = Mathf.PerlinNoise(u * scale + offsetX, (v - 1f) * scale + offsetY);
+            float d = Mathf.PerlinNoise((u - 1f) * scale + offsetX, (v - 1f) * scale + offsetY);
+            float ab = Mathf.Lerp(a, b, u);
+            float cd = Mathf.Lerp(c, d, u);
+            return Mathf.Lerp(ab, cd, v);
+        }
+
+        private void EnsureBloodmoonFogTextures()
+        {
+            if (_bloodmoonCornerFogTex == null)
+            {
+                const int size = 128;
+                _bloodmoonCornerFogTex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                _bloodmoonCornerFogTex.wrapMode = TextureWrapMode.Clamp;
+                _bloodmoonCornerFogTex.filterMode = FilterMode.Bilinear;
+                Color[] pixels = new Color[size * size];
+                for (int y = 0; y < size; y++)
+                {
+                    float ny = 1f - (y / (float)(size - 1));
+                    for (int x = 0; x < size; x++)
+                    {
+                        float nx = x / (float)(size - 1);
+                        float dist = Mathf.Sqrt(nx * nx + ny * ny);
+                        float falloff = Mathf.Pow(Mathf.Clamp01(1f - dist / 1.05f), 1.4f);
+                        float n1 = Mathf.PerlinNoise(nx * 4.2f + 1.3f, ny * 4.2f + 2.7f);
+                        float n2 = Mathf.PerlinNoise(nx * 9.5f + 5.1f, ny * 9.5f + 8.4f);
+                        float wisp = Mathf.Lerp(0.55f, 1.15f, n1 * 0.68f + n2 * 0.32f);
+                        float alpha = Mathf.Clamp01(falloff * wisp);
+                        pixels[y * size + x] = new Color(
+                            0.52f + 0.16f * n2,
+                            0.14f + 0.12f * n2,
+                            0.17f + 0.13f * n2,
+                            alpha);
+                    }
+                }
+                _bloodmoonCornerFogTex.SetPixels(pixels);
+                _bloodmoonCornerFogTex.Apply();
+            }
+
+            if (_bloodmoonFullFogTex == null)
+            {
+                const int size = 128;
+                _bloodmoonFullFogTex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                _bloodmoonFullFogTex.wrapMode = TextureWrapMode.Repeat;
+                _bloodmoonFullFogTex.filterMode = FilterMode.Bilinear;
+                Color[] pixels = new Color[size * size];
+                for (int y = 0; y < size; y++)
+                {
+                    float v = y / (float)size;
+                    for (int x = 0; x < size; x++)
+                    {
+                        float u = x / (float)size;
+                        float n1 = SampleTileableNoise(u, v, 4.0f, 1.7f, 3.1f);
+                        float n2 = SampleTileableNoise(u, v, 8.0f, 7.3f, 5.9f);
+                        float fog = Mathf.Clamp01(n1 * 0.65f + n2 * 0.35f);
+                        pixels[y * size + x] = new Color(
+                            0.48f + 0.24f * fog,
+                            0.24f + 0.16f * fog,
+                            0.28f + 0.18f * fog,
+                            Mathf.Lerp(0.55f, 1.0f, fog));
+                    }
+                }
+                _bloodmoonFullFogTex.SetPixels(pixels);
+                _bloodmoonFullFogTex.Apply();
+            }
+        }
+
+        private void DrawBloodmoonFogOverlay(float w, float h, BossMechanicController bmc)
+        {
+            if (bmc == null || !bmc.bloodmoonDomainActive)
+                return;
+
+            EnsureBloodmoonFogTextures();
+
+            // Subtle Bloodmoon crimson atmospheric tint
+            GUI.color = new Color(0.54f, 0.012f, 0.012f, 0.12f);
+            GUI.DrawTexture(new Rect(0f, 0f, w, h), _whiteTex);
+
+            // Persistent 4-corner drifting fog while Boss < 50% HP
+            float t = Time.unscaledTime;
+            float pulse = 0.88f + 0.12f * Mathf.Sin(t * 1.9f);
+            float sway = Mathf.Sin(t * 1.3f) * w * 0.015f;
+            float fogW = w * 0.36f + sway;
+            float fogH = h * 0.40f + sway * 0.6f;
+
+            GUI.color = new Color(1f, 1f, 1f, 0.92f * pulse);
+            GUI.DrawTextureWithTexCoords(new Rect(0f, 0f, fogW, fogH), _bloodmoonCornerFogTex, new Rect(0f, 0f, 1f, 1f));
+            GUI.DrawTextureWithTexCoords(new Rect(w - fogW, 0f, fogW, fogH), _bloodmoonCornerFogTex, new Rect(1f, 0f, -1f, 1f));
+            GUI.DrawTextureWithTexCoords(new Rect(0f, h - fogH, fogW, fogH), _bloodmoonCornerFogTex, new Rect(0f, 1f, 1f, -1f));
+            GUI.DrawTextureWithTexCoords(new Rect(w - fogW, h - fogH, fogW, fogH), _bloodmoonCornerFogTex, new Rect(1f, 1f, -1f, -1f));
+
+            float innerW = fogW * 0.68f;
+            float innerH = fogH * 0.68f;
+            GUI.color = new Color(0.85f, 0.72f, 0.75f, 0.78f);
+            GUI.DrawTextureWithTexCoords(new Rect(0f, 0f, innerW, innerH), _bloodmoonCornerFogTex, new Rect(0f, 0f, 1f, 1f));
+            GUI.DrawTextureWithTexCoords(new Rect(w - innerW, 0f, innerW, innerH), _bloodmoonCornerFogTex, new Rect(1f, 0f, -1f, 1f));
+            GUI.DrawTextureWithTexCoords(new Rect(0f, h - innerH, innerW, innerH), _bloodmoonCornerFogTex, new Rect(0f, 1f, 1f, -1f));
+            GUI.DrawTextureWithTexCoords(new Rect(w - innerW, h - innerH, innerW, innerH), _bloodmoonCornerFogTex, new Rect(1f, 1f, -1f, -1f));
+
+            // Periodic 1s full-screen dense fog causing complete blindness every ~5s
+            if (bmc.isBloodmoonBlindFogActive && bmc.bloodmoonBlindFogAlpha > 0.005f)
+            {
+                float a = Mathf.Clamp01(bmc.bloodmoonBlindFogAlpha);
+                Rect fullRect = new Rect(0f, 0f, w, h);
+
+                GUI.color = new Color(0.26f, 0.12f, 0.14f, a);
+                GUI.DrawTexture(fullRect, _whiteTex);
+
+                GUI.color = new Color(0.88f, 0.76f, 0.78f, a * 0.85f);
+                GUI.DrawTextureWithTexCoords(fullRect, _bloodmoonFullFogTex, new Rect(t * 0.16f, t * 0.07f, 1.6f, 1.0f));
+
+                GUI.color = new Color(1f, 0.88f, 0.90f, a * 0.65f);
+                GUI.DrawTextureWithTexCoords(fullRect, _bloodmoonFullFogTex, new Rect(-t * 0.11f + 0.35f, -t * 0.05f + 0.25f, 1.2f, 0.85f));
+            }
+
+            GUI.color = Color.white;
         }
 
         private Color ResolveEnemyDialogueAccentColor(StoryStageDef stage, StoryChapterInfo ch, bool isVictory)
@@ -2100,30 +2224,8 @@ namespace ShadowFight2D.UI
                 GUI.color = Color.white;
             }
 
-            // Elite 2: Permanent Bloodmoon Domain crimson tint + 4-corner blood fog vignette (#8A0303)
-            if (bmc.bloodmoonDomainActive)
-            {
-                GUI.color = new Color(0.54f, 0.012f, 0.012f, 0.14f);
-                GUI.DrawTexture(new Rect(0f, 0f, w, h), _whiteTex);
-
-                float fogW = w * 0.26f;
-                float fogH = h * 0.28f;
-                GUI.color = new Color(0.54f, 0.012f, 0.012f, 0.36f);
-                // 4 corner blood fog layers (narrowing peripheral vision while keeping center combat crisp)
-                GUI.DrawTexture(new Rect(0f, 0f, fogW, fogH), _whiteTex);
-                GUI.DrawTexture(new Rect(w - fogW, 0f, fogW, fogH), _whiteTex);
-                GUI.DrawTexture(new Rect(0f, h - fogH, fogW, fogH), _whiteTex);
-                GUI.DrawTexture(new Rect(w - fogW, h - fogH, fogW, fogH), _whiteTex);
-
-                float edgeW = w * 0.11f;
-                float edgeH = h * 0.13f;
-                GUI.color = new Color(0.32f, 0.0f, 0.01f, 0.48f);
-                GUI.DrawTexture(new Rect(0f, 0f, edgeW, edgeH), _whiteTex);
-                GUI.DrawTexture(new Rect(w - edgeW, 0f, edgeW, edgeH), _whiteTex);
-                GUI.DrawTexture(new Rect(0f, h - edgeH, edgeW, edgeH), _whiteTex);
-                GUI.DrawTexture(new Rect(w - edgeW, h - edgeH, edgeW, edgeH), _whiteTex);
-                GUI.color = Color.white;
-            }
+            // Elite 2: Permanent Bloodmoon Domain 4-corner fog + periodic 1s full-screen blind fog
+            DrawBloodmoonFogOverlay(w, h, bmc);
 
             // Final Boss 2-Phase Grand Header Banner (Story Mode only — Raid uses its own top Boss Raid HUD bar)
             if (!isRaid && bmc.mechanicId == BossMechanicId.FinalBoss_TwoPhaseSovereign && (matchState == MatchState.Fighting || matchState == MatchState.RoundIntro))
@@ -2222,9 +2324,12 @@ namespace ShadowFight2D.UI
                     Rect sealRect = new Rect(14f, h - 98f, 250f, 22f);
                     GUI.DrawTexture(sealRect, _darkTex);
                     DrawNeonBorder(sealRect, new Color(0.96f, 0.72f, 0.25f), 1.4f);
+                    string sealText = p1.sealedSkillSlot == 3
+                        ? $"🔒 PHONG ẤN CẢ 2 CHIÊU: {p1.sealedSkillTimer:F1}s"
+                        : $"🔒 PHONG ẤN CHIÊU {p1.sealedSkillSlot}: {p1.sealedSkillTimer:F1}s";
                     GUI.Label(
                         sealRect,
-                        $"🔒 PHONG ẤN CHIÊU {p1.sealedSkillSlot}: {p1.sealedSkillTimer:F1}s",
+                        sealText,
                         new GUIStyle(EditorBoldLabel()) { fontSize = 11, alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(1f, 0.82f, 0.32f) } }
                     );
                 }

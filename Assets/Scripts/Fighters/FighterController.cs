@@ -317,7 +317,7 @@ namespace ShadowFight2D.Fighters
             return Mathf.Clamp(behindX, -limit, limit);
         }
 
-        private void ClampWithinArenaBounds()
+        public void ClampWithinArenaBounds()
         {
             float limitX = GetArenaHorizontalLimit();
             float minY = (Arena.ArenaBuilder.Instance != null ? Arena.ArenaBuilder.Instance.groundY : -4.5f) + 1.05f;
@@ -1441,7 +1441,8 @@ namespace ShadowFight2D.Fighters
                 _jumpBufferTimer -= Time.deltaTime;
                 if (_jumpsRemaining > 0)
                 {
-                    _rb.linearVelocity = new Vector2(_rb.linearVelocity.x, jumpForce * jumpMultiplier);
+                    float singJumpMult = singularityDebuffTimer > 0f ? 0.70f : 1f;
+                    _rb.linearVelocity = new Vector2(_rb.linearVelocity.x, jumpForce * jumpMultiplier * singJumpMult);
                     _jumpsRemaining--;
                     isGrounded = false;
                     _wasGrounded = false;
@@ -1554,7 +1555,8 @@ namespace ShadowFight2D.Fighters
                 elapsed += Time.deltaTime;
                 ghostTimer += Time.deltaTime;
 
-                _rb.linearVelocity = direction * dashSpeed;
+                float effDashSpeed = dashSpeed * (singularityDebuffTimer > 0f ? 0.70f : 1f);
+                _rb.linearVelocity = direction * effDashSpeed;
                 ClampWithinArenaBounds();
 
                 // Spawn shadow afterimages
@@ -1582,7 +1584,8 @@ namespace ShadowFight2D.Fighters
                 }
                 _rb.gravityScale = 3.6f * gravMult;
             }
-            _rb.linearVelocity = direction * (dashSpeed * 0.3f);
+            float endDashSpeed = dashSpeed * (singularityDebuffTimer > 0f ? 0.70f : 1f);
+            _rb.linearVelocity = direction * (endDashSpeed * 0.3f);
             _squashStretch = Vector2.one;
             _attackTilt = 0f;
             _isDashing = false;
@@ -1968,7 +1971,7 @@ namespace ShadowFight2D.Fighters
             SkillData skill = slot == 1 ? Skill1Data : Skill2Data;
             float lastTime = slot == 1 ? _lastSkill1Time : _lastSkill2Time;
 
-            if (sealedSkillSlot == slot && sealedSkillTimer > 0f)
+            if ((sealedSkillSlot == slot || sealedSkillSlot == 3) && sealedSkillTimer > 0f)
             {
                 if (ShadowVFXManager.Instance != null)
                 {

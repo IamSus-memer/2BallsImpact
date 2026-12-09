@@ -175,6 +175,15 @@ namespace ShadowFight2D.Story
         private const float ELITE2_STEP_DURATION = 0.20f;
         private const float ELITE2_STEP_COLLISION_STUN = 0.35f;
 
+        private const float ELITE2_BLIND_FOG_INTERVAL = 5.0f;
+        private const float ELITE2_BLIND_FOG_DURATION = 1.0f;
+        private const float ELITE2_BLIND_FOG_FADE = 0.12f;
+
+        public bool isBloodmoonBlindFogActive = false;
+        public float bloodmoonBlindFogAlpha = 0f;
+        private float _elite2BlindFogCooldownTimer = ELITE2_BLIND_FOG_INTERVAL;
+        private float _elite2BlindFogActiveTimer = 0f;
+
         private static readonly string[] ELITE2_CUTSCENE_LINES =
         {
             "...",
@@ -237,6 +246,10 @@ namespace ShadowFight2D.Story
             isBloodmoonCutsceneActive = false;
             Time.timeScale = 1f;
             bloodmoonDomainActive = true;
+            isBloodmoonBlindFogActive = false;
+            bloodmoonBlindFogAlpha = 0f;
+            _elite2BlindFogCooldownTimer = ELITE2_BLIND_FOG_INTERVAL;
+            _elite2BlindFogActiveTimer = 0f;
             _elite2DrainTimer = ELITE2_DRAIN_INTERVAL;
             activeMechanicStatusText = "🩸 KẾT GIỚI HUYẾT NGUYỆT (80% MAX HP)";
             activeMechanicStatusColor = new Color(0.95f, 0.16f, 0.22f);
@@ -321,7 +334,7 @@ namespace ShadowFight2D.Story
         private const float ELITE5_GRAVITY_RADIUS = 5.0f;
         private const float ELITE5_GRAVITY_TELEGRAPH = 0.55f;
 
-        private const float ELITE5_TWIN_HP_THRESHOLD = 0.25f;
+        private const float ELITE5_TWIN_HP_THRESHOLD = 0.30f;
         private const float ELITE5_EVENT_HORIZON_COOLDOWN = 12.0f;
         private const float ELITE5_EVENT_HORIZON_TELEGRAPH = 0.50f;
 
@@ -430,6 +443,10 @@ namespace ShadowFight2D.Story
             virtualShieldMaxHp = 0;
             isFlying = false;
             bloodmoonDomainActive = false;
+            isBloodmoonBlindFogActive = false;
+            bloodmoonBlindFogAlpha = 0f;
+            _elite2BlindFogCooldownTimer = ELITE2_BLIND_FOG_INTERVAL;
+            _elite2BlindFogActiveTimer = 0f;
             activeMechanicStatusText = "";
 
             isRaidMode = false;
@@ -1687,6 +1704,36 @@ namespace ShadowFight2D.Story
                     }
                     ProceduralAudio.Play(SoundType.EnergyCharge, 0.65f, 0.72f);
                 }
+
+                // 2b. Periodic full-screen blinding fog (every ~5s, lasts 1.0s then vanishes)
+                if (isBloodmoonBlindFogActive)
+                {
+                    _elite2BlindFogActiveTimer -= dt;
+                    if (_elite2BlindFogActiveTimer <= 0f)
+                    {
+                        isBloodmoonBlindFogActive = false;
+                        bloodmoonBlindFogAlpha = 0f;
+                        _elite2BlindFogActiveTimer = 0f;
+                        _elite2BlindFogCooldownTimer = ELITE2_BLIND_FOG_INTERVAL;
+                    }
+                    else
+                    {
+                        float elapsed = ELITE2_BLIND_FOG_DURATION - _elite2BlindFogActiveTimer;
+                        float fadeIn = Mathf.Clamp01(elapsed / ELITE2_BLIND_FOG_FADE);
+                        float fadeOut = Mathf.Clamp01(_elite2BlindFogActiveTimer / ELITE2_BLIND_FOG_FADE);
+                        bloodmoonBlindFogAlpha = Mathf.Min(fadeIn, fadeOut);
+                    }
+                }
+                else
+                {
+                    _elite2BlindFogCooldownTimer -= dt;
+                    if (_elite2BlindFogCooldownTimer <= 0f)
+                    {
+                        isBloodmoonBlindFogActive = true;
+                        _elite2BlindFogActiveTimer = ELITE2_BLIND_FOG_DURATION;
+                        bloodmoonBlindFogAlpha = 0f;
+                    }
+                }
             }
 
             // 3. Bloodmoon Step (Gap-closer when player is >= 9.6m away, 8.5s cooldown)
@@ -2201,13 +2248,21 @@ namespace ShadowFight2D.Story
 
                 if (_astralTwin != null && !_astralTwin.isIncapacitated)
                 {
-                    isOriginalIncapacitated = true;
-                    boss.currentHealth = 1;
-                    _astralTwin.SetCooldownMultiplier(2.0f);
+                    // Spawned twin inherits and becomes the new Original Boss with identical stats & cooldowns
+                    isOriginalIncapacitated = false;
+                    boss.transform.position = _astralTwin.transform.position;
+                    boss.currentHealth = Mathf.Clamp(_astralTwin.currentHp, 1, boss.maxHealth);
+                    boss.state = FighterState.Idle;
+
                     if (ShadowVFXManager.Instance != null)
                     {
-                        ShadowVFXManager.Instance.SpawnStatusText(boss.transform.position + Vector3.up * 0.85f, "BẢN THỂ GỐC BẤT ĐỘNG — HẠ SONG THỂ!", new Color(0.96f, 0.78f, 0.30f));
+                        ShadowVFXManager.Instance.SpawnCosmicStarBurst(boss.transform.position, new Color(0.96f, 0.78f, 0.30f), 16, 3.2f);
+                        ShadowVFXManager.Instance.SpawnStatusText(boss.transform.position + Vector3.up * 0.95f, "SONG THỂ KẾ THỪA BẢN THỂ GỐC!", new Color(0.96f, 0.78f, 0.30f));
                     }
+                    ProceduralAudio.Play(SoundType.Teleport, 1.0f, 0.85f);
+
+                    Destroy(_astralTwin.gameObject);
+                    _astralTwin = null;
                     return true;
                 }
 

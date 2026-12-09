@@ -1249,19 +1249,7 @@ namespace ShadowFight2D.UI
                 GUI.color = Color.white;
             }
 
-            if (bmc != null && bmc.bloodmoonDomainActive)
-            {
-                GUI.color = new Color(0.54f, 0.012f, 0.012f, 0.13f);
-                GUI.DrawTexture(new Rect(0f, 0f, w, h), _whiteTex);
-                float fogW = w * 0.22f;
-                float fogH = h * 0.24f;
-                GUI.color = new Color(0.54f, 0.012f, 0.012f, 0.34f);
-                GUI.DrawTexture(new Rect(0f, 0f, fogW, fogH), _whiteTex);
-                GUI.DrawTexture(new Rect(w - fogW, 0f, fogW, fogH), _whiteTex);
-                GUI.DrawTexture(new Rect(0f, h - fogH, fogW, fogH), _whiteTex);
-                GUI.DrawTexture(new Rect(w - fogW, h - fogH, fogW, fogH), _whiteTex);
-                GUI.color = Color.white;
-            }
+            DrawBloodmoonFogOverlay(w, h, bmc);
         }
 
         private void DrawRaidBossTopCenterPanel(float w, BossRaidManager raid, FighterController boss, BossMechanicController bmc)

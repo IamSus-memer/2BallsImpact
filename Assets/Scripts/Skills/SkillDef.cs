@@ -119,9 +119,9 @@ namespace ShadowFight2D.Skills
                         id = SkillId.BloodmoonSwords,
                         skillName = "Bloodmoon Four Swords",
                         vietnameseTitle = "Huyết Nguyệt Tứ Kiếm",
-                        description = "Phóng 4 thanh huyết kiếm lơ lửng sau lưng lao tới truy đuổi mục tiêu qua 2 nhịp liên tiếp trước khi thu hồi về lưng.",
+                        description = "Phóng 4 thanh huyết kiếm sau lưng khóa vị trí mục tiêu và lao tới tốc độ cao không đổi hướng (nghỉ 0.15s giữa mỗi lần, tối đa 4 nhịp) rồi thu hồi về lưng.",
                         manaCost = 45,
-                        cooldown = 7.0f,
+                        cooldown = 15.0f,
                         damage = 140,
                         castTime = 0.35f
                     };
@@ -158,9 +158,9 @@ namespace ShadowFight2D.Skills
                         id = SkillId.WormholeShift,
                         skillName = "Cosmic Wormhole",
                         vietnameseTitle = "Tinh Không Lỗ Sâu",
-                        description = "Mở cặp lỗ sâu tồn tại 4 giây và dịch chuyển tức thì ra bên cạnh mục tiêu gây xung chấn; cả hai phe đều có thể đi xuyên qua lỗ sâu.",
+                        description = "Mở cặp lỗ sâu tồn tại 7 giây và dịch chuyển tức thì ra bên cạnh mục tiêu gây xung chấn; cả hai phe đều có thể đi xuyên qua lỗ sâu (nghỉ 3 giây mỗi cặp sau khi dịch chuyển).",
                         manaCost = 35,
-                        cooldown = 7.0f,
+                        cooldown = 10.0f,
                         damage = 105,
                         castTime = 0.25f
                     };
