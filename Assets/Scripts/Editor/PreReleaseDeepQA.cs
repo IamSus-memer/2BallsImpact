@@ -293,10 +293,19 @@ namespace ShadowFight2D.Editor
             bool prevDemo = DemoModConfig.UnlockAllStoryAndBosses;
             try
             {
-                // 1. Default shipped state: Final Boss strictly SEALED even with Demo Mod ON!
+                // 1. Presentation Release State: Final Boss UNSEALED by default across Story, Demo Mod & Boss Raid!
                 DemoModConfig.UnlockAllStoryAndBosses = true;
-                bool sealedStoryOk = StoryDatabase.SEAL_FINAL_BOSS_FOR_PUBLIC_RELEASE
-                    && StoryDatabase.IsFinalBossSealed
+                bool unsealedDefaultOk = !StoryDatabase.SEAL_FINAL_BOSS_FOR_PUBLIC_RELEASE
+                    && !StoryDatabase.IsFinalBossSealed
+                    && StoryDatabase.EffectivePlayableStages == 21
+                    && StoryProgressManager.HighestUnlockedStage == 21
+                    && StoryProgressManager.IsStageUnlocked(21)
+                    && StoryProgressManager.IsChapterVisible(6)
+                    && !Raid.BossRaidCatalog.IsBossSealed(Raid.RaidBossId.FinalBoss_CorruptedKing);
+
+                // 2. Verify 1-line re-seal toggle (IsFinalBossSealed = true) still cleanly seals Story, Demo Mod & Boss Raid if ever needed!
+                StoryDatabase.IsFinalBossSealed = true;
+                bool sealedStoryOk = StoryDatabase.IsFinalBossSealed
                     && StoryDatabase.EffectivePlayableStages == 20
                     && StoryProgressManager.HighestUnlockedStage == 20
                     && StoryProgressManager.IsStageUnlocked(20)
@@ -305,7 +314,6 @@ namespace ShadowFight2D.Editor
                     && !StoryProgressManager.IsChapterVisible(6)
                     && !StoryProgressManager.IsStoryCompleted;
 
-                // 2. Boss Raid Solo & Online Server strictly block Final Boss while sealed!
                 bool sealedRaidCatalog = Raid.BossRaidCatalog.IsBossSealed(Raid.RaidBossId.FinalBoss_CorruptedKing)
                     && !Raid.BossRaidCatalog.IsBossSealed(Raid.RaidBossId.Elite5_AstralGuardian);
 
@@ -322,18 +330,9 @@ namespace ShadowFight2D.Editor
                     new[] { Raid.RaidPlayerLoadout.CreateDefault(0, "Test") });
                 UnityEngine.Object.DestroyImmediate(raidGo);
 
-                // 3. Verify 1-line unseal (IsFinalBossSealed = false) restores Stage 21, Chapter 6 & Boss Raid instantaneously!
-                StoryDatabase.IsFinalBossSealed = false;
-                bool unsealedOk = !StoryDatabase.IsFinalBossSealed
-                    && StoryDatabase.EffectivePlayableStages == 21
-                    && StoryProgressManager.HighestUnlockedStage == 21
-                    && StoryProgressManager.IsStageUnlocked(21)
-                    && StoryProgressManager.IsChapterVisible(6)
-                    && !Raid.BossRaidCatalog.IsBossSealed(Raid.RaidBossId.FinalBoss_CorruptedKing);
-
-                Check("Temporary Final Boss Seal (Story + DemoMod + Boss Raid) & 1-Line Instant Re-Enable",
-                    sealedStoryOk && sealedRaidCatalog && serverBlockedFinal && serverAllowsElite5 && raidStartBlocked && unsealedOk,
-                    $"storySealed={sealedStoryOk}, raidBlocked={sealedRaidCatalog && serverBlockedFinal && raidStartBlocked}, elite5Open={serverAllowsElite5}, unsealRestores100%={unsealedOk}");
+                Check("Presentation Release: Final Boss Unlocked (Story + DemoMod + Boss Raid) & Toggle Reversible",
+                    unsealedDefaultOk && sealedStoryOk && sealedRaidCatalog && serverBlockedFinal && serverAllowsElite5 && raidStartBlocked,
+                    $"defaultUnlocked={unsealedDefaultOk}, toggleSealWorks={sealedStoryOk && sealedRaidCatalog && serverBlockedFinal && raidStartBlocked}, elite5Open={serverAllowsElite5}");
             }
             finally
             {

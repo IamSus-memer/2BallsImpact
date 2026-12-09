@@ -1,0 +1,22 @@
+﻿=== SHADOW FIGHT: DUEL OF SPHERES — LIVE UNITY COMPREHENSIVE DEBUG & UI CLIPPING AUDIT ===
+Unity Version: 6000.5.9f1 | Font: LegacyRuntime | Date: 2026-12-09 22:54:50
+
+[PASS][ARENAS] All 8 Arenas Live Build & Integrity — ok=8/8, nullSprites=0, nanTransforms=0, zeroColliders=0
+[PASS][ARENAS] Map 3 (VolcanicCanyon) 5 Platforms Non-Overlapping & Clean — platforms=5, overlap=False
+[PASS][ARENAS] ChaosThrone Phase 2 Transition & 3-Platform Symmetry — phase2Platforms=3
+[PASS][SKILLS] All 15 SkillId Definitions & Icons — valid=15/15
+[PASS][VFX] All 12 Core & Story VFX Live Spawn (Zero Exceptions) + Scaled Combat Text — exceptions=0, critDmgFont=68, statusFont=44
+[PASS][NEW_EDITS] Elite 1 Redesigned Daoist Kasa Hat (256x128) + Twin Jade Tassels — hatFound=True, tex=256x128, fill=30,5 %, tassels=True
+[PASS][NEW_EDITS] Boss Raid Red Foot Circle (AggroFootRing) Completely Removed — footRingExists=False, overheadMarkExists=True
+[PASS][NEW_EDITS] Final Boss Unsealed Across Story (21 Stages) & Boss Raid — constSeal=False, effectiveStages=21, raidSealed=False
+[PASS][UI_LAYOUT] Combat HUD Top-Center: Arena Label vs Boss Mechanic Banner Overlap Check — arenaLabelY=[114..132], bossBannerY=[136..162], OVERLAP=False
+[PASS][UI_LAYOUT] Combat HUD Top-Center: Arena Label vs Training QuickBar Overlap Check — arenaLabelY=[114..132], trainingBarY=[136..160], OVERLAP=False
+[PASS][UI_CLIP] Exhaustive Font-Metric Text Clipping Audit @ 1280x720 — clipsFound=0 (see detailed list below)
+[PASS][UI_CLIP] Exhaustive Font-Metric Text Clipping Audit @ 1920x1080 — clipsFound=0 (see detailed list below)
+[PASS][ONLINE_OPT] Client Input Throttling (Avoid 144Hz+ Reliable Spam) — throttled=True (currently sends NetworkClient.Send every render frame in Update!)
+[PASS][ONLINE_OPT] Periodic State Sync Uses Channels.Unreliable (Avoid Head-of-Line Lag Spikes) — usesUnreliable=True (currently 30Hz FighterSyncMsg & RaidSync use Channels.Reliable!)
+[PASS][ONLINE_REGRESSION] Application.runInBackground Enabled for Window-Switch Stability — PlayerSettings.runInBackground=True
+
+=== EXHAUSTIVE UI TEXT-CLIPPING FINDINGS (0 TOTAL) ===
+
+=== SUMMARY: PASS=15, WARN=0, FAIL=0, UI_CLIPS=0 ===

@@ -58,7 +58,6 @@ namespace ShadowFight2D.Raid
 
         // Visual indicators (purely cosmetic, destroyed on CleanupRaid)
         private GameObject _aggroIndicatorRoot;
-        private Transform _aggroRingTransform;
         private readonly Dictionary<FighterController, GameObject> _reviveCircles = new Dictionary<FighterController, GameObject>();
 
         // Snapshot of original GameManager P1/P2 bindings so CleanupRaid restores 1v1 cleanly
@@ -867,16 +866,7 @@ namespace ShadowFight2D.Raid
             _aggroIndicatorRoot = new GameObject("RaidAggroIndicator");
             _aggroIndicatorRoot.transform.SetParent(transform, false);
 
-            GameObject ring = new GameObject("AggroFootRing");
-            ring.transform.SetParent(_aggroIndicatorRoot.transform, false);
-            ring.transform.localPosition = new Vector3(0f, -0.58f, 0f);
-            var rsr = ring.AddComponent<SpriteRenderer>();
-            rsr.sprite = ProceduralSprites.GetRing(128, 0.14f);
-            rsr.color = new Color(1.0f, 0.25f, 0.22f, 0.80f);
-            rsr.sortingOrder = 14;
-            ProceduralSprites.SetWorldSize(ring.transform, rsr.sprite, 2.0f, 0.62f);
-            _aggroRingTransform = ring.transform;
-
+            // Overhead gold aggro crest only (no red circle under players' feet; shown only in 2+ player Co-op Raid)
             GameObject crest = new GameObject("AggroOverheadMark");
             crest.transform.SetParent(_aggroIndicatorRoot.transform, false);
             crest.transform.localPosition = new Vector3(0f, 1.38f, 0f);
@@ -894,27 +884,17 @@ namespace ShadowFight2D.Raid
                 if (Application.isPlaying) Destroy(_aggroIndicatorRoot);
                 else DestroyImmediate(_aggroIndicatorRoot);
                 _aggroIndicatorRoot = null;
-                _aggroRingTransform = null;
             }
         }
 
         private void UpdateAggroIndicatorVisual()
         {
             if (_aggroIndicatorRoot == null) return;
-            bool show = ActiveAggroTarget != null && !ActiveAggroTarget.IsDead && !ActiveAggroTarget.isDowned && RaidPlayers.Count >= 1;
+            bool show = ActiveAggroTarget != null && !ActiveAggroTarget.IsDead && !ActiveAggroTarget.isDowned && RaidPlayers.Count >= 2;
             _aggroIndicatorRoot.SetActive(show);
             if (!show) return;
 
             _aggroIndicatorRoot.transform.position = ActiveAggroTarget.transform.position;
-            if (_aggroRingTransform != null)
-            {
-                float pulse = 1.0f + 0.10f * Mathf.Sin(Time.time * 6.5f);
-                _aggroRingTransform.localScale = new Vector3(
-                    _aggroRingTransform.localScale.x > 0 ? Mathf.Abs(_aggroRingTransform.localScale.x) : 1f,
-                    _aggroRingTransform.localScale.y > 0 ? Mathf.Abs(_aggroRingTransform.localScale.y) : 1f,
-                    1f);
-                ProceduralSprites.SetWorldSize(_aggroRingTransform, _aggroRingTransform.GetComponent<SpriteRenderer>().sprite, 2.0f * pulse, 0.62f * pulse);
-            }
         }
 
         private void UpdateReviveCircleVisuals()

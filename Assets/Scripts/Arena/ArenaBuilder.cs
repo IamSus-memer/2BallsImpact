@@ -2058,15 +2058,6 @@ namespace ShadowFight2D.Arena
 
         private void BuildCyberCityBackground()
         {
-            Color neonCyan = new Color(0.00f, 0.90f, 1.00f);
-            Color cyberMag = new Color(0.90f, 0.22f, 0.98f);
-            Color cyberFog = new Color(0.05f, 0.14f, 0.28f, 0.24f);
-            if (ArenaVisualCraft.TryMountPanoramicArtBackdrop(_arenaRoot, 4, arenaWidth, groundY, cyberFog))
-            {
-                ArenaVisualCraft.EnhanceArenaAtmosphereAndVFX(_arenaRoot, 4, arenaWidth, groundY, neonCyan, cyberMag, cyberFog);
-                return;
-            }
-
             GameObject sky = new GameObject("CyberNightSky");
             sky.transform.SetParent(_arenaRoot, false);
             sky.transform.position = new Vector3(0, 5.5f, 15f);
@@ -2749,15 +2740,6 @@ namespace ShadowFight2D.Arena
 
         private void BuildAncientTempleBackground()
         {
-            Color bloodRed = new Color(0.92f, 0.14f, 0.22f);
-            Color moonGold = new Color(1.00f, 0.48f, 0.28f);
-            Color bloodFog = new Color(0.28f, 0.03f, 0.06f, 0.24f);
-            if (ArenaVisualCraft.TryMountPanoramicArtBackdrop(_arenaRoot, 2, arenaWidth, groundY, bloodFog))
-            {
-                ArenaVisualCraft.EnhanceArenaAtmosphereAndVFX(_arenaRoot, 2, arenaWidth, groundY, bloodRed, moonGold, bloodFog);
-                return;
-            }
-
             BuildFullBleedSky(
                 "BloodMoonNightSky",
                 new Color(0.32f, 0.06f, 0.07f),
@@ -3374,15 +3356,6 @@ namespace ShadowFight2D.Arena
 
         private void BuildMysticWaterfallBackground()
         {
-            Color jadeCyan = new Color(0.24f, 0.92f, 0.96f);
-            Color mistWhite = new Color(0.76f, 1.00f, 0.94f);
-            Color waterfallFog = new Color(0.05f, 0.24f, 0.28f, 0.22f);
-            if (ArenaVisualCraft.TryMountPanoramicArtBackdrop(_arenaRoot, 1, arenaWidth, groundY, waterfallFog))
-            {
-                ArenaVisualCraft.EnhanceArenaAtmosphereAndVFX(_arenaRoot, 1, arenaWidth, groundY, jadeCyan, mistWhite, waterfallFog);
-                return;
-            }
-
             BuildFullBleedSky(
                 "MoonlitValleyNightSky",
                 new Color(0.18f, 0.44f, 0.52f),
@@ -4015,15 +3988,6 @@ namespace ShadowFight2D.Arena
 
         private void BuildVolcanicCanyonBackground()
         {
-            Color moltenOrange = new Color(1.00f, 0.42f, 0.10f);
-            Color emberGold = new Color(1.00f, 0.80f, 0.26f);
-            Color lavaFog = new Color(0.32f, 0.08f, 0.03f, 0.24f);
-            if (ArenaVisualCraft.TryMountPanoramicArtBackdrop(_arenaRoot, 3, arenaWidth, groundY, lavaFog))
-            {
-                ArenaVisualCraft.EnhanceArenaAtmosphereAndVFX(_arenaRoot, 3, arenaWidth, groundY, moltenOrange, emberGold, lavaFog);
-                return;
-            }
-
             BuildFullBleedSky(
                 "VolcanicAshStormSky",
                 new Color(0.62f, 0.16f, 0.05f),

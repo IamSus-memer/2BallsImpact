@@ -809,7 +809,7 @@ namespace ShadowFight2D.UI
             GUILayout.Space(4f);
 
             // Interactive Loadout Controls (ONLY for local player's owned slot; real-time synced to all screens!)
-            _raidSlotScrolls[slotIndex] = GUILayout.BeginScrollView(_raidSlotScrolls[slotIndex], false, true);
+            _raidSlotScrolls[slotIndex] = BeginVerticalOnlyScrollView(_raidSlotScrolls[slotIndex]);
             if (isLocalOwner && isOccupied)
             {
                 bool changed = DrawRaidSlotCustomizerControls(ref lo);
@@ -1349,7 +1349,7 @@ namespace ShadowFight2D.UI
             GUI.Label(
                 barRect,
                 hpTxt,
-                new GUIStyle(EditorBoldLabel()) { fontSize = 12, alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.white } }
+                new GUIStyle(EditorBoldLabel()) { fontSize = 15, alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.white } }
             );
 
             // Multi-bar Stack Badge (×3 / ×2 / ×1)
@@ -1358,7 +1358,7 @@ namespace ShadowFight2D.UI
             GUI.Label(
                 stackBadgeRect,
                 $"×{barsRem}",
-                new GUIStyle(_titleStyle) { fontSize = 16, alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.Lerp(topBarCol, Color.white, 0.35f) } }
+                new GUIStyle(_titleStyle) { fontSize = 19, alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.Lerp(topBarCol, Color.white, 0.35f) } }
             );
 
             // Row 3: Optional Boss Secondary Mechanics (Virtual Shield / Space Shatter Crack / Active Mechanic Pill)
@@ -1366,8 +1366,8 @@ namespace ShadowFight2D.UI
 
             if (bmc != null && bmc.virtualShieldMaxHp > 0 && bmc.virtualShieldHp > 0)
             {
-                float sW = Mathf.Min(panelW * 0.62f, 320f);
-                Rect sBg = new Rect((w - sW) * 0.5f, subY, sW, 17f);
+                float sW = Mathf.Min(panelW * 0.70f, 360f);
+                Rect sBg = new Rect((w - sW) * 0.5f, subY, sW, 22f);
                 GUI.DrawTexture(sBg, _darkTex);
                 float ratio = Mathf.Clamp01((float)bmc.virtualShieldHp / bmc.virtualShieldMaxHp);
                 GUI.color = new Color(0.28f, 0.80f, 1.00f);
@@ -1375,33 +1375,35 @@ namespace ShadowFight2D.UI
                 GUI.color = Color.white;
                 DrawNeonBorder(sBg, new Color(0.00f, 0.92f, 1.00f), 1.4f);
                 GUI.Label(sBg, $"🛡️ GIÁP ẢO TITAN: {bmc.virtualShieldHp} / {bmc.virtualShieldMaxHp}",
-                    new GUIStyle(EditorBoldLabel()) { fontSize = 10, alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.white } });
-                subY += 20f;
+                    new GUIStyle(EditorBoldLabel()) { fontSize = 13, alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.white } });
+                subY += 25f;
             }
 
             if (bmc != null && bmc.mechanicId == BossMechanicId.Elite5_AstralAnomaly && bmc.isSpaceShatterRitualActive)
             {
-                float cW = Mathf.Min(panelW * 0.72f, 360f);
-                Rect cBg = new Rect((w - cW) * 0.5f, subY, cW, 18f);
+                float cW = Mathf.Min(panelW * 0.92f, 470f);
+                Rect cBg = new Rect((w - cW) * 0.5f, subY, cW, 26f);
                 GUI.DrawTexture(cBg, _darkTex);
                 float ratio = Mathf.Clamp01(bmc.spaceShatterCrackPercent / 100f);
                 GUI.color = Color.Lerp(new Color(0.60f, 0.85f, 1.00f), new Color(1.00f, 0.20f, 0.35f), ratio);
                 GUI.DrawTexture(new Rect(cBg.x, cBg.y, cBg.width * ratio, cBg.height), _whiteTex);
                 GUI.color = Color.white;
                 DrawNeonBorder(cBg, new Color(0.96f, 0.72f, 0.25f), 1.5f);
-                GUI.Label(cBg, $"🌌 VẾT NỨT KHÔNG GIAN: {Mathf.RoundToInt(bmc.spaceShatterCrackPercent)}%  •  PHÁ {bmc.remainingAstralPillars}/4 CỘT!",
-                    new GUIStyle(EditorBoldLabel()) { fontSize = 10, alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.white } });
-                subY += 21f;
+                string raidCrackTxt = $"🌌 VẾT NỨT KHÔNG GIAN: {Mathf.RoundToInt(bmc.spaceShatterCrackPercent)}%  •  CÒN {bmc.remainingAstralPillars}/4 CỘT ĐÁ CỔ!";
+                GUIStyle raidCrackSt = new GUIStyle(EditorBoldLabel()) { fontSize = 14, alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.white } };
+                FitSingleLineFont(raidCrackSt, raidCrackTxt, cW - 14f, 11);
+                GUI.Label(cBg, raidCrackTxt, raidCrackSt);
+                subY += 29f;
             }
 
             if (bmc != null && !string.IsNullOrEmpty(bmc.activeMechanicStatusText))
             {
-                float bW = Mathf.Clamp(panelW * 0.76f, 340f, 460f);
-                Rect bRect = new Rect((w - bW) * 0.5f, subY, bW, 20f);
+                float bW = Mathf.Clamp(panelW * 0.84f, 400f, 540f);
+                Rect bRect = new Rect((w - bW) * 0.5f, subY, bW, 25f);
                 GUI.DrawTexture(bRect, _darkTex);
                 DrawNeonBorder(bRect, bmc.activeMechanicStatusColor, 1.4f);
                 GUI.Label(bRect, bmc.activeMechanicStatusText,
-                    new GUIStyle(EditorBoldLabel()) { fontSize = 10, alignment = TextAnchor.MiddleCenter, normal = { textColor = bmc.activeMechanicStatusColor } });
+                    new GUIStyle(EditorBoldLabel()) { fontSize = 13, alignment = TextAnchor.MiddleCenter, normal = { textColor = bmc.activeMechanicStatusColor } });
             }
             else if (isFinal && barsMax > 1)
             {
@@ -1409,8 +1411,8 @@ namespace ShadowFight2D.UI
                 string pCap = isPhase2
                     ? $"CHÚA TỂ HỖN MANG • NGAI VÀNG ĐỔ VỠ • TẦNG MÁU {barsRem}/{barsMax}"
                     : $"ĐẠI ĐIỆN HOÀNG KIM • TẦNG MÁU {barsRem}/{barsMax}";
-                GUI.Label(new Rect(panelX, subY - 1f, panelW, 16f), pCap,
-                    new GUIStyle(_subStyle) { fontSize = 10, fontStyle = FontStyle.Bold, normal = { textColor = new Color(accent.r, accent.g, accent.b, 0.90f) } });
+                GUI.Label(new Rect(panelX, subY - 1f, panelW, 20f), pCap,
+                    new GUIStyle(_subStyle) { fontSize = 13, fontStyle = FontStyle.Bold, normal = { textColor = new Color(accent.r, accent.g, accent.b, 0.94f) } });
             }
         }
 

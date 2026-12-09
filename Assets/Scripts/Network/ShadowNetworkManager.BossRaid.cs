@@ -1008,23 +1008,23 @@ namespace ShadowFight2D.Network
             };
         }
 
-        public void BroadcastRaidFighterSync()
+        public void BroadcastRaidFighterSync(int channelId = Channels.Unreliable)
         {
             if (!NetworkServer.active || !isBossRaidNetworkSession || !BossRaidManager.IsRaidActiveGlobal) return;
-            NetworkServer.SendToAll(BuildRaidFighterSyncMsg());
+            NetworkServer.SendToAll(BuildRaidFighterSyncMsg(), channelId);
         }
 
-        public void BroadcastRaidBossState()
+        public void BroadcastRaidBossState(int channelId = Channels.Unreliable)
         {
             if (!NetworkServer.active || !isBossRaidNetworkSession || !BossRaidManager.IsRaidActiveGlobal) return;
-            NetworkServer.SendToAll(BuildRaidBossStateMsg());
+            NetworkServer.SendToAll(BuildRaidBossStateMsg(), channelId);
         }
 
         private void HandleHostRaidMatchEnded(bool partyWon, string reason)
         {
             if (!NetworkServer.active || !isBossRaidNetworkSession) return;
-            BroadcastRaidFighterSync();
-            BroadcastRaidBossState();
+            BroadcastRaidFighterSync(Channels.Reliable);
+            BroadcastRaidBossState(Channels.Reliable);
             NetworkServer.SendToAll(new RaidMatchControlMsg
             {
                 command = 3, // MatchEnded

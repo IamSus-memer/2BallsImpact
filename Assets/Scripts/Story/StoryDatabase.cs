@@ -19,11 +19,11 @@ namespace ShadowFight2D.Story
         public const int TOTAL_CHAPTERS = 6;
 
         /// <summary>
-        /// MASTER SWITCH — Temporary Pre-Presentation Final Boss Seal.
-        /// Flip this single boolean from <c>true</c> to <c>false</c> to immediately re-enable
-        /// Chapter 6 / Stage 21 (Story Mode), Demo Mod 21-stage unlock, and Boss Raid Final Boss!
+        /// MASTER SWITCH — Pre-Presentation Final Boss Seal.
+        /// Set to <c>false</c> for full release / presentation (Chapter 6 / Stage 21, Demo Mod 21 stages,
+        /// and Boss Raid Final Boss are all unlocked). Flip to <c>true</c> to temporarily seal Final Boss again.
         /// </summary>
-        public const bool SEAL_FINAL_BOSS_FOR_PUBLIC_RELEASE = true;
+        public const bool SEAL_FINAL_BOSS_FOR_PUBLIC_RELEASE = false;
 
         private static bool? _finalBossSealOverride = null;
 

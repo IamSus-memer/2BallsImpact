@@ -718,13 +718,13 @@ namespace ShadowFight2D.UI
             DrawNeonBorder(rect, new Color(1f, 0.82f, 0.28f, 0.65f), 1.5f);
 
             Rect inner = new Rect(rect.x + 10f, rect.y + 8f, rect.width - 20f, rect.height - 14f);
-            float contentW = inner.width - 16f;
+            float contentW = inner.width - 24f;
 
             GUILayout.BeginArea(inner);
             DrawSectionHeader("CÁC CHƯƠNG CỐT TRUYỆN", new Color(1f, 0.85f, 0.30f), contentW);
             GUILayout.Space(4);
 
-            _storyChapterListScroll = GUILayout.BeginScrollView(_storyChapterListScroll, false, false);
+            _storyChapterListScroll = BeginVerticalOnlyScrollView(_storyChapterListScroll);
 
             StoryChapterInfo[] chapters = StoryDatabase.GetAllChapters();
             for (int i = 0; i < chapters.Length; i++)
@@ -742,7 +742,35 @@ namespace ShadowFight2D.UI
                     if (StoryProgressManager.IsStageCleared(s)) clearedInCh++;
                 }
 
-                float cardH = 74f;
+                GUIStyle titleStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 15,
+                    fontStyle = FontStyle.Bold,
+                    alignment = TextAnchor.UpperLeft,
+                    wordWrap = true,
+                    normal = { textColor = !visible ? new Color(0.55f, 0.58f, 0.65f) : (isSelected ? ch.accentColor : Color.white) }
+                };
+                GUIStyle subStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 13,
+                    alignment = TextAnchor.UpperLeft,
+                    wordWrap = true,
+                    normal = { textColor = !visible ? new Color(0.45f, 0.48f, 0.55f) : new Color(0.80f, 0.87f, 0.95f) }
+                };
+
+                bool isSealedFinal = StoryDatabase.IsFinalBossChapterSealed(ch.chapterIndex);
+                string hiddenName = ch.chapterIndex == 6 ? "CHUNG KẾT: ???" : $"CHƯƠNG {ch.chapterIndex}: ???";
+                string sealedHint = isSealedFinal ? "Đang phong ấn tạm thời — Mở khóa tại ngày thuyết trình!" : ch.lockedHint;
+
+                float titleAvailW = !visible ? (contentW - 20f) : Mathf.Max(80f, contentW - 118f);
+                float subAvailW = Mathf.Max(80f, contentW - 20f);
+                float dynTitleH = !visible
+                    ? Mathf.Max(26f, titleStyle.CalcHeight(new GUIContent("🔒 " + hiddenName), titleAvailW))
+                    : Mathf.Max(26f, titleStyle.CalcHeight(new GUIContent(ch.chapterTitle), titleAvailW));
+                float dynSubH = !visible
+                    ? Mathf.Max(30f, subStyle.CalcHeight(new GUIContent(sealedHint), subAvailW))
+                    : Mathf.Max(24f, subStyle.CalcHeight(new GUIContent(ch.chapterSubtitle), subAvailW));
+                float cardH = Mathf.Max(92f, 8f + dynTitleH + 6f + dynSubH + 10f);
                 Rect cRect = GUILayoutUtility.GetRect(contentW, cardH);
 
                 if (!visible)
@@ -786,42 +814,23 @@ namespace ShadowFight2D.UI
                     DrawNeonBorder(cRect, new Color(ch.accentColor.r, ch.accentColor.g, ch.accentColor.b, 0.25f), 1f);
                 }
 
-                GUIStyle titleStyle = new GUIStyle(GUI.skin.label)
-                {
-                    fontSize = 12,
-                    fontStyle = FontStyle.Bold,
-                    alignment = TextAnchor.UpperLeft,
-                    wordWrap = true,
-                    normal = { textColor = !visible ? new Color(0.55f, 0.58f, 0.65f) : (isSelected ? ch.accentColor : Color.white) }
-                };
-                GUIStyle subStyle = new GUIStyle(GUI.skin.label)
-                {
-                    fontSize = 10,
-                    alignment = TextAnchor.UpperLeft,
-                    wordWrap = true,
-                    normal = { textColor = !visible ? new Color(0.45f, 0.48f, 0.55f) : new Color(0.76f, 0.84f, 0.92f) }
-                };
-
                 if (!visible)
                 {
-                    bool isSealedFinal = StoryDatabase.IsFinalBossChapterSealed(ch.chapterIndex);
-                    string hiddenName = ch.chapterIndex == 6 ? "CHUNG KẾT: ???" : $"CHƯƠNG {ch.chapterIndex}: ???";
-                    string sealedHint = isSealedFinal ? "Đang phong ấn tạm thời — Mở khóa tại ngày thuyết trình!" : ch.lockedHint;
-                    GUI.Label(new Rect(cRect.x + 10f, cRect.y + 8f, cRect.width - 20f, 22f), "🔒 " + hiddenName, titleStyle);
-                    GUI.Label(new Rect(cRect.x + 10f, cRect.y + 32f, cRect.width - 20f, 36f), sealedHint, subStyle);
+                    GUI.Label(new Rect(cRect.x + 10f, cRect.y + 8f, titleAvailW, dynTitleH + 2f), "🔒 " + hiddenName, titleStyle);
+                    GUI.Label(new Rect(cRect.x + 10f, cRect.y + 8f + dynTitleH + 4f, subAvailW, dynSubH + 4f), sealedHint, subStyle);
                 }
                 else
                 {
                     string statusTag = loreUnlocked ? "✓ HOÀN TẤT" : $"{clearedInCh}/{totalInCh}";
                     Color statusCol = loreUnlocked ? new Color(0.35f, 1f, 0.55f) : new Color(1f, 0.86f, 0.35f);
 
-                    GUI.Label(new Rect(cRect.x + 10f, cRect.y + 6f, cRect.width - 108f, 34f), ch.chapterTitle, titleStyle);
+                    GUI.Label(new Rect(cRect.x + 10f, cRect.y + 8f, titleAvailW, dynTitleH + 2f), ch.chapterTitle, titleStyle);
                     GUI.Label(
-                        new Rect(cRect.xMax - 100f, cRect.y + 6f, 92f, 20f),
+                        new Rect(cRect.xMax - 110f, cRect.y + 8f, 102f, 24f),
                         statusTag,
-                        new GUIStyle(GUI.skin.label) { fontSize = 10, fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperRight, wordWrap = false, clipping = TextClipping.Overflow, normal = { textColor = statusCol } }
+                        new GUIStyle(GUI.skin.label) { fontSize = 13, fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperRight, wordWrap = false, clipping = TextClipping.Overflow, normal = { textColor = statusCol } }
                     );
-                    GUI.Label(new Rect(cRect.x + 10f, cRect.y + 42f, cRect.width - 20f, 26f), ch.chapterSubtitle, subStyle);
+                    GUI.Label(new Rect(cRect.x + 10f, cRect.y + 8f + dynTitleH + 4f, subAvailW, dynSubH + 4f), ch.chapterSubtitle, subStyle);
                 }
 
                 GUILayout.Space(5);
@@ -841,21 +850,22 @@ namespace ShadowFight2D.UI
             DrawNeonBorder(rect, ch.accentColor, 1.8f);
 
             Rect inner = new Rect(rect.x + 12f, rect.y + 10f, rect.width - 24f, rect.height - 16f);
-            float contentW = inner.width - 20f;
+            float contentW = inner.width - 26f;
 
             GUILayout.BeginArea(inner);
-            _storyDetailScroll = GUILayout.BeginScrollView(_storyDetailScroll, false, false);
+            _storyDetailScroll = BeginVerticalOnlyScrollView(_storyDetailScroll);
 
             // Chapter Header
             GUIStyle chTitleStyle = new GUIStyle(_titleStyle)
             {
-                fontSize = 18,
+                fontSize = 23,
                 fontStyle = FontStyle.BoldAndItalic,
                 alignment = TextAnchor.MiddleLeft,
+                wordWrap = true,
                 normal = { textColor = ch.accentColor }
             };
             GUILayout.Label(ch.chapterTitle, chTitleStyle, GUILayout.Width(contentW));
-            GUILayout.Label(ch.chapterSubtitle, new GUIStyle(_subStyle) { fontSize = 11, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft, normal = { textColor = new Color(1f, 0.88f, 0.45f) } }, GUILayout.Width(contentW));
+            GUILayout.Label(ch.chapterSubtitle, new GUIStyle(_subStyle) { fontSize = 14, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft, wordWrap = true, normal = { textColor = new Color(1f, 0.88f, 0.45f) } }, GUILayout.Width(contentW));
             GUILayout.Space(6);
 
             // Sealed vs Unlocked Chapter Summary
@@ -885,7 +895,25 @@ namespace ShadowFight2D.UI
                     ? new Color(1f, 0.82f, 0.22f)
                     : (st.kind == StoryStageKind.Elite ? new Color(1f, 0.44f, 0.25f) : new Color(0.45f, 0.88f, 1f));
 
-                float sCardH = st.hasUnlockReward || st.kind == StoryStageKind.FinalBoss ? 68f : 56f;
+                string badge = st.kind == StoryStageKind.FinalBoss ? "[BOSS CUỐI]" : (st.kind == StoryStageKind.Elite ? "[ELITE]" : "[CREEP]");
+                string statusText = !unlocked ? "🔒 KHÓA" : (cleared ? "✓ ĐÃ QUA" : "▶ MỚI");
+                Color statusColor = !unlocked ? new Color(0.55f, 0.58f, 0.65f) : (cleared ? new Color(0.35f, 1f, 0.55f) : new Color(1f, 0.88f, 0.32f));
+
+                GUIStyle rewardStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 13,
+                    fontStyle = FontStyle.Bold,
+                    wordWrap = true,
+                    normal = { textColor = st.hasUnlockReward ? new Color(1f, 0.86f, 0.36f) : new Color(1f, 0.72f, 0.32f) }
+                };
+                string extraLine = st.hasUnlockReward
+                    ? $"🎁 Thưởng mở khóa: {GetWeaponShortName(st.unlockWeapon)} + {GetSkillShortName(st.unlockSkill)}"
+                    : (st.kind == StoryStageKind.FinalBoss ? "⚔️ Trận Quyết Chiến Tối Thượng — Giải mã toàn bộ bí mật Thái Cổ Môn" : null);
+                float extraH = !string.IsNullOrEmpty(extraLine)
+                    ? Mathf.Max(22f, rewardStyle.CalcHeight(new GUIContent(extraLine), Mathf.Max(120f, contentW - 20f)))
+                    : 0f;
+
+                float sCardH = !string.IsNullOrEmpty(extraLine) ? (60f + extraH + 8f) : 64f;
                 Rect sRect = GUILayoutUtility.GetRect(contentW, sCardH);
 
                 if (!unlocked)
@@ -913,39 +941,37 @@ namespace ShadowFight2D.UI
                 if (isSel) DrawNeonBorder(sRect, kindCol, 2f);
                 else if (unlocked) DrawNeonBorder(sRect, new Color(kindCol.r, kindCol.g, kindCol.b, 0.3f), 1f);
 
-                string badge = st.kind == StoryStageKind.FinalBoss ? "[BOSS CUỐI]" : (st.kind == StoryStageKind.Elite ? "[ELITE]" : "[CREEP]");
-                string statusText = !unlocked ? "🔒 KHÓA" : (cleared ? "✓ ĐÃ QUA" : "▶ MỚI");
-                Color statusColor = !unlocked ? new Color(0.55f, 0.58f, 0.65f) : (cleared ? new Color(0.35f, 1f, 0.55f) : new Color(1f, 0.88f, 0.32f));
-
+                string stageTitleFull = $"{badge} {st.stageTitle}";
                 GUIStyle stTitleStyle = new GUIStyle(GUI.skin.label)
                 {
-                    fontSize = 12,
+                    fontSize = 15,
                     fontStyle = FontStyle.Bold,
+                    wordWrap = false,
                     normal = { textColor = !unlocked ? new Color(0.56f, 0.60f, 0.66f) : Color.white }
                 };
-                GUIStyle stSubStyle = new GUIStyle(GUI.skin.label)
-                {
-                    fontSize = 10,
-                    normal = { textColor = !unlocked ? new Color(0.45f, 0.48f, 0.54f) : new Color(0.80f, 0.86f, 0.94f) }
-                };
+                FitSingleLineFont(stTitleStyle, stageTitleFull, Mathf.Max(120f, sRect.width - 102f), 11);
 
                 string hpStr = $"{st.enemyMaxHp} HP";
-                GUI.Label(new Rect(sRect.x + 10f, sRect.y + 6f, sRect.width - 84f, 20f), $"{badge} {st.stageTitle}", stTitleStyle);
-                GUI.Label(
-                    new Rect(sRect.xMax - 78f, sRect.y + 6f, 70f, 18f),
-                    statusText,
-                    new GUIStyle(GUI.skin.label) { fontSize = 10, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleRight, normal = { textColor = statusColor } }
-                );
-                GUI.Label(new Rect(sRect.x + 10f, sRect.y + 27f, sRect.width - 20f, 18f), $"Đối thủ: {st.enemyName}  •  {hpStr}  •  {FighterCustomization.GetArenaShortName(st.arenaType)}", stSubStyle);
+                string stageSubFull = $"Đối thủ: {st.enemyName}  •  {hpStr}  •  {FighterCustomization.GetArenaShortName(st.arenaType)}";
+                GUIStyle stSubStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 13,
+                    wordWrap = false,
+                    normal = { textColor = !unlocked ? new Color(0.45f, 0.48f, 0.54f) : new Color(0.84f, 0.90f, 0.96f) }
+                };
+                FitSingleLineFont(stSubStyle, stageSubFull, Mathf.Max(120f, sRect.width - 20f), 10);
 
-                if (st.hasUnlockReward)
+                GUI.Label(new Rect(sRect.x + 10f, sRect.y + 6f, sRect.width - 100f, 24f), stageTitleFull, stTitleStyle);
+                GUI.Label(
+                    new Rect(sRect.xMax - 92f, sRect.y + 6f, 84f, 22f),
+                    statusText,
+                    new GUIStyle(GUI.skin.label) { fontSize = 13, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleRight, normal = { textColor = statusColor } }
+                );
+                GUI.Label(new Rect(sRect.x + 10f, sRect.y + 32f, sRect.width - 20f, 22f), stageSubFull, stSubStyle);
+
+                if (!string.IsNullOrEmpty(extraLine))
                 {
-                    string rewardLine = $"🎁 Thưởng mở khóa: {GetWeaponShortName(st.unlockWeapon)} + {GetSkillShortName(st.unlockSkill)}";
-                    GUI.Label(new Rect(sRect.x + 10f, sRect.y + 46f, sRect.width - 20f, 18f), rewardLine, new GUIStyle(GUI.skin.label) { fontSize = 10, fontStyle = FontStyle.Bold, normal = { textColor = new Color(1f, 0.86f, 0.36f) } });
-                }
-                else if (st.kind == StoryStageKind.FinalBoss)
-                {
-                    GUI.Label(new Rect(sRect.x + 10f, sRect.y + 46f, sRect.width - 20f, 18f), "⚔️ Trận Quyết Chiến Tối Thượng — Giải mã toàn bộ bí mật Thái Cổ Môn", new GUIStyle(GUI.skin.label) { fontSize = 10, fontStyle = FontStyle.Bold, normal = { textColor = new Color(1f, 0.72f, 0.32f) } });
+                    GUI.Label(new Rect(sRect.x + 10f, sRect.y + 56f, sRect.width - 20f, extraH + 4f), extraLine, rewardStyle);
                 }
 
                 GUILayout.Space(4);
@@ -992,29 +1018,35 @@ namespace ShadowFight2D.UI
 
             float bottomY = h - 52f;
             float btnGap = 10f;
-            float backW = Mathf.Min(138f, w * 0.12f);
-            float prologueW = Mathf.Min(162f, w * 0.14f);
-            float guideW = Mathf.Min(155f, w * 0.135f);
-            float startW = Mathf.Min(390f, w * 0.35f);
+            float backW = Mathf.Clamp(w * 0.135f, 152f, 185f);
+            float prologueW = Mathf.Clamp(w * 0.16f, 182f, 220f);
+            float guideW = Mathf.Clamp(w * 0.145f, 168f, 200f);
+            float startW = Mathf.Clamp(w * 0.36f, 380f, 480f);
             float totalW = backW + prologueW + guideW + startW + btnGap * 3f;
             float startX = (w - totalW) * 0.5f;
 
+            GUIStyle backStyle = new GUIStyle(_buttonStyle) { fontSize = 14 };
+            FitSingleLineFont(backStyle, "MENU CHÍNH", backW - 34f, 11);
             GUI.backgroundColor = new Color(0.28f, 0.32f, 0.42f);
-            if (GUI.Button(new Rect(startX, bottomY, backW, 44f), new GUIContent("  MENU CHÍNH", CustomGameIcons.BackIcon), new GUIStyle(_buttonStyle) { fontSize = 12 }))
+            if (GUI.Button(new Rect(startX, bottomY, backW, 44f), new GUIContent("  MENU CHÍNH", CustomGameIcons.BackIcon), backStyle))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
                 currentMenuMode = GameMenuMode.MainMenu;
             }
 
+            GUIStyle proStyle = new GUIStyle(_buttonStyle) { fontSize = 14, fontStyle = FontStyle.Bold };
+            FitSingleLineFont(proStyle, "🎬 XEM LẠI MỞ ĐẦU", prologueW - 14f, 11);
             GUI.backgroundColor = new Color(0.62f, 0.24f, 0.46f);
-            if (GUI.Button(new Rect(startX + backW + btnGap, bottomY, prologueW, 44f), "🎬 XEM LẠI MỞ ĐẦU", new GUIStyle(_buttonStyle) { fontSize = 12, fontStyle = FontStyle.Bold }))
+            if (GUI.Button(new Rect(startX + backW + btnGap, bottomY, prologueW, 44f), "🎬 XEM LẠI MỞ ĐẦU", proStyle))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
                 OpenStoryPrologueCutscene();
             }
 
+            GUIStyle gdStyle = new GUIStyle(_buttonStyle) { fontSize = 14 };
+            FitSingleLineFont(gdStyle, "SỔ TAY [F1]", guideW - 34f, 11);
             GUI.backgroundColor = showGuidebook ? new Color(1f, 0.82f, 0.2f) : new Color(0.22f, 0.62f, 0.95f);
-            if (GUI.Button(new Rect(startX + backW + prologueW + btnGap * 2f, bottomY, guideW, 44f), new GUIContent("  SỔ TAY [F1]", CustomGameIcons.GuideLogo), new GUIStyle(_buttonStyle) { fontSize = 12 }))
+            if (GUI.Button(new Rect(startX + backW + prologueW + btnGap * 2f, bottomY, guideW, 44f), new GUIContent("  SỔ TAY [F1]", CustomGameIcons.GuideLogo), gdStyle))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
                 showGuidebook = !showGuidebook;
@@ -1025,7 +1057,9 @@ namespace ShadowFight2D.UI
             string ctaText = selectedStage != null
                 ? $"  VÀO MÀN {selectedStage.stageNumber}: {selectedStage.enemyName.ToUpper()}"
                 : "  BẮT ĐẦU MÀN CỐT TRUYỆN";
-            if (GUI.Button(fightRect, new GUIContent(ctaText, CustomGameIcons.FightIcon), new GUIStyle(_buttonStyle) { fontSize = 14, fontStyle = FontStyle.BoldAndItalic }))
+            GUIStyle ctaStyle = new GUIStyle(_buttonStyle) { fontSize = 16, fontStyle = FontStyle.BoldAndItalic };
+            FitSingleLineFont(ctaStyle, ctaText, startW - 38f, 12);
+            if (GUI.Button(fightRect, new GUIContent(ctaText, CustomGameIcons.FightIcon), ctaStyle))
             {
                 if (canStart)
                 {
@@ -1341,8 +1375,8 @@ namespace ShadowFight2D.UI
         {
             if (activeStoryStage == null) return;
 
-            float badgeW = 195f;
-            float badgeH = 21f;
+            float badgeW = 250f;
+            float badgeH = 25f;
             float x = alignRight ? (barX + barWidth - badgeW) : barX;
 
             GUI.DrawTexture(new Rect(x, y, badgeW, badgeH), _darkTex);
@@ -1362,10 +1396,11 @@ namespace ShadowFight2D.UI
 
             GUIStyle textStyle = new GUIStyle(EditorBoldLabel())
             {
-                fontSize = 10,
+                fontSize = 13,
                 alignment = TextAnchor.MiddleCenter,
                 normal = { textColor = new Color(1f, 0.90f, 0.48f) }
             };
+            FitSingleLineFont(textStyle, badgeText, badgeW - 10f, 10);
             GUI.Label(new Rect(x + 4f, y, badgeW - 8f, badgeH), badgeText, textStyle);
         }
 
@@ -1593,14 +1628,14 @@ namespace ShadowFight2D.UI
 
             // Tag + Headline
             GUI.Label(
-                new Rect(cardRect.x + 24f, cardRect.y + 16f, cardRect.width - 48f, 22f),
+                new Rect(cardRect.x + 24f, cardRect.y + 14f, cardRect.width - 48f, 26f),
                 slide.chapterTag,
-                new GUIStyle(_subStyle) { fontSize = 12, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, normal = { textColor = slide.accentColor } }
+                new GUIStyle(_subStyle) { fontSize = 15, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, normal = { textColor = slide.accentColor } }
             );
             GUI.Label(
-                new Rect(cardRect.x + 24f, cardRect.y + 40f, cardRect.width - 48f, 36f),
+                new Rect(cardRect.x + 24f, cardRect.y + 40f, cardRect.width - 48f, 40f),
                 slide.headline,
-                new GUIStyle(_titleStyle) { fontSize = 22, fontStyle = FontStyle.BoldAndItalic, alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(1f, 0.97f, 0.90f) } }
+                new GUIStyle(_titleStyle) { fontSize = 27, fontStyle = FontStyle.BoldAndItalic, alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(1f, 0.97f, 0.90f) } }
             );
 
             // Decorative center divider
@@ -1619,7 +1654,7 @@ namespace ShadowFight2D.UI
 
             GUIStyle bodyStyle = new GUIStyle(GUI.skin.label)
             {
-                fontSize = w < 1280f ? 15 : 17,
+                fontSize = w < 1280f ? 19 : 22,
                 fontStyle = FontStyle.Normal,
                 wordWrap = true,
                 alignment = TextAnchor.MiddleCenter,
@@ -1754,7 +1789,7 @@ namespace ShadowFight2D.UI
                 : $"⚔️ MÀN {stage.stageNumber}: {stage.stageTitle.ToUpper()}  •  {ch.chapterTitle}  •  {idx + 1}/{Mathf.Max(1, totalLines)}";
             GUI.Label(topPill, topText, new GUIStyle(_subStyle)
             {
-                fontSize = 12,
+                fontSize = 15,
                 fontStyle = FontStyle.Bold,
                 alignment = TextAnchor.MiddleCenter,
                 normal = { textColor = new Color(0.92f, 0.95f, 1f) }
@@ -1793,22 +1828,24 @@ namespace ShadowFight2D.UI
             float textRight = curLine.isPlayer ? (boxRect.xMax - 28f) : (portraitRect.x - 22f);
             float textWidth = Mathf.Max(260f, textRight - textLeft);
 
-            float nameW = Mathf.Clamp(textWidth * 0.62f, 230f, 390f);
+            float nameW = Mathf.Clamp(textWidth * 0.74f, 280f, 460f);
             float nameX = curLine.isPlayer ? textLeft : (textRight - nameW);
-            Rect nameRect = new Rect(nameX, boxRect.y - 20f, nameW, 34f);
+            Rect nameRect = new Rect(nameX, boxRect.y - 22f, nameW, 36f);
             GUI.DrawTexture(nameRect, _vnNameplateTex);
             DrawNeonBorder(nameRect, speakerAccent, 1.8f);
 
             string speakerDisplay = curLine.isPlayer
                 ? $"◈ {curLine.speaker}  •  NHÂN VẬT CHÍNH"
                 : $"◈ {curLine.speaker}";
-            GUI.Label(nameRect, speakerDisplay, new GUIStyle(_titleStyle)
+            GUIStyle namePlateStyle = new GUIStyle(_titleStyle)
             {
-                fontSize = 14,
+                fontSize = 18,
                 fontStyle = FontStyle.Bold,
                 alignment = TextAnchor.MiddleCenter,
                 normal = { textColor = speakerAccent }
-            });
+            };
+            FitSingleLineFont(namePlateStyle, speakerDisplay, nameW - 16f, 13);
+            GUI.Label(nameRect, speakerDisplay, namePlateStyle);
 
             // 3. Single Sequential Typewriter Line (click anywhere inside box to advance!)
             string fullBody = curLine.text ?? "";
@@ -1824,7 +1861,7 @@ namespace ShadowFight2D.UI
             }
             GUI.Label(textRect, $"« {visibleBody} »", new GUIStyle(GUI.skin.label)
             {
-                fontSize = Mathf.Clamp(Mathf.RoundToInt(h * 0.023f), 16, 21),
+                fontSize = Mathf.Clamp(Mathf.RoundToInt(h * 0.029f), 20, 26),
                 fontStyle = FontStyle.Normal,
                 alignment = TextAnchor.UpperLeft,
                 wordWrap = true,
@@ -1848,29 +1885,31 @@ namespace ShadowFight2D.UI
                 ? "HIỆN TOÀN BỘ ▸"
                 : (isLastLine ? (isVictory ? "🏆 XEM PHẦN THƯỞNG ▸" : "⚔️ VÀO TRẬN NGAY! ▸") : "Tiếp tục ▸");
 
-            float ctaW = isLastLine && lineDone ? 210f : 148f;
-            Rect ctaRect = new Rect(textRight - ctaW, boxRect.yMax - 38f, ctaW, 30f);
+            float ctaW = isLastLine && lineDone ? 240f : 168f;
+            Rect ctaRect = new Rect(textRight - ctaW, boxRect.yMax - 40f, ctaW, 34f);
             GUI.backgroundColor = isLastLine && lineDone
                 ? (isVictory ? new Color(0.18f, 0.86f, 0.48f) : new Color(0.96f, 0.72f, 0.16f))
                 : new Color(speakerAccent.r * 0.35f, speakerAccent.g * 0.35f, speakerAccent.b * 0.35f, 0.90f);
-            if (GUI.Button(ctaRect, ctaLabel, new GUIStyle(_buttonStyle)
+            GUIStyle diagCtaStyle = new GUIStyle(_buttonStyle)
             {
-                fontSize = 13,
+                fontSize = 15,
                 fontStyle = FontStyle.Bold,
                 normal = { textColor = new Color(1f, 1f, 1f, lineDone ? pulseAlpha : 0.95f) }
-            }))
+            };
+            FitSingleLineFont(diagCtaStyle, ctaLabel, ctaW - 14f, 12);
+            if (GUI.Button(ctaRect, ctaLabel, diagCtaStyle))
             {
                 AdvanceSequentialDialogue(isVictory);
             }
             GUI.backgroundColor = Color.white;
 
             // 5. Sleek Corner Controls (Back / Skip [ESC]) floating just above the right corner of the box
-            float ctrlY = boxRect.y - 42f;
-            float skipW = 148f;
+            float ctrlY = boxRect.y - 44f;
+            float skipW = 168f;
             float skipX = curLine.isPlayer ? (boxRect.xMax - skipW) : (boxRect.x);
 
             GUI.backgroundColor = new Color(0.24f, 0.28f, 0.38f, 0.92f);
-            if (GUI.Button(new Rect(skipX, ctrlY, skipW, 30f), isVictory ? "BỎ QUA [ESC] >>" : "CHIẾN LUÔN [ESC]", new GUIStyle(_buttonStyle) { fontSize = 11, fontStyle = FontStyle.Bold }))
+            if (GUI.Button(new Rect(skipX, ctrlY, skipW, 34f), isVictory ? "BỎ QUA [ESC] >>" : "CHIẾN LUÔN [ESC]", new GUIStyle(_buttonStyle) { fontSize = 13, fontStyle = FontStyle.Bold }))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.78f);
                 if (!isVictory) LaunchStoryStageBattle(stage);
@@ -1879,10 +1918,10 @@ namespace ShadowFight2D.UI
 
             if (!isVictory)
             {
-                float backW = 104f;
+                float backW = 122f;
                 float backX = curLine.isPlayer ? (skipX - backW - 8f) : (skipX + skipW + 8f);
                 GUI.backgroundColor = new Color(0.20f, 0.22f, 0.28f, 0.90f);
-                if (GUI.Button(new Rect(backX, ctrlY, backW, 30f), "◀ QUAY LẠI", new GUIStyle(_buttonStyle) { fontSize = 11 }))
+                if (GUI.Button(new Rect(backX, ctrlY, backW, 34f), "◀ QUAY LẠI", new GUIStyle(_buttonStyle) { fontSize = 13 }))
                 {
                     ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
                     CloseStoryModal();
@@ -1892,9 +1931,9 @@ namespace ShadowFight2D.UI
 
             // Keyboard hint below box
             GUI.Label(
-                new Rect(boxRect.x, boxRect.yMax + 6f, boxRect.width, 20f),
+                new Rect(boxRect.x, boxRect.yMax + 6f, boxRect.width, 24f),
                 "Nhấp khung thoại hoặc nhấn [Space] / [Enter] để sang câu tiếp theo  •  [ESC] để bỏ qua",
-                new GUIStyle(_subStyle) { fontSize = 11, alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(0.74f, 0.80f, 0.90f, 0.85f) } }
+                new GUIStyle(_subStyle) { fontSize = 14, alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(0.78f, 0.84f, 0.94f, 0.92f) } }
             );
         }
 
@@ -1931,8 +1970,8 @@ namespace ShadowFight2D.UI
             float footerH = 68f;
             Rect bodyRect = new Rect(mRect.x + 22f, mRect.y + 84f, mRect.width - 44f, mRect.height - 84f - footerH - 8f);
             GUILayout.BeginArea(bodyRect);
-            _storyModalScroll = GUILayout.BeginScrollView(_storyModalScroll, false, false);
-            float innerW = bodyRect.width - 22f;
+            _storyModalScroll = BeginVerticalOnlyScrollView(_storyModalScroll);
+            float innerW = bodyRect.width - 26f;
 
             // Optional Ending Art Painting banner when completing Final Stage 21
             if (_modalCompletionResult.completedEntireStory)
@@ -2090,16 +2129,16 @@ namespace ShadowFight2D.UI
 
             GUIStyle speakerStyle = new GUIStyle(GUI.skin.label)
             {
-                fontSize = 13,
+                fontSize = 16,
                 fontStyle = FontStyle.Bold,
                 alignment = TextAnchor.UpperLeft,
                 normal = { textColor = new Color(1f, 0.62f, 0.45f) }
             };
-            GUI.Label(new Rect(qTextX, quoteRect.y + 14f, qTextW, 22f), $"🔴 {tauntSpeakerName} nói:", speakerStyle);
+            GUI.Label(new Rect(qTextX, quoteRect.y + 12f, qTextW, 26f), $"🔴 {tauntSpeakerName} nói:", speakerStyle);
 
             GUIStyle tauntStyle = new GUIStyle(GUI.skin.label)
             {
-                fontSize = 16,
+                fontSize = 20,
                 fontStyle = FontStyle.Italic,
                 wordWrap = true,
                 alignment = TextAnchor.MiddleLeft,
@@ -2236,38 +2275,36 @@ namespace ShadowFight2D.UI
                     ? "👑 CHÚA TỂ HỖN MANG — NGAI VÀNG ĐỔ VỠ"
                     : "👑 HOÀNG ĐẾ PHÁN QUYẾT — ĐẠI ĐIỆN HOÀNG KIM";
 
-                float hdrW = Mathf.Clamp(w * 0.42f, 380f, 520f);
-                Rect hdrRect = new Rect((w - hdrW) * 0.5f, h - 102f, hdrW, 24f);
+                float hdrW = Mathf.Clamp(w * 0.46f, 430f, 580f);
+                Rect hdrRect = new Rect((w - hdrW) * 0.5f, h - 108f, hdrW, 28f);
                 GUI.DrawTexture(hdrRect, _darkTex);
                 DrawNeonBorder(hdrRect, phaseCol, 1.8f);
                 GUI.Label(
                     hdrRect,
                     phaseLabel,
-                    new GUIStyle(EditorBoldLabel()) { fontSize = 11, alignment = TextAnchor.MiddleCenter, normal = { textColor = phaseCol } }
+                    new GUIStyle(EditorBoldLabel()) { fontSize = 14, alignment = TextAnchor.MiddleCenter, normal = { textColor = phaseCol } }
                 );
             }
 
-            // Active Boss Mechanic Status Banner (wide enough for Final Boss Decree / Tri-Realm labels)
+            // Active Boss Mechanic Status Banner (placed cleanly below Arena label yMax=130)
             if (!string.IsNullOrEmpty(bmc.activeMechanicStatusText) && matchState == MatchState.Fighting)
             {
-                float bW = Mathf.Clamp(w * 0.34f, 340f, 440f);
-                float bH = 22f;
-                Rect bRect = new Rect((w - bW) * 0.5f, 108f, bW, bH);
+                float bW = Mathf.Clamp(w * 0.42f, 420f, 560f);
+                float bH = 26f;
+                Rect bRect = new Rect((w - bW) * 0.5f, 136f, bW, bH);
                 GUI.DrawTexture(bRect, _darkTex);
                 DrawNeonBorder(bRect, bmc.activeMechanicStatusColor, 1.4f);
-                GUI.Label(
-                    bRect,
-                    bmc.activeMechanicStatusText,
-                    new GUIStyle(EditorBoldLabel()) { fontSize = 11, alignment = TextAnchor.MiddleCenter, normal = { textColor = bmc.activeMechanicStatusColor } }
-                );
+                GUIStyle mechStyle = new GUIStyle(EditorBoldLabel()) { fontSize = 14, alignment = TextAnchor.MiddleCenter, normal = { textColor = bmc.activeMechanicStatusColor } };
+                FitSingleLineFont(mechStyle, bmc.activeMechanicStatusText, bW - 14f, 11);
+                GUI.Label(bRect, bmc.activeMechanicStatusText, mechStyle);
             }
 
             // Virtual Armor Shield Bar (Elite 4 Cyber Titan Morph 200 Shield)
             if (bmc.virtualShieldMaxHp > 0 && bmc.virtualShieldHp > 0 && matchState == MatchState.Fighting)
             {
-                float sW = 240f;
-                float sH = 16f;
-                Rect sBg = new Rect((w - sW) * 0.5f, 134f, sW, sH);
+                float sW = 310f;
+                float sH = 24f;
+                Rect sBg = new Rect((w - sW) * 0.5f, 166f, sW, sH);
                 GUI.DrawTexture(sBg, _darkTex);
                 float ratio = Mathf.Clamp01((float)bmc.virtualShieldHp / bmc.virtualShieldMaxHp);
                 GUI.color = new Color(0.42f, 0.72f, 1.00f);
@@ -2277,7 +2314,7 @@ namespace ShadowFight2D.UI
                 GUI.Label(
                     sBg,
                     $"GIÁP ẢO TITAN: {bmc.virtualShieldHp} / {bmc.virtualShieldMaxHp}",
-                    new GUIStyle(EditorBoldLabel()) { fontSize = 10, alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.white } }
+                    new GUIStyle(EditorBoldLabel()) { fontSize = 13, alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.white } }
                 );
             }
 
@@ -2286,26 +2323,25 @@ namespace ShadowFight2D.UI
             {
                 if (bmc.isSpaceShatterRitualActive)
                 {
-                    float cW = 300f;
-                    float cH = 18f;
-                    Rect cBg = new Rect((w - cW) * 0.5f, 134f, cW, cH);
+                    float cW = 460f;
+                    float cH = 26f;
+                    Rect cBg = new Rect((w - cW) * 0.5f, 166f, cW, cH);
                     GUI.DrawTexture(cBg, _darkTex);
                     float ratio = Mathf.Clamp01(bmc.spaceShatterCrackPercent / 100f);
                     GUI.color = Color.Lerp(new Color(0.60f, 0.85f, 1.00f), new Color(1.00f, 0.20f, 0.35f), ratio);
                     GUI.DrawTexture(new Rect(cBg.x, cBg.y, cBg.width * ratio, cBg.height), _whiteTex);
                     GUI.color = Color.white;
                     DrawNeonBorder(cBg, new Color(0.96f, 0.72f, 0.25f), 1.5f);
-                    GUI.Label(
-                        cBg,
-                        $"VẾT NỨT KHÔNG GIAN: {Mathf.RoundToInt(bmc.spaceShatterCrackPercent)}%  •  PHÁ {bmc.remainingAstralPillars}/4 CỘT!",
-                        new GUIStyle(EditorBoldLabel()) { fontSize = 10, alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.white } }
-                    );
+                    string crackTxt = $"VẾT NỨT KHÔNG GIAN: {Mathf.RoundToInt(bmc.spaceShatterCrackPercent)}%  •  CÒN {bmc.remainingAstralPillars}/4 CỘT ĐÁ CỔ!";
+                    GUIStyle crackSt = new GUIStyle(EditorBoldLabel()) { fontSize = 14, alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.white } };
+                    FitSingleLineFont(crackSt, crackTxt, cW - 14f, 11);
+                    GUI.Label(cBg, crackTxt, crackSt);
                 }
                 else if (bmc.ActiveAstralTwin != null && !bmc.ActiveAstralTwin.isIncapacitated)
                 {
-                    float tW = 240f;
-                    float tH = 16f;
-                    Rect tBg = new Rect((w - tW) * 0.5f, 134f, tW, tH);
+                    float tW = 300f;
+                    float tH = 22f;
+                    Rect tBg = new Rect((w - tW) * 0.5f, 166f, tW, tH);
                     GUI.DrawTexture(tBg, _darkTex);
                     float ratio = Mathf.Clamp01((float)bmc.ActiveAstralTwin.currentHp / Mathf.Max(1, bmc.ActiveAstralTwin.maxHp));
                     GUI.color = new Color(0.62f, 0.86f, 1.00f);
@@ -2315,13 +2351,13 @@ namespace ShadowFight2D.UI
                     GUI.Label(
                         tBg,
                         $"SONG THỂ TINH TÚ: {bmc.ActiveAstralTwin.currentHp} / {bmc.ActiveAstralTwin.maxHp}",
-                        new GUIStyle(EditorBoldLabel()) { fontSize = 10, alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.white } }
+                        new GUIStyle(EditorBoldLabel()) { fontSize = 13, alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.white } }
                     );
                 }
 
                 if (p1 != null && p1.sealedSkillSlot > 0 && p1.sealedSkillTimer > 0f)
                 {
-                    Rect sealRect = new Rect(14f, h - 98f, 250f, 22f);
+                    Rect sealRect = new Rect(14f, h - 110f, 290f, 26f);
                     GUI.DrawTexture(sealRect, _darkTex);
                     DrawNeonBorder(sealRect, new Color(0.96f, 0.72f, 0.25f), 1.4f);
                     string sealText = p1.sealedSkillSlot == 3
@@ -2330,7 +2366,7 @@ namespace ShadowFight2D.UI
                     GUI.Label(
                         sealRect,
                         sealText,
-                        new GUIStyle(EditorBoldLabel()) { fontSize = 11, alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(1f, 0.82f, 0.32f) } }
+                        new GUIStyle(EditorBoldLabel()) { fontSize = 13, alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(1f, 0.82f, 0.32f) } }
                     );
                 }
             }

@@ -397,28 +397,38 @@ namespace ShadowFight2D.Editor
                 hasCyberOverlay && hasVoidOverlay,
                 $"cyber={hasCyberOverlay}, voidDemonWingsAndCore={hasVoidOverlay}");
 
-            // 7. 5 Main Elite Arenas Panoramic Art Backdrops + Map 3 (VolcanicCanyon) 5 Platforms Check
+            // 7. Maps 1-4 Restored Original Procedural Backdrops, Map 5 (CosmicGalaxy) Keeps Panoramic Art Backdrop, & Map 3 Keeps Exact 5 Platforms
             GameObject mainAbGo = new GameObject("TestMainEliteArenas");
             ArenaBuilder mainAb = mainAbGo.AddComponent<ArenaBuilder>();
             ArenaType[] mainArenas = {
                 ArenaType.MysticWaterfall, ArenaType.AncientTemple, ArenaType.VolcanicCanyon,
                 ArenaType.CyberCity, ArenaType.CosmicGalaxy
             };
-            int mainArtOk = 0;
+            int restoredProceduralOk = 0;
+            bool map5ArtOk = false;
             int map3Plats = -1;
             for (int i = 0; i < mainArenas.Length; i++)
             {
                 mainAb.currentArenaType = mainArenas[i];
                 mainAb.BuildArena();
                 bool hasBackdrop = FindDescendantByName(mainAb.transform, $"ArenaArtBackdrop_{ArenaVisualCraft.GetArenaArtKey(i + 1)}") != null;
-                bool hasPs = mainAb.GetComponentInChildren<ParticleSystem>(true) != null;
-                if (hasBackdrop && hasPs) mainArtOk++;
+                if (mainArenas[i] == ArenaType.CosmicGalaxy)
+                {
+                    bool hasPs = mainAb.GetComponentInChildren<ParticleSystem>(true) != null;
+                    map5ArtOk = hasBackdrop && hasPs;
+                }
+                else
+                {
+                    // Maps 1-4 must use their original hand-crafted procedural backgrounds (no panoramic art backdrop)
+                    bool hasProceduralChildren = mainAb.transform.childCount > 0;
+                    if (!hasBackdrop && hasProceduralChildren) restoredProceduralOk++;
+                }
                 if (mainArenas[i] == ArenaType.VolcanicCanyon) map3Plats = mainAb.oneWayPlatforms.Count;
             }
             UnityEngine.Object.DestroyImmediate(mainAbGo);
-            Check("All 5 Main Elite Arenas Mounted Panoramic Art Backdrops & Map 3 Keeps Exact 5 Platforms",
-                mainArtOk == 5 && map3Plats == 5,
-                $"mainArt={mainArtOk}/5, volcanicPlatforms={map3Plats}");
+            Check("Maps 1-4 Restored Procedural Backdrops, Map 5 Keeps Art Backdrop & Map 3 Keeps Exact 5 Platforms",
+                restoredProceduralOk == 4 && map5ArtOk && map3Plats == 5,
+                $"maps1to4Procedural={restoredProceduralOk}/4, map5Art={map5ArtOk}, volcanicPlatforms={map3Plats}");
 
             // 8. Enemy Dialogue Theme Colors Vary Per Chapter & Boss P2 Victory Name == Chúa Tể Hỗn Mang
             var colorMi = typeof(UI.FightHUD).GetMethod("ResolveEnemyDialogueAccentColor",

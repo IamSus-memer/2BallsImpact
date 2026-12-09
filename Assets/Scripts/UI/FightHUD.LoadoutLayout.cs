@@ -380,11 +380,11 @@ namespace ShadowFight2D.UI
             // Bottom hover hint (tall 2-line safe area so text never clips on P2's 7-row panel!)
             GUIStyle leftHintStyle = new GUIStyle(GUI.skin.label)
             {
-                fontSize = Mathf.Clamp(Mathf.RoundToInt(10.5f * uiScale), 10, 13),
+                fontSize = Mathf.Clamp(Mathf.RoundToInt(13f * uiScale), 12, 16),
                 fontStyle = FontStyle.Italic,
                 wordWrap = true,
                 alignment = TextAnchor.MiddleCenter,
-                normal = { textColor = new Color(0.68f, 0.82f, 0.95f, 0.88f) }
+                normal = { textColor = new Color(0.74f, 0.86f, 0.98f, 0.92f) }
             };
             GUI.Label(new Rect(leftRect.x, leftRect.yMax - hintH, leftRect.width, hintH),
                 "Di chuột vào ô Vũ khí / Chiêu 1 / Chiêu 2 / Map để xem thông số chi tiết", leftHintStyle);
@@ -775,21 +775,23 @@ namespace ShadowFight2D.UI
             SkillId curS2,
             SkillData s2Data)
         {
-            float rScale = Mathf.Clamp(rightRect.height / 480f, 0.90f, 1.45f);
+            float rScale = Mathf.Clamp(rightRect.height / 460f, 1.05f, 1.55f);
 
             // TOP-RIGHT: Live Character Preview Viewport (40% so bottom stats & skills have generous non-clipped room!)
             float previewZoneH = rightRect.height * 0.40f;
             Rect previewZoneRect = new Rect(rightRect.x, rightRect.y, rightRect.width, previewZoneH);
 
-            float previewTitleH = Mathf.Round(20f * rScale);
+            float previewTitleH = Mathf.Round(22f * rScale);
             GUIStyle pvTitleStyle = new GUIStyle(EditorBoldLabel())
             {
-                fontSize = Mathf.Clamp(Mathf.RoundToInt(12f * rScale), 12, 17),
+                fontSize = Mathf.Clamp(Mathf.RoundToInt(14f * rScale), 14, 20),
                 alignment = TextAnchor.MiddleCenter,
                 normal = { textColor = pColor }
             };
+            string pvTitleTxt = $"GIAO DIỆN NHÂN VẬT P{playerNum}";
+            FitSingleLineFont(pvTitleStyle, pvTitleTxt, previewZoneRect.width - 8f, 12);
             GUI.Label(new Rect(previewZoneRect.x, previewZoneRect.y, previewZoneRect.width, previewTitleH),
-                $"GIAO DIỆN NHÂN VẬT P{playerNum}", pvTitleStyle);
+                pvTitleTxt, pvTitleStyle);
 
             float pvCaptionH = Mathf.Round(18f * rScale);
             float maxSquare = Mathf.Min(previewZoneRect.width - 12f, previewZoneRect.height - previewTitleH - pvCaptionH - 8f);
@@ -810,12 +812,14 @@ namespace ShadowFight2D.UI
 
             GUIStyle pvCapStyle = new GUIStyle(GUI.skin.label)
             {
-                fontSize = Mathf.Clamp(Mathf.RoundToInt(11f * rScale), 11, 15),
+                fontSize = Mathf.Clamp(Mathf.RoundToInt(13f * rScale), 13, 18),
                 alignment = TextAnchor.MiddleCenter,
-                normal = { textColor = new Color(0.84f, 0.90f, 0.96f) }
+                normal = { textColor = new Color(0.88f, 0.93f, 0.98f) }
             };
+            string pvCapTxt = $"{skinTitle}  •  {colorName}";
+            FitSingleLineFont(pvCapStyle, pvCapTxt, previewZoneRect.width - 8f, 11);
             GUI.Label(new Rect(previewZoneRect.x, pvBox.yMax + 2f, previewZoneRect.width, pvCaptionH),
-                $"{skinTitle}  •  {colorName}", pvCapStyle);
+                pvCapTxt, pvCapStyle);
 
             // Horizontal divider
             float divY = previewZoneRect.yMax + 4f;
@@ -828,10 +832,10 @@ namespace ShadowFight2D.UI
             Rect statsRect = new Rect(rightRect.x, statsTopY, rightRect.width, Mathf.Max(100f, rightRect.yMax - statsTopY));
             float curY = statsRect.y;
 
-            float secH = Mathf.Round(20f * rScale);
+            float secH = Mathf.Round(22f * rScale);
             GUIStyle secStyle = new GUIStyle(EditorBoldLabel())
             {
-                fontSize = Mathf.Clamp(Mathf.RoundToInt(12f * rScale), 12, 16),
+                fontSize = Mathf.Clamp(Mathf.RoundToInt(14f * rScale), 14, 19),
                 alignment = TextAnchor.MiddleLeft,
                 normal = { textColor = new Color(1f, 0.88f, 0.36f) }
             };
@@ -1029,21 +1033,21 @@ namespace ShadowFight2D.UI
 
             GUIStyle titleStyle = new GUIStyle(EditorBoldLabel())
             {
-                fontSize = 13,
+                fontSize = 17,
                 wordWrap = true,
                 normal = { textColor = _hoverTooltipAccent }
             };
             GUIStyle statsStyle = new GUIStyle(EditorBoldLabel())
             {
-                fontSize = 11,
+                fontSize = 14,
                 wordWrap = true,
                 normal = { textColor = new Color(1f, 0.90f, 0.45f) }
             };
             GUIStyle descStyle = new GUIStyle(GUI.skin.label)
             {
-                fontSize = 12,
+                fontSize = 15,
                 wordWrap = true,
-                normal = { textColor = new Color(0.92f, 0.95f, 0.99f) }
+                normal = { textColor = new Color(0.94f, 0.96f, 1.00f) }
             };
 
             float titleH = titleStyle.CalcHeight(new GUIContent(_hoverTooltipTitle), innerW);

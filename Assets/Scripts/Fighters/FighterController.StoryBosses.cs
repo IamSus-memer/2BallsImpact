@@ -698,17 +698,40 @@ namespace ShadowFight2D.Fighters
             jtsr.color = jade;
             jtsr.sortingOrder = 12;
 
-            // V4 High-Craft Geometric Daoist Conical Hat + Jade Headband Crest (zero PNG cutout artifacts!)
+            // V4.1 Imperial Daoist Immortal Kasa Hat (2-tier curved eaves + 3-petal lotus crown + jade jewel + twin hanging tassels)
             GameObject daoistHat = new GameObject("BrotherDaoistConicalHat");
             daoistHat.transform.SetParent(_skinDecorRoot.transform, false);
-            daoistHat.transform.localPosition = new Vector3(0.02f, 0.34f, -0.01f);
-            daoistHat.transform.localScale = new Vector3(0.72f, 0.72f, 1f);
+            daoistHat.transform.localPosition = new Vector3(0.02f, 0.30f, -0.01f);
+            daoistHat.transform.localScale = new Vector3(0.92f, 0.88f, 1f);
             var dhsr = daoistHat.AddComponent<SpriteRenderer>();
-            dhsr.sprite = ProceduralSprites.GetDaoistConicalHat(256, 112);
+            dhsr.sprite = ProceduralSprites.GetDaoistConicalHat(256, 128);
             dhsr.color = Color.white;
             dhsr.sortingOrder = 13;
             _bossOverhaulRig?.RegisterCraftTintRenderer(dhsr);
             _bossOverhaulRig?.RegisterCraftTintRenderer(rmsr);
+
+            // Twin hanging jade-gold brim tassels (left & right outer eaves)
+            for (int tSide = -1; tSide <= 1; tSide += 2)
+            {
+                GameObject tassel = new GameObject(tSide < 0 ? "DaoistHatTassel_L" : "DaoistHatTassel_R");
+                tassel.transform.SetParent(daoistHat.transform, false);
+                tassel.transform.localPosition = new Vector3(tSide * 1.12f, -0.14f, 0.005f);
+                tassel.transform.localScale = new Vector3(0.11f, 0.36f, 1f);
+                tassel.transform.localRotation = Quaternion.Euler(0f, 0f, tSide * -6f);
+                var tsr = tassel.AddComponent<SpriteRenderer>();
+                tsr.sprite = ProceduralSprites.GetRoundedRect(16, 48, 6);
+                tsr.color = jade;
+                tsr.sortingOrder = 12;
+
+                GameObject bead = new GameObject("TasselGoldBead");
+                bead.transform.SetParent(tassel.transform, false);
+                bead.transform.localPosition = new Vector3(0f, 0.42f, -0.002f);
+                bead.transform.localScale = new Vector3(1.55f, 0.36f, 1f);
+                var bsr = bead.AddComponent<SpriteRenderer>();
+                bsr.sprite = ProceduralSprites.GetCircle(32);
+                bsr.color = new Color(1.00f, 0.84f, 0.30f, 1f);
+                bsr.sortingOrder = 13;
+            }
 
             // Dual flowing white silk ribbons behind him (animated automatically via _skinScarfTail)
             GameObject ribbonPivot = new GameObject("BrotherSilkRibbonPivot");

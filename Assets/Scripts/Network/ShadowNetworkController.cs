@@ -12,9 +12,14 @@ namespace ShadowFight2D.Network
         public static ShadowNetworkController Instance { get; private set; }
 
         public float syncInterval = 0.033f; // ~30Hz state sync
+        public float inputSendInterval = 0.033f; // ~30Hz continuous input throttle (discrete actions send immediately)
         public float raidBossStateInterval = 0.066f; // ~15Hz Boss Raid state sync
         public float raidEntitySyncInterval = 0.10f; // ~10Hz Persistent Boss Entity visual proxies
         private float _lastSyncTime = 0f;
+        private float _lastInputSendTime = 0f;
+        private float _lastSentH = 0f;
+        private float _lastSentV = 0f;
+        private bool _lastSentBlock = false;
         private float _lastRaidBossStateTime = 0f;
         private float _lastRaidEntitySyncTime = 0f;
 
@@ -49,12 +54,15 @@ namespace ShadowFight2D.Network
                 SendClientInputsToHost();
             }
 
-            // 2. Periodic State Sync (Server-Authoritative)
+            // 2. Periodic State Sync (Server-Authoritative, active combat/intro only to avoid menu spam)
             if (Time.time - _lastSyncTime >= syncInterval)
             {
                 _lastSyncTime = Time.time;
 
-                if (NetworkServer.active)
+                bool inMatch = FightHUD.Instance == null
+                    || FightHUD.Instance.matchState == MatchState.Fighting
+                    || FightHUD.Instance.matchState == MatchState.RoundIntro;
+                if (NetworkServer.active && inMatch)
                 {
                     SendFighterSync(GameManager.Instance.player1, 1);
 
@@ -98,6 +106,21 @@ namespace ShadowFight2D.Network
                 localFighter.ExecuteNetworkInputs(horizontal, vertical, jump, dash, attack, heavy, skill1, skill2, block);
             }
 
+            // Smart Input Throttling: discrete actions or axis/block changes send immediately via Reliable;
+            // continuous held movement / idle heartbeats throttle to ~30Hz via Unreliable (eliminates 144Hz+ spam)
+            bool hasDiscreteAction = jump || dash || attack || heavy || skill1 || skill2;
+            bool axisChanged = !Mathf.Approximately(horizontal, _lastSentH)
+                || !Mathf.Approximately(vertical, _lastSentV)
+                || block != _lastSentBlock;
+            bool heartbeatDue = (Time.time - _lastInputSendTime) >= inputSendInterval;
+            if (!hasDiscreteAction && !axisChanged && !heartbeatDue)
+                return;
+
+            _lastInputSendTime = Time.time;
+            _lastSentH = horizontal;
+            _lastSentV = vertical;
+            _lastSentBlock = block;
+
             // Send packet to Server
             FighterInputMsg inputMsg = new FighterInputMsg
             {
@@ -113,7 +136,7 @@ namespace ShadowFight2D.Network
                 block = block
             };
 
-            NetworkClient.Send(inputMsg);
+            NetworkClient.Send(inputMsg, (hasDiscreteAction || axisChanged) ? Channels.Reliable : Channels.Unreliable);
         }
 
         private void SendFighterSync(FighterController fighter, int playerId)
@@ -143,7 +166,7 @@ namespace ShadowFight2D.Network
 
             if (NetworkServer.active)
             {
-                NetworkServer.SendToAll(msg);
+                NetworkServer.SendToAll(msg, Channels.Unreliable);
             }
         }
 
@@ -212,6 +235,19 @@ namespace ShadowFight2D.Network
             bool skill2 = InputHelper.IsKeyDown(KeyCode.I) || InputHelper.IsKeyDown(KeyCode.Keypad5) || InputHelper.IsKeyDown(KeyCode.Y);
             bool block = InputHelper.IsKey(KeyCode.L) || InputHelper.IsKey(KeyCode.Keypad3) || InputHelper.IsKey(KeyCode.M);
 
+            bool hasDiscreteAction = jump || dash || attack || heavy || skill1 || skill2;
+            bool axisChanged = !Mathf.Approximately(horizontal, _lastSentH)
+                || !Mathf.Approximately(vertical, _lastSentV)
+                || block != _lastSentBlock;
+            bool heartbeatDue = (Time.time - _lastInputSendTime) >= inputSendInterval;
+            if (!hasDiscreteAction && !axisChanged && !heartbeatDue)
+                return;
+
+            _lastInputSendTime = Time.time;
+            _lastSentH = horizontal;
+            _lastSentV = vertical;
+            _lastSentBlock = block;
+
             NetworkClient.Send(new RaidInputMsg
             {
                 slotIndex = mySlot,
@@ -224,7 +260,7 @@ namespace ShadowFight2D.Network
                 skill1 = skill1,
                 skill2 = skill2,
                 block = block
-            });
+            }, (hasDiscreteAction || axisChanged) ? Channels.Reliable : Channels.Unreliable);
         }
 
         public static void SendCombatAction(int sourcePlayerId, int actionType, Vector2 position, int damage = 0, Vector2 knockback = default, bool isHeavy = false)
@@ -244,7 +280,7 @@ namespace ShadowFight2D.Network
 
             if (NetworkServer.active)
             {
-                NetworkServer.SendToAll(msg);
+                NetworkServer.SendToAll(msg, Channels.Unreliable);
             }
             else if (NetworkClient.isConnected)
             {

@@ -1710,7 +1710,7 @@ namespace ShadowFight2D.UI
             DrawNeonBorder(listRect, new Color(1f, 1f, 1f, 0.14f), 1f);
 
             GUILayout.BeginArea(new Rect(listRect.x + 8f, listRect.y + 8f, listRect.width - 16f, listRect.height - 16f));
-            _lobbyScrollPos = GUILayout.BeginScrollView(_lobbyScrollPos, false, true);
+            _lobbyScrollPos = BeginVerticalOnlyScrollView(_lobbyScrollPos);
 
             if (!lobby.IsSteamInitialized)
             {
@@ -1921,11 +1921,16 @@ namespace ShadowFight2D.UI
             GUI.backgroundColor = Color.white;
         }
 
+        private Vector2 BeginVerticalOnlyScrollView(Vector2 scrollPos)
+        {
+            return GUILayout.BeginScrollView(scrollPos, false, true, GUIStyle.none, GUI.skin.verticalScrollbar);
+        }
+
         private void DrawSectionHeader(string title, Color accentColor, float width)
         {
-            Rect r = GUILayoutUtility.GetRect(width, 22f);
+            Rect r = GUILayoutUtility.GetRect(width, 28f);
             GUI.color = new Color(accentColor.r, accentColor.g, accentColor.b, 0.92f);
-            GUI.DrawTexture(new Rect(r.x, r.y + 4f, 3f, 14f), _whiteTex);
+            GUI.DrawTexture(new Rect(r.x, r.y + 4f, 3f, 20f), _whiteTex);
             GUI.color = new Color(1f, 1f, 1f, 0.08f);
             GUI.DrawTexture(new Rect(r.x, r.yMax - 1f, r.width, 1f), _whiteTex);
             GUI.color = Color.white;
@@ -1933,9 +1938,9 @@ namespace ShadowFight2D.UI
             GUIStyle headerLbl = new GUIStyle(GUI.skin.label)
             {
                 fontStyle = FontStyle.Bold,
-                fontSize = 12,
+                fontSize = 15,
                 alignment = TextAnchor.MiddleLeft,
-                normal = { textColor = new Color(0.92f, 0.95f, 1f) }
+                normal = { textColor = new Color(0.94f, 0.96f, 1f) }
             };
             GUI.Label(new Rect(r.x + 9f, r.y, r.width - 10f, r.height), title, headerLbl);
         }
@@ -1944,16 +1949,16 @@ namespace ShadowFight2D.UI
         {
             GUIStyle dStyle = new GUIStyle(GUI.skin.label)
             {
-                fontSize = 11,
+                fontSize = 14,
                 wordWrap = true,
-                normal = { textColor = new Color(0.76f, 0.83f, 0.90f) }
+                normal = { textColor = new Color(0.82f, 0.88f, 0.95f) }
             };
 
-            float detailW = Mathf.Max(60f, width - 18f);
+            float detailW = Mathf.Max(60f, width - 20f);
             float detailH = (!singleLine && !string.IsNullOrEmpty(detail))
                 ? dStyle.CalcHeight(new GUIContent(detail), detailW)
                 : 0f;
-            float cardH = singleLine ? 25f : Mathf.Max(46f, 22f + detailH + 8f);
+            float cardH = singleLine ? 32f : Mathf.Max(56f, 28f + detailH + 10f);
 
             Rect r = GUILayoutUtility.GetRect(width, cardH);
             GUI.DrawTexture(r, _lolHudBgTex);
@@ -1967,7 +1972,7 @@ namespace ShadowFight2D.UI
             {
                 GUIStyle lineStyle = new GUIStyle(GUI.skin.label)
                 {
-                    fontSize = 11,
+                    fontSize = 14,
                     fontStyle = FontStyle.Bold,
                     alignment = TextAnchor.MiddleLeft,
                     normal = { textColor = Color.Lerp(accentColor, Color.white, 0.45f) }
@@ -1978,12 +1983,12 @@ namespace ShadowFight2D.UI
             {
                 GUIStyle tStyle = new GUIStyle(GUI.skin.label)
                 {
-                    fontSize = 12,
+                    fontSize = 15,
                     fontStyle = FontStyle.Bold,
                     normal = { textColor = Color.Lerp(accentColor, Color.white, 0.25f) }
                 };
-                GUI.Label(new Rect(r.x + 10f, r.y + 3f, r.width - 14f, 18f), title, tStyle);
-                GUI.Label(new Rect(r.x + 10f, r.y + 21f, detailW, detailH + 4f), detail, dStyle);
+                GUI.Label(new Rect(r.x + 10f, r.y + 4f, r.width - 14f, 22f), title, tStyle);
+                GUI.Label(new Rect(r.x + 10f, r.y + 27f, detailW, detailH + 4f), detail, dStyle);
             }
         }
 
@@ -2442,16 +2447,16 @@ namespace ShadowFight2D.UI
             float w = Screen.width;
             float h = Screen.height;
 
-            float barWidth = Mathf.Min(w * 0.38f, 430f);
-            float barHeight = 22f;
-            float topY = 26f;
+            float barWidth = Mathf.Min(w * 0.37f, 430f);
+            float barHeight = 26f;
+            float topY = 30f;
 
             GUIStyle playerNameStyle = new GUIStyle(EditorBoldLabel())
             {
-                fontSize = 13,
+                fontSize = 16,
                 alignment = TextAnchor.MiddleLeft,
                 wordWrap = false,
-                clipping = TextClipping.Overflow
+                clipping = TextClipping.Clip
             };
 
             if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.IsNetworkActive)
@@ -2481,8 +2486,8 @@ namespace ShadowFight2D.UI
                 GUI.Label(netRect, text, new GUIStyle(EditorBoldLabel()) { fontSize = 11, alignment = TextAnchor.MiddleCenter, normal = { textColor = c } });
             }
 
-            float timerW = 72f;
-            Rect timerRect = new Rect((w - timerW) * 0.5f, topY - 5f, timerW, 36f);
+            float timerW = 84f;
+            Rect timerRect = new Rect((w - timerW) * 0.5f, topY - 5f, timerW, 42f);
             GUI.DrawTexture(timerRect, _darkTex);
 
             bool isUrgent = !isTrainingMode && matchState == MatchState.Fighting && matchTimer <= 10f;
@@ -2491,31 +2496,31 @@ namespace ShadowFight2D.UI
                 float flash = Mathf.PingPong(Time.unscaledTime * 5f, 1f);
                 Color urgentCol = Color.Lerp(new Color(1f, 0.22f, 0.22f), new Color(1f, 0.92f, 0.25f), flash);
                 DrawNeonBorder(timerRect, urgentCol, 2.5f);
-                GUIStyle urgentTimerStyle = new GUIStyle(_titleStyle) { fontSize = 24, normal = { textColor = urgentCol } };
+                GUIStyle urgentTimerStyle = new GUIStyle(_titleStyle) { fontSize = 30, normal = { textColor = urgentCol } };
                 GUI.Label(timerRect, Mathf.Max(0, Mathf.CeilToInt(matchTimer)).ToString(), urgentTimerStyle);
             }
             else if (isTrainingMode)
             {
                 DrawNeonBorder(timerRect, new Color(0.75f, 0.42f, 1f), 2f);
-                GUIStyle infStyle = new GUIStyle(_titleStyle) { fontSize = 26, normal = { textColor = new Color(0.85f, 0.65f, 1f) } };
+                GUIStyle infStyle = new GUIStyle(_titleStyle) { fontSize = 32, normal = { textColor = new Color(0.85f, 0.65f, 1f) } };
                 GUI.Label(timerRect, "∞", infStyle);
             }
             else
             {
-                GUIStyle normalTimerStyle = new GUIStyle(_titleStyle) { fontSize = 24 };
+                GUIStyle normalTimerStyle = new GUIStyle(_titleStyle) { fontSize = 30 };
                 GUI.Label(timerRect, Mathf.CeilToInt(matchTimer).ToString(), normalTimerStyle);
             }
 
             string roundSubtitle = isTrainingMode
                 ? "LUYỆN TẬP"
                 : (isStoryModeMatch && activeStoryStage != null ? $"MÀN {activeStoryStage.stageNumber}/21" : $"HIỆP {currentRound}");
-            GUI.Label(new Rect(timerRect.x - 14f, timerRect.yMax + 1f, timerW + 28f, 15f), roundSubtitle, new GUIStyle(_subStyle) { fontSize = 10, fontStyle = FontStyle.Bold });
+            GUI.Label(new Rect(timerRect.x - 18f, timerRect.yMax + 2f, timerW + 36f, 18f), roundSubtitle, new GUIStyle(_subStyle) { fontSize = 13, fontStyle = FontStyle.Bold });
 
-            float topBtnW = 92f;
-            float btnRowY = timerRect.yMax + 17f;
-            Rect pauseBtnRect = new Rect(w * 0.5f - topBtnW - 3f, btnRowY, topBtnW, 20f);
+            float topBtnW = 108f;
+            float btnRowY = timerRect.yMax + 21f;
+            Rect pauseBtnRect = new Rect(w * 0.5f - topBtnW - 4f, btnRowY, topBtnW, 24f);
             GUI.backgroundColor = new Color(0.26f, 0.33f, 0.44f, 0.92f);
-            if (GUI.Button(pauseBtnRect, new GUIContent(" TẠM DỪNG", CustomGameIcons.PauseIcon), new GUIStyle(GUI.skin.button) { fontSize = 10, fontStyle = FontStyle.Bold }))
+            if (GUI.Button(pauseBtnRect, new GUIContent(" TẠM DỪNG", CustomGameIcons.PauseIcon), new GUIStyle(GUI.skin.button) { fontSize = 12, fontStyle = FontStyle.Bold }))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
                 if (GameManager.Instance != null)
@@ -2524,9 +2529,9 @@ namespace ShadowFight2D.UI
                 }
             }
 
-            Rect guideBtnRect = new Rect(w * 0.5f + 3f, btnRowY, topBtnW, 20f);
+            Rect guideBtnRect = new Rect(w * 0.5f + 4f, btnRowY, topBtnW, 24f);
             GUI.backgroundColor = showGuidebook ? new Color(1f, 0.82f, 0.22f, 0.95f) : new Color(0.18f, 0.52f, 0.85f, 0.92f);
-            if (GUI.Button(guideBtnRect, new GUIContent(" SỔ TAY [F1]", CustomGameIcons.GuideLogo), new GUIStyle(GUI.skin.button) { fontSize = 10, fontStyle = FontStyle.Bold }))
+            if (GUI.Button(guideBtnRect, new GUIContent(" SỔ TAY [F1]", CustomGameIcons.GuideLogo), new GUIStyle(GUI.skin.button) { fontSize = 12, fontStyle = FontStyle.Bold }))
             {
                 ProceduralAudio.Play(SoundType.MenuClick, 0.7f);
                 showGuidebook = !showGuidebook;
@@ -2535,14 +2540,14 @@ namespace ShadowFight2D.UI
 
             int activeMapIdx = (int)activeMatchArena % FighterCustomization.ArenaShortNames.Length;
             GUI.Label(
-                new Rect(w * 0.5f - 105f, btnRowY + 21f, 210f, 15f),
+                new Rect(w * 0.5f - 125f, btnRowY + 26f, 250f, 18f),
                 $"SÂN: {FighterCustomization.ArenaShortNames[activeMapIdx]}",
-                new GUIStyle(_subStyle) { fontSize = 10, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.60f, 0.92f, 1f, 0.88f) } }
+                new GUIStyle(_subStyle) { fontSize = 13, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.60f, 0.92f, 1f, 0.92f) } }
             );
 
             if (isTrainingMode && matchState == MatchState.Fighting)
             {
-                DrawTrainingQuickBar(w * 0.5f, btnRowY + 37f);
+                DrawTrainingQuickBar(w * 0.5f, btnRowY + 48f);
             }
 
             if (p1 != null)
@@ -2552,7 +2557,9 @@ namespace ShadowFight2D.UI
                 string p1HeaderTxt = (isStoryModeMatch && activeStoryStage != null)
                     ? $"ĐỆ TỬ THÁI CỔ MÔN: {p1.WeaponData.vietnameseTitle}"
                     : $"P1: {p1.WeaponData.vietnameseTitle}";
-                GUI.Label(new Rect(p1X, topY - 22f, barWidth, 21f), p1HeaderTxt, playerNameStyle);
+                GUIStyle p1NameStyle = new GUIStyle(playerNameStyle);
+                FitSingleLineFont(p1NameStyle, p1HeaderTxt, barWidth - 6f, 12);
+                GUI.Label(new Rect(p1X, topY - 26f, barWidth, 25f), p1HeaderTxt, p1NameStyle);
                 GUI.DrawTexture(new Rect(p1X, topY, barWidth, barHeight), _darkTex);
 
                 float ghostRatio = Mathf.Clamp01(_p1GhostHp / p1.maxHealth);
@@ -2572,7 +2579,7 @@ namespace ShadowFight2D.UI
                 string p1HpLabel = (p1.maxHpCapOverride > 0 && p1.maxHpCapOverride < p1.maxHealth)
                     ? $"{p1.currentHealth} / {p1.EffectiveMaxHealth} (GIỚI HẠN 80%)"
                     : $"{p1.currentHealth} / {p1.maxHealth}";
-                GUI.Label(new Rect(p1X, topY, barWidth - 10f, barHeight), p1HpLabel, new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleRight, fontStyle = FontStyle.Bold, fontSize = 12 });
+                GUI.Label(new Rect(p1X, topY, barWidth - 10f, barHeight), p1HpLabel, new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleRight, fontStyle = FontStyle.Bold, fontSize = 15 });
 
                 float manaY = topY + barHeight + 3f;
                 float manaH = 7f;
@@ -2598,14 +2605,14 @@ namespace ShadowFight2D.UI
 
                 if (!string.IsNullOrEmpty(p1.activeArenaBuffText))
                 {
-                    DrawArenaBuffBadge(new Rect(p1X, staminaY + staminaH + 30f, 205f, 20f), p1.activeArenaBuffText, p1.activeArenaBuffColor, false);
+                    DrawArenaBuffBadge(new Rect(p1X, staminaY + staminaH + 30f, 255f, 24f), p1.activeArenaBuffText, p1.activeArenaBuffColor, false);
                 }
 
-                DrawLoLActionDock(p1, 14f, h - 68f, false);
+                DrawLoLActionDock(p1, 14f, h - 80f, false);
 
                 if (p1.ComboHits > 1)
                 {
-                    float comboY = staminaY + staminaH + 55f;
+                    float comboY = staminaY + staminaH + 60f;
                     string comboTxt = $"{p1.ComboHits} HITS COMBO!";
                     GUIStyle p1ComboShadow = new GUIStyle(_comboStyle) { alignment = TextAnchor.MiddleLeft, normal = { textColor = new Color(0f, 0f, 0f, 0.78f) } };
                     GUIStyle p1ComboMain = new GUIStyle(_comboStyle) { alignment = TextAnchor.MiddleLeft };
@@ -2624,7 +2631,9 @@ namespace ShadowFight2D.UI
                 string p2HeaderTxt = (isStoryModeMatch && activeStoryStage != null)
                     ? $"{storyEnemyDisplay.ToUpper()} ({GetWeaponShortName(p2.weaponType)})"
                     : $"P2 ({(p2.controlType == ControlType.Human ? "PvP" : "AI")}): {p2.WeaponData.vietnameseTitle}";
-                GUI.Label(new Rect(p2X, topY - 22f, barWidth, 21f), p2HeaderTxt, playerNameStyle);
+                GUIStyle p2NameStyle = new GUIStyle(playerNameStyle);
+                FitSingleLineFont(p2NameStyle, p2HeaderTxt, barWidth - 6f, 12);
+                GUI.Label(new Rect(p2X, topY - 26f, barWidth, 25f), p2HeaderTxt, p2NameStyle);
                 GUI.DrawTexture(new Rect(p2X, topY, barWidth, barHeight), _darkTex);
 
                 float ghostRatio = Mathf.Clamp01(_p2GhostHp / p2.maxHealth);
@@ -2635,7 +2644,7 @@ namespace ShadowFight2D.UI
                 GUI.DrawTexture(new Rect(p2X, topY, barWidth * hpRatio, barHeight), _whiteTex);
                 GUI.color = Color.white;
 
-                GUI.Label(new Rect(p2X + 10f, topY, barWidth, barHeight), $"{p2.currentHealth} / {p2.maxHealth}", new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, fontStyle = FontStyle.Bold, fontSize = 12 });
+                GUI.Label(new Rect(p2X + 10f, topY, barWidth, barHeight), $"{p2.currentHealth} / {p2.maxHealth}", new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, fontStyle = FontStyle.Bold, fontSize = 15 });
 
                 float manaY = topY + barHeight + 3f;
                 float manaH = 7f;
@@ -2661,15 +2670,15 @@ namespace ShadowFight2D.UI
 
                 if (!string.IsNullOrEmpty(p2.activeArenaBuffText))
                 {
-                    DrawArenaBuffBadge(new Rect(p2X + barWidth - 205f, staminaY + staminaH + 30f, 205f, 20f), p2.activeArenaBuffText, p2.activeArenaBuffColor, true);
+                    DrawArenaBuffBadge(new Rect(p2X + barWidth - 255f, staminaY + staminaH + 30f, 255f, 24f), p2.activeArenaBuffText, p2.activeArenaBuffColor, true);
                 }
 
-                float dockW = 6 * 50f + 5 * 4f + 12f;
-                DrawLoLActionDock(p2, w - dockW - 14f, h - 68f, true);
+                float dockW = 6 * 62f + 5 * 4f + 12f;
+                DrawLoLActionDock(p2, w - dockW - 14f, h - 80f, true);
 
                 if (p2.ComboHits > 1)
                 {
-                    float comboY = staminaY + staminaH + 55f;
+                    float comboY = staminaY + staminaH + 60f;
                     string comboTxt = $"{p2.ComboHits} HITS COMBO!";
                     GUIStyle p2ComboShadow = new GUIStyle(_comboStyle) { alignment = TextAnchor.MiddleRight, normal = { textColor = new Color(0f, 0f, 0f, 0.78f) } };
                     GUIStyle p2ComboMain = new GUIStyle(_comboStyle) { alignment = TextAnchor.MiddleRight };
@@ -2724,7 +2733,7 @@ namespace ShadowFight2D.UI
 
         private void DrawLoLActionDock(FighterController f, float x, float y, bool isRightSide)
         {
-            float slotSize = 50f;
+            float slotSize = 62f;
             float gap = 4f;
             int slotCount = 6;
             float dockW = slotCount * slotSize + (slotCount - 1) * gap + 12f;
@@ -2796,8 +2805,8 @@ namespace ShadowFight2D.UI
             // Draw Icon Texture if available
             if (iconTex != null)
             {
-                float iconSize = 28f;
-                Rect iconRect = new Rect(rect.x + (rect.width - iconSize) * 0.5f, rect.y + 4f, iconSize, iconSize);
+                float iconSize = 30f;
+                Rect iconRect = new Rect(rect.x + (rect.width - iconSize) * 0.5f, rect.y + 6f, iconSize, iconSize);
                 GUI.color = (isReady && hasMana) ? Color.white : new Color(0.45f, 0.45f, 0.45f, 0.6f);
                 GUI.DrawTexture(iconRect, iconTex, ScaleMode.ScaleToFit);
                 GUI.color = Color.white;
@@ -2805,18 +2814,20 @@ namespace ShadowFight2D.UI
                 GUIStyle miniLabelStyle = new GUIStyle(GUI.skin.label)
                 {
                     alignment = TextAnchor.LowerCenter,
-                    fontSize = 9,
+                    fontSize = 11,
                     fontStyle = FontStyle.Bold,
+                    wordWrap = false,
                     normal = { textColor = (isReady && hasMana) ? Color.white : new Color(0.55f, 0.58f, 0.62f) }
                 };
-                GUI.Label(new Rect(rect.x, rect.y + rect.height - 15f, rect.width, 14f), iconLabel, miniLabelStyle);
+                FitSingleLineFont(miniLabelStyle, iconLabel, rect.width - 4f, 8);
+                GUI.Label(new Rect(rect.x, rect.y + rect.height - 17f, rect.width, 16f), iconLabel, miniLabelStyle);
             }
             else
             {
                 GUIStyle centerStyle = new GUIStyle(GUI.skin.label)
                 {
                     alignment = TextAnchor.MiddleCenter,
-                    fontSize = 10,
+                    fontSize = 13,
                     fontStyle = FontStyle.Bold,
                     normal = { textColor = (isReady && hasMana) ? Color.white : new Color(0.55f, 0.58f, 0.62f) }
                 };
@@ -2832,7 +2843,7 @@ namespace ShadowFight2D.UI
                 GUIStyle cdNumStyle = new GUIStyle(GUI.skin.label)
                 {
                     alignment = TextAnchor.MiddleCenter,
-                    fontSize = 13,
+                    fontSize = 16,
                     fontStyle = FontStyle.Bold,
                     normal = { textColor = new Color(1f, 0.88f, 0.25f) }
                 };
@@ -2847,11 +2858,11 @@ namespace ShadowFight2D.UI
             GUIStyle keyStyle = new GUIStyle(GUI.skin.label)
             {
                 alignment = TextAnchor.UpperLeft,
-                fontSize = 9,
+                fontSize = 11,
                 fontStyle = FontStyle.Bold,
                 normal = { textColor = new Color(1f, 0.92f, 0.35f) }
             };
-            GUI.Label(new Rect(rect.x + 3f, rect.y + 1f, rect.width - 4f, 14f), keybind, keyStyle);
+            GUI.Label(new Rect(rect.x + 3f, rect.y + 1f, rect.width - 4f, 16f), keybind, keyStyle);
 
             // Mana Cost Badge (Bottom-Right Corner)
             if (manaCost > 0)
@@ -2859,7 +2870,7 @@ namespace ShadowFight2D.UI
                 GUIStyle mpStyle = new GUIStyle(GUI.skin.label)
                 {
                     alignment = TextAnchor.LowerRight,
-                    fontSize = 9,
+                    fontSize = 11,
                     fontStyle = FontStyle.Bold,
                     normal = { textColor = hasMana ? new Color(0.3f, 0.88f, 1f) : new Color(1f, 0.35f, 0.35f) }
                 };
@@ -2933,10 +2944,10 @@ namespace ShadowFight2D.UI
 
             Rect contentRect = new Rect(modalRect.x + 16f, tabY + 40f, modalRect.width - 32f, modalRect.height - 114f);
             GUILayout.BeginArea(contentRect);
-            _guideScrollPos = GUILayout.BeginScrollView(_guideScrollPos, false, true);
+            _guideScrollPos = BeginVerticalOnlyScrollView(_guideScrollPos);
 
-            GUIStyle hStyle = new GUIStyle(GUI.skin.label) { fontSize = 14, fontStyle = FontStyle.Bold, normal = { textColor = new Color(1f, 0.88f, 0.25f) } };
-            GUIStyle bStyle = new GUIStyle(GUI.skin.label) { fontSize = 13, wordWrap = true, normal = { textColor = new Color(0.9f, 0.94f, 0.98f) } };
+            GUIStyle hStyle = new GUIStyle(GUI.skin.label) { fontSize = 18, fontStyle = FontStyle.Bold, wordWrap = true, normal = { textColor = new Color(1f, 0.88f, 0.25f) } };
+            GUIStyle bStyle = new GUIStyle(GUI.skin.label) { fontSize = 16, wordWrap = true, normal = { textColor = new Color(0.92f, 0.95f, 0.99f) } };
 
             if (_guidebookTab == 0)
             {
@@ -3087,7 +3098,7 @@ namespace ShadowFight2D.UI
             GUI.Label(new Rect(boxRect.x, boxRect.y + 92f, boxRect.width, 30f), introSubText, subStyle);
 
             // Helper notice
-            GUI.Label(new Rect(boxRect.x, boxRect.y + 130f, boxRect.width, 24f), "[!] ĐANG CHỜ VÀO TRẬN - CÁC ĐẤU THỦ ĐANG VÀO THẾ SẴN SÀNG [!]", new GUIStyle(_subStyle) { fontSize = 11, fontStyle = FontStyle.Bold, normal = { textColor = new Color(1f, 0.85f, 0.25f) } });
+            GUI.Label(new Rect(boxRect.x, boxRect.y + 130f, boxRect.width, 28f), "[!] ĐANG CHỜ VÀO TRẬN - CÁC ĐẤU THỦ ĐANG VÀO THẾ SẴN SÀNG [!]", new GUIStyle(_subStyle) { fontSize = 14, fontStyle = FontStyle.Bold, normal = { textColor = new Color(1f, 0.85f, 0.25f) } });
         }
 
         private void DrawArenaBuffBadge(Rect rect, string text, Color accent, bool alignRight)
@@ -3097,7 +3108,7 @@ namespace ShadowFight2D.UI
             GUIStyle badgeStyle = new GUIStyle(GUI.skin.label)
             {
                 alignment = alignRight ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft,
-                fontSize = 10,
+                fontSize = 13,
                 fontStyle = FontStyle.Bold,
                 normal = { textColor = Color.Lerp(accent, Color.white, 0.35f) }
             };

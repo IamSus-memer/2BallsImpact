@@ -227,10 +227,17 @@ namespace ShadowFight2D.Network
             };
         }
 
+        private static int _lastWorldEntityCount = -1;
+
         public static void BroadcastWorldEntitySync()
         {
             if (!CanHostBroadcast) return;
-            NetworkServer.SendToAll(BuildWorldEntitySyncMsg());
+            RaidWorldEntitySyncMsg msg = BuildWorldEntitySyncMsg();
+            int count = msg.entities != null ? msg.entities.Length : 0;
+            // Skip consecutive empty snapshots when no boss pillars/hazards exist on the arena
+            if (count == 0 && _lastWorldEntityCount == 0) return;
+            _lastWorldEntityCount = count;
+            NetworkServer.SendToAll(msg, count == 0 ? Channels.Reliable : Channels.Unreliable);
         }
 
         public static void ApplyWorldEntitySync(RaidWorldEntitySyncMsg msg)

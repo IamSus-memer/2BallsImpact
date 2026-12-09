@@ -917,8 +917,8 @@ namespace ShadowFight2D.VFX
             TextMesh stm = shadow.AddComponent<TextMesh>();
             stm.alignment = TextAlignment.Center;
             stm.anchor = TextAnchor.MiddleCenter;
-            stm.characterSize = 0.12f;
-            stm.fontSize = isCrit ? 54 : 40;
+            stm.characterSize = 0.14f;
+            stm.fontSize = isCrit ? 68 : 50;
             stm.fontStyle = FontStyle.Bold;
             stm.text = isParry ? "PARRY!" : (isCrit ? $"CRIT! -{damage}" : $"-{damage}");
             stm.color = new Color(0, 0, 0, 0.5f);
@@ -929,8 +929,8 @@ namespace ShadowFight2D.VFX
             TextMesh tm = txtObj.AddComponent<TextMesh>();
             tm.alignment = TextAlignment.Center;
             tm.anchor = TextAnchor.MiddleCenter;
-            tm.characterSize = 0.12f;
-            tm.fontSize = isCrit ? 54 : 40;
+            tm.characterSize = 0.14f;
+            tm.fontSize = isCrit ? 68 : 50;
             tm.fontStyle = FontStyle.Bold;
 
             if (isParry)
@@ -964,8 +964,8 @@ namespace ShadowFight2D.VFX
             TextMesh tm = txtObj.AddComponent<TextMesh>();
             tm.alignment = TextAlignment.Center;
             tm.anchor = TextAnchor.MiddleCenter;
-            tm.characterSize = 0.095f;
-            tm.fontSize = 34;
+            tm.characterSize = 0.115f;
+            tm.fontSize = 44;
             tm.fontStyle = FontStyle.Bold;
             tm.text = message;
             tm.color = color;

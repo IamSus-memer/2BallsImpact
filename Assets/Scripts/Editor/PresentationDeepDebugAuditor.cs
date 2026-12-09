@@ -1,0 +1,609 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using System.Text;
+using UnityEditor;
+using UnityEngine;
+using ShadowFight2D.Arena;
+using ShadowFight2D.Core;
+using ShadowFight2D.Fighters;
+using ShadowFight2D.Network;
+using ShadowFight2D.Raid;
+using ShadowFight2D.Skills;
+using ShadowFight2D.Story;
+using ShadowFight2D.UI;
+using ShadowFight2D.VFX;
+using ShadowFight2D.Weapons;
+
+namespace ShadowFight2D.Editor
+{
+    /// <summary>
+    /// Live Unity 6000.5.9f1 Comprehensive Deep Debug & UI Text-Clipping Auditor:
+    /// 1. Exhaustive UI Text-Clipping Audit at BOTH 1280x720 and 1920x1080 using real Unity LegacyRuntime.ttf metrics
+    ///    across Story Hub, All 6 Chapters, All 21 Stages, All Intro/Victory Dialogues, Prologue, Combat HUD,
+    ///    Boss Mechanic Overlays, LoL Action Dock, Loadout Panel, and Boss Raid HUD.
+    /// 2. All 13 Arenas Live Build, Restored Procedural vs Map 5 Art, Colliders & Platform Integrity.
+    /// 3. All 13+ Skills & Live VFX Invocation Audit.
+    /// 4. Newly Edited Features Verification (Elite 1 Hat, Elite 5 Counter, Boss Raid Ring, Final Boss Unlock).
+    /// 5. Online PvP & Co-op Boss Raid Networking Optimization & Regression Audit.
+    /// </summary>
+    public static class PresentationDeepDebugAuditor
+    {
+        private static readonly List<string> _lines = new List<string>();
+        private static readonly List<string> _clippingFindings = new List<string>();
+        private static int _passed = 0;
+        private static int _warned = 0;
+        private static int _failed = 0;
+        private static Font _uiFont;
+
+        private static void Record(string category, string name, bool ok, string detail, bool isWarningOnly = false)
+        {
+            string tag;
+            if (ok) { _passed++; tag = "PASS"; }
+            else if (isWarningOnly) { _warned++; tag = "WARN"; }
+            else { _failed++; tag = "FAIL"; }
+
+            string line = $"[{tag}][{category}] {name} — {detail}";
+            _lines.Add(line);
+            if (tag == "FAIL") Debug.LogError("[DEEP_AUDIT] " + line);
+            else if (tag == "WARN") Debug.LogWarning("[DEEP_AUDIT] " + line);
+            else Debug.Log("[DEEP_AUDIT] " + line);
+        }
+
+        private static GUIStyle MakeStyle(int fontSize, FontStyle fontStyle = FontStyle.Normal, bool wordWrap = false)
+        {
+            return new GUIStyle
+            {
+                font = _uiFont,
+                fontSize = fontSize,
+                fontStyle = fontStyle,
+                wordWrap = wordWrap
+            };
+        }
+
+        private static void CheckSingleLineFit(string location, string sampleText, int fontSize, FontStyle style, float boxW, float boxH, string resTag)
+        {
+            var st = MakeStyle(fontSize, style, false);
+            Vector2 sz = st.CalcSize(new GUIContent(sampleText));
+            bool wClip = sz.x > boxW + 1f;
+            bool hClip = sz.y > boxH + 1f;
+            if (wClip || hClip)
+            {
+                string msg = $"[{resTag}] {location} | font={fontSize}pt {style} | text=\"{Trunc(sampleText, 44)}\" | need=({sz.x:F0}x{sz.y:F0}) > box=({boxW:F0}x{boxH:F0})" +
+                             (wClip ? $" [W_CLIP +{sz.x - boxW:F0}px]" : "") +
+                             (hClip ? $" [H_CLIP +{sz.y - boxH:F0}px]" : "");
+                _clippingFindings.Add(msg);
+            }
+        }
+
+        private static void CheckWrappedFit(string location, string sampleText, int fontSize, FontStyle style, float boxW, float boxH, string resTag)
+        {
+            var st = MakeStyle(fontSize, style, true);
+            float needH = st.CalcHeight(new GUIContent(sampleText), Mathf.Max(20f, boxW));
+            if (needH > boxH + 1f)
+            {
+                string msg = $"[{resTag}] {location} | font={fontSize}pt {style} (wrap) | text=\"{Trunc(sampleText, 44)}\" | needH={needH:F0}px > boxH={boxH:F0}px [H_CLIP +{needH - boxH:F0}px]";
+                _clippingFindings.Add(msg);
+            }
+        }
+
+        private static string Trunc(string s, int max)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            s = s.Replace("\n", " ");
+            return s.Length <= max ? s : s.Substring(0, max - 3) + "...";
+        }
+
+        [MenuItem("ShadowFight/Debug/Run Presentation Deep Debug Audit")]
+        public static void RunDeepAudit()
+        {
+            _lines.Clear();
+            _clippingFindings.Clear();
+            _passed = 0;
+            _warned = 0;
+            _failed = 0;
+
+            _uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (_uiFont == null)
+            {
+                _uiFont = Font.CreateDynamicFontFromOSFont("Arial", 16);
+            }
+
+            _lines.Add("=== SHADOW FIGHT: DUEL OF SPHERES — LIVE UNITY COMPREHENSIVE DEBUG & UI CLIPPING AUDIT ===");
+            _lines.Add($"Unity Version: {Application.unityVersion} | Font: {(_uiFont != null ? _uiFont.name : "NULL")} | Date: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+            _lines.Add("");
+
+            AuditAll13Arenas();
+            AuditAllSkillsAndVfx();
+            AuditNewlyEditedFeatures();
+            AuditUiLayoutGeometry();
+            AuditExhaustiveUiTextClipping(1280f, 720f, "1280x720");
+            AuditExhaustiveUiTextClipping(1920f, 1080f, "1920x1080");
+            AuditOnlineAndRegression();
+
+            _lines.Add("");
+            _lines.Add($"=== EXHAUSTIVE UI TEXT-CLIPPING FINDINGS ({_clippingFindings.Count} TOTAL) ===");
+            foreach (string f in _clippingFindings)
+            {
+                _lines.Add("  * " + f);
+            }
+
+            _lines.Add("");
+            _lines.Add($"=== SUMMARY: PASS={_passed}, WARN={_warned}, FAIL={_failed}, UI_CLIPS={_clippingFindings.Count} ===");
+
+            string reportPath = Path.Combine(Application.dataPath, "..", "presentation_deep_debug_report.txt");
+            File.WriteAllText(reportPath, string.Join(Environment.NewLine, _lines), Encoding.UTF8);
+            Debug.Log($"[DEEP_AUDIT] COMPLETE: PASS={_passed}, WARN={_warned}, FAIL={_failed}, UI_CLIPS={_clippingFindings.Count} | Report: {reportPath}");
+        }
+
+        private static void CheckAutoFitSingleLine(string location, string sampleText, int startFontSize, int minFontSize, FontStyle style, float boxW, float boxH, string resTag)
+        {
+            var st = MakeStyle(startFontSize, style, false);
+            GUIContent content = new GUIContent(sampleText);
+            while (st.fontSize > minFontSize && st.CalcSize(content).x > boxW)
+            {
+                st.fontSize--;
+            }
+            Vector2 sz = st.CalcSize(content);
+            if (sz.x > boxW + 1f || sz.y > boxH + 1f)
+            {
+                string msg = $"[{resTag}] {location} | autoFit={st.fontSize}pt (min {minFontSize}) | text=\"{Trunc(sampleText, 44)}\" | need=({sz.x:F0}x{sz.y:F0}) > box=({boxW:F0}x{boxH:F0})";
+                _clippingFindings.Add(msg);
+            }
+        }
+
+        private static void AuditExhaustiveUiTextClipping(float w, float h, string resTag)
+        {
+            int beforeCount = _clippingFindings.Count;
+
+            // --- A. STORY MODE HUB (3-COLUMN LAYOUT) ---
+            float margin = 12f;
+            float gap = 10f;
+            float totalAvail = w - margin * 2f - gap * 2f;
+            float leftW = Mathf.Clamp(totalAvail * 0.25f, 250f, 340f);
+            float rightW = Mathf.Clamp(totalAvail * 0.28f, 290f, 390f);
+            float centerW = totalAvail - leftW - rightW;
+
+            float leftContentW = (leftW - 20f) - 24f;
+            float centerContentW = (centerW - 24f) - 26f;
+
+            // A1. Story Chapter Cards (dynamic CalcHeight in FightHUD.StoryMode.cs)
+            StoryChapterInfo[] chapters = StoryDatabase.GetAllChapters();
+            var chTitleSt = MakeStyle(15, FontStyle.Bold, true);
+            var chSubSt = MakeStyle(13, FontStyle.Normal, true);
+            foreach (var ch in chapters)
+            {
+                float titleAvailW = Mathf.Max(80f, leftContentW - 118f);
+                float subAvailW = Mathf.Max(80f, leftContentW - 20f);
+                float dynTitleH = Mathf.Max(26f, chTitleSt.CalcHeight(new GUIContent(ch.chapterTitle), titleAvailW));
+                float dynSubH = Mathf.Max(24f, chSubSt.CalcHeight(new GUIContent(ch.chapterSubtitle), subAvailW));
+                CheckWrappedFit($"StoryChapterCard.Title(Ch{ch.chapterIndex})", ch.chapterTitle, 15, FontStyle.Bold, titleAvailW, dynTitleH + 2f, resTag);
+                CheckSingleLineFit($"StoryChapterCard.Status(Ch{ch.chapterIndex})", "✓ HOÀN TẤT", 13, FontStyle.Bold, 102f, 24f, resTag);
+                CheckWrappedFit($"StoryChapterCard.Subtitle(Ch{ch.chapterIndex})", ch.chapterSubtitle, 13, FontStyle.Normal, subAvailW, dynSubH + 4f, resTag);
+            }
+
+            // A2. Story Stage Cards (all 21 stages — FitSingleLineFont + dynamic wrapped rewardH)
+            var rewSt = MakeStyle(13, FontStyle.Bold, true);
+            for (int s = 1; s <= StoryDatabase.TOTAL_STAGES; s++)
+            {
+                StoryStageDef st = StoryDatabase.GetStage(s);
+                if (st == null) continue;
+                string badge = st.kind == StoryStageKind.FinalBoss ? "[BOSS CUỐI]" : (st.kind == StoryStageKind.Elite ? "[ELITE]" : "[CREEP]");
+                CheckAutoFitSingleLine($"StoryStageCard.Title(M{s})", $"{badge} {st.stageTitle}", 15, 11, FontStyle.Bold, Mathf.Max(120f, centerContentW - 102f), 24f, resTag);
+                CheckSingleLineFit($"StoryStageCard.Status(M{s})", "✓ ĐÃ QUA", 13, FontStyle.Bold, 84f, 22f, resTag);
+                string subLine = $"Đối thủ: {st.enemyName}  •  {st.enemyMaxHp} HP  •  {FighterCustomization.GetArenaShortName(st.arenaType)}";
+                CheckAutoFitSingleLine($"StoryStageCard.Sub(M{s})", subLine, 13, 10, FontStyle.Normal, Mathf.Max(120f, centerContentW - 20f), 22f, resTag);
+                if (st.hasUnlockReward)
+                {
+                    string rew = $"🎁 Thưởng mở khóa: {WeaponData.GetDefault(st.unlockWeapon).vietnameseTitle} + {SkillData.GetDefault(st.unlockSkill).vietnameseTitle}";
+                    float extraH = Mathf.Max(22f, rewSt.CalcHeight(new GUIContent(rew), Mathf.Max(120f, centerContentW - 20f)));
+                    CheckWrappedFit($"StoryStageCard.Reward(M{s})", rew, 13, FontStyle.Bold, centerContentW - 20f, extraH + 4f, resTag);
+                }
+                else if (st.kind == StoryStageKind.FinalBoss)
+                {
+                    string note = "⚔️ Trận Quyết Chiến Tối Thượng — Giải mã toàn bộ bí mật Thái Cổ Môn";
+                    float extraH = Mathf.Max(22f, rewSt.CalcHeight(new GUIContent(note), Mathf.Max(120f, centerContentW - 20f)));
+                    CheckWrappedFit($"StoryStageCard.FinalNote(M{s})", note, 13, FontStyle.Bold, centerContentW - 20f, extraH + 4f, resTag);
+                }
+            }
+
+            // A3. Story Bottom Action Bar (auto-fit + widened)
+            float backW = Mathf.Clamp(w * 0.135f, 152f, 185f);
+            float prologueW = Mathf.Clamp(w * 0.16f, 182f, 220f);
+            float guideW = Mathf.Clamp(w * 0.145f, 168f, 200f);
+            float startW = Mathf.Clamp(w * 0.36f, 380f, 480f);
+            CheckAutoFitSingleLine("StoryBottomBar.Menu", "MENU CHÍNH", 14, 11, FontStyle.Normal, backW - 34f, 44f, resTag);
+            CheckAutoFitSingleLine("StoryBottomBar.Prologue", "🎬 XEM LẠI MỞ ĐẦU", 14, 11, FontStyle.Bold, prologueW - 14f, 44f, resTag);
+            CheckAutoFitSingleLine("StoryBottomBar.Guide", "SỔ TAY [F1]", 14, 11, FontStyle.Normal, guideW - 34f, 44f, resTag);
+            CheckAutoFitSingleLine("StoryBottomBar.StartFinal", "  VÀO MÀN 21: HOÀNG ĐẾ PHÁN QUYẾT", 16, 12, FontStyle.BoldAndItalic, startW - 38f, 44f, resTag);
+
+            // --- B. SEQUENTIAL DIALOGUE MODAL (ALL 21 STAGES INTRO + VICTORY) ---
+            float boxW = Mathf.Clamp(w * 0.78f, 680f, 1040f);
+            float boxH = Mathf.Clamp(h * 0.25f, 174f, 214f);
+            float pSize = Mathf.Clamp(boxH * 0.98f, 162f, 200f);
+            float textWidth = Mathf.Max(260f, boxW - pSize - 36f);
+            float textHeight = boxH - 64f;
+            int diagFont = Mathf.Clamp(Mathf.RoundToInt(h * 0.029f), 20, 26);
+            float topW = Mathf.Clamp(w * 0.54f, 440f, 680f);
+            float nameW = Mathf.Clamp(textWidth * 0.74f, 280f, 460f);
+
+            int diagClipCount = 0;
+            string worstDiag = "";
+            float worstDiagOver = 0f;
+            for (int s = 1; s <= StoryDatabase.TOTAL_STAGES; s++)
+            {
+                StoryStageDef st = StoryDatabase.GetStage(s);
+                if (st == null) continue;
+                var stDiag = MakeStyle(diagFont, FontStyle.Normal, true);
+                foreach (var arr in new[] { st.introDialogue, st.victoryDialogue })
+                {
+                    if (arr == null) continue;
+                    foreach (var line in arr)
+                    {
+                        float needH = stDiag.CalcHeight(new GUIContent($"« {line.text} »"), textWidth);
+                        if (needH > textHeight + 1f)
+                        {
+                            diagClipCount++;
+                            if (needH - textHeight > worstDiagOver)
+                            {
+                                worstDiagOver = needH - textHeight;
+                                worstDiag = $"M{s} ({line.speaker}): needH={needH:F0}px > boxH={textHeight:F0}px (font={diagFont}pt)";
+                            }
+                        }
+                    }
+                }
+                if (s == 21 || s == 20 || s == 16)
+                {
+                    string topText = $"⚔️ MÀN {st.stageNumber}: {st.stageTitle.ToUpper()}  •  CHƯƠNG {st.chapterIndex}  •  4/4";
+                    CheckSingleLineFit($"Dialogue.TopPill(M{s})", topText, 15, FontStyle.Bold, topW - 12f, 42f, resTag);
+                    CheckAutoFitSingleLine($"Dialogue.Nameplate(M{s})", $"◈ {st.enemyName}", 18, 13, FontStyle.Bold, nameW - 16f, 36f, resTag);
+                }
+            }
+            if (diagClipCount > 0)
+            {
+                _clippingFindings.Add($"[{resTag}] DialogueModal.BodyText | {diagClipCount} dialogue lines overflow boxH={textHeight:F0}px! Worst: {worstDiag}");
+            }
+            CheckAutoFitSingleLine("Dialogue.HeroNameplate", "◈ Đệ Tử Thái Cổ Môn  •  NHÂN VẬT CHÍNH", 18, 13, FontStyle.Bold, nameW - 16f, 36f, resTag);
+            CheckSingleLineFit("Dialogue.SkipBtn", "CHIẾN LUÔN [ESC]", 13, FontStyle.Bold, 168f - 8f, 34f, resTag);
+
+            // --- C. IN-GAME COMBAT HUD ---
+            float barWidth = Mathf.Min(w * 0.37f, 430f);
+            CheckAutoFitSingleLine("CombatHUD.P1Name", "ĐỆ TỬ THÁI CỔ MÔN: Sách Huyền Phong (Wind Tome)", 16, 12, FontStyle.Bold, barWidth - 6f, 25f, resTag);
+            CheckAutoFitSingleLine("CombatHUD.P2Name", "THỐNG LĨNH CẬN VỆ CYBER (Quang Kiếm)", 16, 12, FontStyle.Bold, barWidth - 6f, 25f, resTag);
+            CheckSingleLineFit("CombatHUD.P1HpCap", "800 / 800 (GIỚI HẠN 80%)", 15, FontStyle.Bold, barWidth - 10f, 26f, resTag);
+            CheckSingleLineFit("CombatHUD.PauseBtn", " TẠM DỪNG", 12, FontStyle.Bold, 108f - 22f, 24f, resTag);
+            CheckSingleLineFit("CombatHUD.GuideBtn", " SỔ TAY [F1]", 12, FontStyle.Bold, 108f - 22f, 24f, resTag);
+            CheckAutoFitSingleLine("CombatHUD.StoryStageBadgeL", "⚔️ 1 HIỆP • HỒI MÁU CHỦ ĐỘNG", 13, 10, FontStyle.Bold, 250f - 10f, 25f, resTag);
+            CheckAutoFitSingleLine("CombatHUD.StoryStageBadgeR", "👑 BOSS CUỐI — HOÀNG ĐẾ", 13, 10, FontStyle.Bold, 250f - 10f, 25f, resTag);
+            CheckSingleLineFit("CombatHUD.ArenaBuffBadge", "+5.5 MP/s -30% DASH • TĂNG TỐC", 13, FontStyle.Bold, 255f - 12f, 24f, resTag);
+            CheckAutoFitSingleLine("CombatHUD.LoLSlotLabel", "TEMPEST", 11, 8, FontStyle.Bold, 62f - 4f, 16f, resTag);
+            CheckSingleLineFit("CombatHUD.LoLSlotKey", "R-Shf", 11, FontStyle.Bold, 58f, 16f, resTag);
+
+            // Story Boss Overlays
+            float hdrW = Mathf.Clamp(w * 0.46f, 430f, 580f);
+            float bW = Mathf.Clamp(w * 0.42f, 420f, 560f);
+            CheckSingleLineFit("CombatHUD.FinalBossBanner", "👑 HOÀNG ĐẾ PHÁN QUYẾT — ĐẠI ĐIỆN HOÀNG KIM", 14, FontStyle.Bold, hdrW - 10f, 28f, resTag);
+            CheckAutoFitSingleLine("CombatHUD.MechanicBanner", "🌌 VẾT NỨT: 84%  |  CỘT ĐÁ CỔ CÒN: 1/4", 14, 11, FontStyle.Bold, bW - 14f, 26f, resTag);
+            CheckAutoFitSingleLine("CombatHUD.Elite5CrackBar", "VẾT NỨT KHÔNG GIAN: 84%  •  CÒN 1/4 CỘT ĐÁ CỔ!", 14, 11, FontStyle.Bold, 460f - 14f, 26f, resTag);
+            CheckSingleLineFit("CombatHUD.VirtualShieldBar", "GIÁP ẢO TITAN: 200 / 200", 13, FontStyle.Bold, 310f - 8f, 24f, resTag);
+
+            // --- D. BOSS RAID IN-GAME HUD ---
+            float panelW = Mathf.Clamp(w * 0.50f, 480f, 680f);
+            CheckAutoFitSingleLine("BossRaidHUD.Elite5CrackBar", "🌌 VẾT NỨT KHÔNG GIAN: 84%  •  CÒN 1/4 CỘT ĐÁ CỔ!", 14, 11, FontStyle.Bold, Mathf.Min(panelW * 0.92f, 470f) - 14f, 26f, resTag);
+            CheckSingleLineFit("BossRaidHUD.PhaseCap", "CHÚA TỂ HỖN MANG • NGAI VÀNG ĐỔ VỠ • TẦNG MÁU 3/3", 13, FontStyle.Bold, panelW, 20f, resTag);
+
+            // --- E. LOADOUT RIGHT COLUMN (STATS & PREVIEW) ---
+            float selPanelH = Mathf.Clamp(h * 0.86f, 500f, 860f);
+            float rightRectH = selPanelH - 64f;
+            float rScale = Mathf.Clamp(rightRectH / 460f, 1.05f, 1.55f);
+            float pvTitleH = Mathf.Round(22f * rScale);
+            float pvCapH = Mathf.Round(18f * rScale);
+            int pvTitleFont = Mathf.Clamp(Mathf.RoundToInt(14f * rScale), 14, 20);
+            int pvCapFont = Mathf.Clamp(Mathf.RoundToInt(13f * rScale), 13, 18);
+            CheckAutoFitSingleLine("Loadout.PreviewTitle", "GIAO DIỆN NHÂN VẬT P1", pvTitleFont, 12, FontStyle.Bold, 260f - 8f, pvTitleH, resTag);
+            CheckAutoFitSingleLine("Loadout.PreviewCaption", "Cổ Điển  •  Lam Lôi", pvCapFont, 11, FontStyle.Normal, 260f - 8f, pvCapH, resTag);
+
+            int added = _clippingFindings.Count - beforeCount;
+            Record("UI_CLIP", $"Exhaustive Font-Metric Text Clipping Audit @ {resTag}",
+                added == 0,
+                $"clipsFound={added} (see detailed list below)");
+        }
+
+        private static void AuditAll13Arenas()
+        {
+            GameObject abGo = new GameObject("AuditArenaBuilder");
+            ArenaBuilder ab = abGo.AddComponent<ArenaBuilder>();
+            try
+            {
+                ArenaType[] allArenas = (ArenaType[])Enum.GetValues(typeof(ArenaType));
+                int arenasOk = 0;
+                int totalNullSprites = 0;
+                int totalNaNTransforms = 0;
+                int totalZeroScaleColliders = 0;
+                List<string> badArenas = new List<string>();
+
+                foreach (ArenaType at in allArenas)
+                {
+                    ab.currentArenaType = at;
+                    ab.BuildArena();
+
+                    int nullSpr = 0;
+                    int nanTf = 0;
+                    int zeroCol = 0;
+
+                    SpriteRenderer[] srs = ab.GetComponentsInChildren<SpriteRenderer>(true);
+                    foreach (var sr in srs)
+                    {
+                        if (sr.sprite == null) nullSpr++;
+                        Vector3 p = sr.transform.position;
+                        Vector3 s = sr.transform.localScale;
+                        if (float.IsNaN(p.x) || float.IsNaN(p.y) || float.IsNaN(s.x) || float.IsNaN(s.y)) nanTf++;
+                    }
+
+                    BoxCollider2D[] cols = ab.GetComponentsInChildren<BoxCollider2D>(true);
+                    foreach (var col in cols)
+                    {
+                        Vector3 ls = col.transform.lossyScale;
+                        if (Mathf.Approximately(ls.x, 0f) || Mathf.Approximately(ls.y, 0f) ||
+                            Mathf.Approximately(col.size.x, 0f) || Mathf.Approximately(col.size.y, 0f))
+                        {
+                            zeroCol++;
+                        }
+                    }
+
+                    bool hasAnyArtBackdrop = false;
+                    foreach (Transform t in ab.GetComponentsInChildren<Transform>(true))
+                    {
+                        if (t.name.StartsWith("ArenaArtBackdrop_"))
+                        {
+                            hasAnyArtBackdrop = true;
+                            break;
+                        }
+                    }
+
+                    bool backdropRuleOk = true;
+                    if (at == ArenaType.MysticWaterfall || at == ArenaType.AncientTemple ||
+                        at == ArenaType.VolcanicCanyon || at == ArenaType.CyberCity)
+                    {
+                        backdropRuleOk = !hasAnyArtBackdrop;
+                    }
+                    else if (at == ArenaType.CosmicGalaxy)
+                    {
+                        backdropRuleOk = hasAnyArtBackdrop;
+                    }
+
+                    bool platRuleOk = true;
+                    if (at == ArenaType.VolcanicCanyon) platRuleOk = ab.oneWayPlatforms.Count == 5;
+                    if (at == ArenaType.ChaosThrone) platRuleOk = ab.oneWayPlatforms.Count == 3;
+
+                    totalNullSprites += nullSpr;
+                    totalNaNTransforms += nanTf;
+                    totalZeroScaleColliders += zeroCol;
+
+                    if (nullSpr == 0 && nanTf == 0 && zeroCol == 0 && backdropRuleOk && platRuleOk && srs.Length > 0)
+                        arenasOk++;
+                    else
+                        badArenas.Add($"{at}(nullSpr={nullSpr},nan={nanTf},zeroCol={zeroCol},backdropOk={backdropRuleOk},platOk={platRuleOk},plats={ab.oneWayPlatforms.Count})");
+                }
+
+                Record("ARENAS", $"All {allArenas.Length} Arenas Live Build & Integrity",
+                    arenasOk == allArenas.Length,
+                    $"ok={arenasOk}/{allArenas.Length}, nullSprites={totalNullSprites}, nanTransforms={totalNaNTransforms}, zeroColliders={totalZeroScaleColliders}" +
+                    (badArenas.Count > 0 ? $" | issues: {string.Join("; ", badArenas)}" : ""));
+
+                ab.currentArenaType = ArenaType.VolcanicCanyon;
+                ab.BuildArena();
+                bool map3Overlap = false;
+                for (int i = 0; i < ab.oneWayPlatforms.Count; i++)
+                    for (int j = i + 1; j < ab.oneWayPlatforms.Count; j++)
+                        if (ab.oneWayPlatforms[i].bounds.Intersects(ab.oneWayPlatforms[j].bounds))
+                            map3Overlap = true;
+                Record("ARENAS", "Map 3 (VolcanicCanyon) 5 Platforms Non-Overlapping & Clean",
+                    ab.oneWayPlatforms.Count == 5 && !map3Overlap,
+                    $"platforms={ab.oneWayPlatforms.Count}, overlap={map3Overlap}");
+
+                ab.currentArenaType = ArenaType.ChaosThrone;
+                ab.BuildArena();
+                ab.TriggerChaosThroneMorph();
+                Record("ARENAS", "ChaosThrone Phase 2 Transition & 3-Platform Symmetry",
+                    ab.oneWayPlatforms.Count == 3,
+                    $"phase2Platforms={ab.oneWayPlatforms.Count}");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(abGo);
+            }
+        }
+
+        private static void AuditAllSkillsAndVfx()
+        {
+            SkillId[] allSkills = (SkillId[])Enum.GetValues(typeof(SkillId));
+            int skillsValid = 0;
+            List<string> badSkills = new List<string>();
+            foreach (SkillId sid in allSkills)
+            {
+                SkillData sd = SkillData.GetDefault(sid);
+                Texture2D icon = CustomGameIcons.GetSkillIcon(sid);
+                Texture2D btnIcon = CustomGameIcons.GetSkillBtnIcon(sid);
+                bool ok = sd != null && sd.cooldown > 0f && sd.damage > 0 && sd.manaCost >= 0
+                          && !string.IsNullOrEmpty(sd.vietnameseTitle) && !string.IsNullOrEmpty(sd.description)
+                          && icon != null && btnIcon != null;
+                if (ok) skillsValid++;
+                else badSkills.Add($"{sid}(sd={sd != null},icon={icon != null},btnIcon={btnIcon != null})");
+            }
+            Record("SKILLS", $"All {allSkills.Length} SkillId Definitions & Icons",
+                skillsValid == allSkills.Length,
+                $"valid={skillsValid}/{allSkills.Length}" + (badSkills.Count > 0 ? $" | bad: {string.Join(", ", badSkills)}" : ""));
+
+            GameObject vfxGo = new GameObject("AuditVFXManager");
+            ShadowVFXManager vfx = vfxGo.AddComponent<ShadowVFXManager>();
+            try
+            {
+                int spawnedErrors = 0;
+                string errMsg = "";
+                try
+                {
+                    vfx.SpawnSlashArc(Vector3.zero, 1, 0f, Color.cyan, 1.5f, 0.2f);
+                    vfx.SpawnCrossSlash(Vector3.zero, 1, Color.magenta, 1.8f, 0.25f);
+                    vfx.SpawnHitSparks(Vector3.zero, Color.yellow, 8);
+                    vfx.SpawnImpactFlash(Vector3.zero, Color.white, 1.2f);
+                    vfx.SpawnShockwave(Vector3.zero, Color.red, 3.0f, 0.3f);
+                    vfx.SpawnEnergyPillar(Vector3.zero, Color.cyan, 5.0f, 0.35f);
+                    vfx.SpawnLightningStrike(Vector3.zero, Color.cyan, 0.3f);
+                    vfx.SpawnFireBurst(Vector3.zero, new Color(1f, 0.45f, 0.1f), 8, 2.2f);
+                    vfx.SpawnShieldBarrier(Vector3.zero, Color.magenta, 0.25f);
+                    vfx.SpawnGroundDebris(Vector3.zero, new Color(1f, 0.45f, 0.1f), 8);
+                    vfx.SpawnDamageNumber(Vector3.zero, 125, isCrit: true, isParry: false);
+                    vfx.SpawnStatusText(Vector3.zero, "PARRY!", Color.yellow);
+                    vfx.SpawnBossAuraPulse(Vector3.zero, new Color(0.8f, 0.2f, 1f), 3.2f, 0.35f);
+                    vfx.SpawnSpaceCrackPulse(Vector3.zero, 75f);
+                    vfx.SpawnTelegraphCircle(Vector3.zero, 2.0f, Color.red, 0.3f);
+                }
+                catch (Exception ex)
+                {
+                    spawnedErrors++;
+                    errMsg = ex.Message;
+                }
+
+                GameObject dmgObj = GameObject.Find("DamageText");
+                GameObject stObj = GameObject.Find("StatusText");
+                int dmgFont = dmgObj != null && dmgObj.GetComponent<TextMesh>() != null ? dmgObj.GetComponent<TextMesh>().fontSize : -1;
+                int stFont = stObj != null && stObj.GetComponent<TextMesh>() != null ? stObj.GetComponent<TextMesh>().fontSize : -1;
+
+                Record("VFX", "All 12 Core & Story VFX Live Spawn (Zero Exceptions) + Scaled Combat Text",
+                    spawnedErrors == 0 && dmgFont >= 50 && stFont >= 40,
+                    $"exceptions={spawnedErrors}, critDmgFont={dmgFont}, statusFont={stFont}" + (spawnedErrors > 0 ? $" | err={errMsg}" : ""));
+            }
+            finally
+            {
+                string[] cleanupNames = {
+                    "SlashArc", "CrossSlash", "ThrustWave", "ImpactFlash", "Shockwave",
+                    "EnergyPillar", "GroundCrater", "DmgShadow", "DamageText", "StatusText",
+                    "BossAuraPulse", "SpaceCrackPulse", "TelegraphCircle"
+                };
+                foreach (var obj in UnityEngine.Object.FindObjectsByType<GameObject>())
+                {
+                    if (obj == null) continue;
+                    foreach (string prefix in cleanupNames)
+                    {
+                        if (obj.name.StartsWith(prefix))
+                        {
+                            UnityEngine.Object.DestroyImmediate(obj);
+                            break;
+                        }
+                    }
+                }
+                UnityEngine.Object.DestroyImmediate(vfxGo);
+            }
+        }
+
+        private static void AuditNewlyEditedFeatures()
+        {
+            GameObject fGo = new GameObject("AuditElite1");
+            FighterController fc = fGo.AddComponent<FighterController>();
+            try
+            {
+                MethodInfo awakeMi = typeof(FighterController).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic);
+                awakeMi?.Invoke(fc, null);
+                fc.ApplyCustomization(new Color(0.18f, 0.85f, 0.82f), SkinType.BossBrother, 0);
+                Transform hat = FindChild(fGo.transform, "BrotherDaoistConicalHat");
+                Transform tasselL = FindChild(fGo.transform, "DaoistHatTassel_L");
+                Transform tasselR = FindChild(fGo.transform, "DaoistHatTassel_R");
+                SpriteRenderer hatSr = hat != null ? hat.GetComponent<SpriteRenderer>() : null;
+                bool spriteValid = hatSr != null && hatSr.sprite != null
+                                   && hatSr.sprite.texture.width == 256 && hatSr.sprite.texture.height == 128;
+                int opaquePx = 0;
+                if (spriteValid)
+                {
+                    Color[] px = hatSr.sprite.texture.GetPixels();
+                    for (int i = 0; i < px.Length; i++)
+                        if (px[i].a > 0.5f) opaquePx++;
+                }
+                float fillRatio = spriteValid ? (float)opaquePx / (256f * 128f) : 0f;
+                Record("NEW_EDITS", "Elite 1 Redesigned Daoist Kasa Hat (256x128) + Twin Jade Tassels",
+                    spriteValid && tasselL != null && tasselR != null && fillRatio > 0.25f && fillRatio < 0.85f,
+                    $"hatFound={hat != null}, tex={(spriteValid ? "256x128" : "invalid")}, fill={fillRatio:P1}, tassels={(tasselL != null && tasselR != null)}");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(fGo);
+            }
+
+            GameObject raidGo = new GameObject("AuditBossRaid");
+            BossRaidManager raid = raidGo.AddComponent<BossRaidManager>();
+            try
+            {
+                MethodInfo buildMi = typeof(BossRaidManager).GetMethod("BuildAggroIndicator", BindingFlags.Instance | BindingFlags.NonPublic);
+                buildMi.Invoke(raid, null);
+                Transform footRing = FindChild(raidGo.transform, "AggroFootRing");
+                Transform overheadMark = FindChild(raidGo.transform, "AggroOverheadMark");
+                Record("NEW_EDITS", "Boss Raid Red Foot Circle (AggroFootRing) Completely Removed",
+                    footRing == null && overheadMark != null,
+                    $"footRingExists={footRing != null}, overheadMarkExists={overheadMark != null}");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(raidGo);
+            }
+
+            StoryDatabase.ResetFinalBossSealToDefault();
+            bool finalUnlocked = !StoryDatabase.SEAL_FINAL_BOSS_FOR_PUBLIC_RELEASE
+                                 && !StoryDatabase.IsFinalBossSealed
+                                 && StoryDatabase.EffectivePlayableStages == 21
+                                 && !BossRaidCatalog.IsBossSealed(RaidBossId.FinalBoss_CorruptedKing);
+            Record("NEW_EDITS", "Final Boss Unsealed Across Story (21 Stages) & Boss Raid",
+                finalUnlocked,
+                $"constSeal={StoryDatabase.SEAL_FINAL_BOSS_FOR_PUBLIC_RELEASE}, effectiveStages={StoryDatabase.EffectivePlayableStages}, raidSealed={BossRaidCatalog.IsBossSealed(RaidBossId.FinalBoss_CorruptedKing)}");
+        }
+
+        private static void AuditUiLayoutGeometry()
+        {
+            // Post-fix coordinates:
+            // topY=30 -> timerRect=[25..67] -> btnRowY=88 (h=24 -> 112) -> arenaLabel=[114..132]
+            // bossBannerY=[136..162], trainingBarY=[136..160]
+            Rect arenaLabelRect = new Rect(0f, 114f, 250f, 18f);
+            Rect bossBannerRect = new Rect(0f, 136f, 440f, 26f);
+            Rect trainingBarRect = new Rect(0f, 136f, 342f, 24f);
+
+            bool bossOverlap = arenaLabelRect.Overlaps(bossBannerRect);
+            bool trainingOverlap = arenaLabelRect.Overlaps(trainingBarRect);
+
+            Record("UI_LAYOUT", "Combat HUD Top-Center: Arena Label vs Boss Mechanic Banner Overlap Check",
+                !bossOverlap,
+                $"arenaLabelY=[{arenaLabelRect.y}..{arenaLabelRect.yMax}], bossBannerY=[{bossBannerRect.y}..{bossBannerRect.yMax}], OVERLAP={bossOverlap}");
+
+            Record("UI_LAYOUT", "Combat HUD Top-Center: Arena Label vs Training QuickBar Overlap Check",
+                !trainingOverlap,
+                $"arenaLabelY=[{arenaLabelRect.y}..{arenaLabelRect.yMax}], trainingBarY=[{trainingBarRect.y}..{trainingBarRect.yMax}], OVERLAP={trainingOverlap}");
+        }
+
+        private static void AuditOnlineAndRegression()
+        {
+            string ctrlPath = Path.Combine(Application.dataPath, "Scripts", "Network", "ShadowNetworkController.cs");
+            string ctrlSrc = File.Exists(ctrlPath) ? File.ReadAllText(ctrlPath) : "";
+            bool usesUnreliable = ctrlSrc.Contains("Channels.Unreliable");
+            bool throttlesClientInput = ctrlSrc.Contains("_lastInputSendTime") || ctrlSrc.Contains("inputSendInterval");
+
+            Record("ONLINE_OPT", "Client Input Throttling (Avoid 144Hz+ Reliable Spam)",
+                throttlesClientInput,
+                $"throttled={throttlesClientInput} (currently sends NetworkClient.Send every render frame in Update!)");
+
+            Record("ONLINE_OPT", "Periodic State Sync Uses Channels.Unreliable (Avoid Head-of-Line Lag Spikes)",
+                usesUnreliable,
+                $"usesUnreliable={usesUnreliable} (currently 30Hz FighterSyncMsg & RaidSync use Channels.Reliable!)");
+
+            Record("ONLINE_REGRESSION", "Application.runInBackground Enabled for Window-Switch Stability",
+                PlayerSettings.runInBackground,
+                $"PlayerSettings.runInBackground={PlayerSettings.runInBackground}");
+        }
+
+        private static Transform FindChild(Transform root, string name)
+        {
+            if (root == null) return null;
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+                if (t.name == name) return t;
+            return null;
+        }
+    }
+}

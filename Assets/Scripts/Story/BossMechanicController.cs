@@ -1237,7 +1237,7 @@ namespace ShadowFight2D.Story
                 if (_astralTwin != null) _astralTwin.HoldChantPosition(chantR);
 
                 remainingAstralPillars = AstralAncientPillar.ActiveCount;
-                activeMechanicStatusText = $"🌌 VẾT NỨT: {Mathf.RoundToInt(spaceShatterCrackPercent)}%  |  CỘT ĐÁ CỔ: {remainingAstralPillars}/4";
+                activeMechanicStatusText = $"🌌 VẾT NỨT: {Mathf.RoundToInt(spaceShatterCrackPercent)}%  |  CỘT ĐÁ CỔ CÒN: {remainingAstralPillars}/4";
                 activeMechanicStatusColor = spaceShatterCrackPercent >= 70f ? new Color(1f, 0.25f, 0.35f) : new Color(0.75f, 0.52f, 1f);
 
                 if (remainingAstralPillars <= 0)

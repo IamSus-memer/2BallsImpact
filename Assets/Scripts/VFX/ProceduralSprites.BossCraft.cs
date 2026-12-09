@@ -39,11 +39,11 @@ namespace ShadowFight2D.VFX
         }
 
         // ============================================================
-        // 1. ELITE 1 — ĐẠI SƯ HUYNH: DAOIST JADE-GOLD CONICAL HAT
+        // 1. ELITE 1 — ĐẠI SƯ HUYNH: IMPERIAL DAOIST IMMORTAL KASA HAT
         // ============================================================
-        public static Sprite GetDaoistConicalHat(int width = 256, int height = 112)
+        public static Sprite GetDaoistConicalHat(int width = 256, int height = 128)
         {
-            string key = $"boss_craft_daoist_hat_{width}_{height}";
+            string key = $"boss_craft_daoist_hat_v2_{width}_{height}";
             if (_cache.TryGetValue(key, out var cached) && cached != null) return cached;
 
             Texture2D tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
@@ -51,11 +51,12 @@ namespace ShadowFight2D.VFX
             tex.wrapMode = TextureWrapMode.Clamp;
             Color[] px = new Color[width * height];
 
-            Color deepJade = new Color(0.05f, 0.24f, 0.28f, 1f);
-            Color midJade = new Color(0.14f, 0.56f, 0.62f, 1f);
-            Color brightJade = new Color(0.42f, 0.96f, 0.98f, 1f);
-            Color gold = new Color(1.00f, 0.86f, 0.34f, 1f);
-            Color darkEdge = new Color(0.02f, 0.08f, 0.12f, 1f);
+            Color deepLacquer = new Color(0.03f, 0.14f, 0.20f, 1f);
+            Color royalJade = new Color(0.08f, 0.44f, 0.52f, 1f);
+            Color spiritJade = new Color(0.32f, 0.94f, 0.98f, 1f);
+            Color pureGold = new Color(1.00f, 0.84f, 0.30f, 1f);
+            Color burnishedGold = new Color(0.76f, 0.54f, 0.14f, 1f);
+            Color darkEdge = new Color(0.015f, 0.05f, 0.09f, 1f);
 
             for (int y = 0; y < height; y++)
             {
@@ -66,51 +67,116 @@ namespace ShadowFight2D.VFX
                     float ax = Mathf.Abs(nx);
                     int idx = y * width + x;
 
-                    // Sleek curved conical silhouette
-                    float lowerCurve = 0.16f + 0.08f * (1f - ax * ax);
-                    float upperCurve = 0.80f * Mathf.Pow(Mathf.Max(0f, 1f - ax / 0.96f), 0.78f) + 0.18f;
+                    // Sweeping xianxia pagoda-curved kasa brim:
+                    // Gentle downward arch in the center, graceful upturned eave flare near outer tips
+                    float eaveUpturn = 0.085f * Mathf.Pow(Mathf.Clamp01((ax - 0.55f) / 0.43f), 1.8f);
+                    float lowerCurve = 0.16f + 0.09f * (1f - ax * ax) + eaveUpturn;
 
-                    float maskTop = 1f - SmoothStep01(upperCurve - 0.025f, upperCurve + 0.015f, ny);
-                    float maskBot = SmoothStep01(lowerCurve - 0.025f, lowerCurve + 0.015f, ny);
-                    float maskSide = 1f - SmoothStep01(0.93f, 0.97f, ax);
+                    // Two-tier stepped silhouette: sweeping outer brim + raised inner Daoist crown dome
+                    float outerSlope = 0.62f * Mathf.Pow(Mathf.Max(0f, 1f - ax / 0.98f), 1.25f) + 0.21f + eaveUpturn * 0.9f;
+                    float innerDome = ax < 0.44f
+                        ? 0.24f * Mathf.Pow(Mathf.Max(0f, 1f - (ax / 0.44f) * (ax / 0.44f)), 0.72f) + 0.56f
+                        : 0f;
+                    float upperCurve = Mathf.Max(outerSlope, innerDome);
+
+                    float maskTop = 1f - SmoothStep01(upperCurve - 0.022f, upperCurve + 0.014f, ny);
+                    float maskBot = SmoothStep01(lowerCurve - 0.022f, lowerCurve + 0.014f, ny);
+                    float maskSide = 1f - SmoothStep01(0.95f, 0.985f, ax);
                     float hatMask = maskTop * maskBot * maskSide;
 
                     if (hatMask > 0.01f)
                     {
                         float hFrac = Mathf.Clamp01((ny - lowerCurve) / Mathf.Max(0.05f, upperCurve - lowerCurve));
-                        // Woven bamboo radial ribs + horizontal tiers
-                        float rib = 0.5f + 0.5f * Mathf.Sin(ax * 38f + hFrac * 6f);
-                        float tierBand = SmoothStep01(0.18f, 0.22f, hFrac) * (1f - SmoothStep01(0.28f, 0.32f, hFrac));
-                        float bevelShade = Mathf.Lerp(0.75f, 1.18f, 1f - ax * 0.65f) * Mathf.Lerp(0.82f, 1.15f, hFrac);
 
-                        Color col = Color.Lerp(deepJade, midJade, hFrac * 0.75f + rib * 0.22f) * bevelShade;
-                        // Crisp golden band halfway down the cone
-                        if (tierBand > 0.01f) col = Color.Lerp(col, gold, tierBand * 0.88f);
-                        // Crisp luminous jade brim trim along bottom edge
-                        float brimTrim = 1f - SmoothStep01(0.0f, 0.14f, hFrac);
-                        col = Color.Lerp(col, brightJade, brimTrim * 0.85f);
-                        // Dark crisp outer contour
-                        float rimOut = Mathf.Max(1f - SmoothStep01(0f, 0.06f, upperCurve - ny), 1f - SmoothStep01(0f, 0.05f, ny - lowerCurve));
-                        col = Color.Lerp(col, darkEdge, rimOut * 0.45f);
+                        // Fine lacquered radial bamboo ribs + subtle specular sheen across the dome
+                        float rib = 0.5f + 0.5f * Mathf.Sin(ax * 48f + hFrac * 4.5f);
+                        float sheen = Mathf.Exp(-Mathf.Pow((nx + 0.22f) * 2.8f, 2f)) * 0.22f;
+                        float bevelShade = Mathf.Lerp(0.76f, 1.16f, 1f - ax * 0.55f) * Mathf.Lerp(0.84f, 1.18f, hFrac);
+
+                        Color col = Color.Lerp(deepLacquer, royalJade, hFrac * 0.78f + rib * 0.18f) * bevelShade;
+                        col += new Color(sheen * 0.45f, sheen * 0.95f, sheen, 0f);
+
+                        // Tier-1 carved gold cloud-scroll band along the middle of the outer brim
+                        float lowerBand = SmoothStep01(0.24f, 0.28f, hFrac) * (1f - SmoothStep01(0.35f, 0.39f, hFrac));
+                        if (lowerBand > 0.01f)
+                        {
+                            float fret = 0.5f + 0.5f * Mathf.Sin(nx * 42f);
+                            Color bandCol = Color.Lerp(burnishedGold, pureGold, 0.45f + 0.55f * fret);
+                            col = Color.Lerp(col, bandCol, lowerBand * 0.92f);
+                        }
+
+                        // Tier-2 royal gold crown collar ring where inner dome meets brim
+                        float collarDist = Mathf.Abs(ny - 0.56f);
+                        float crownCollar = (1f - SmoothStep01(0.018f, 0.036f, collarDist)) * (1f - SmoothStep01(0.38f, 0.46f, ax));
+                        if (crownCollar > 0.01f)
+                        {
+                            col = Color.Lerp(col, pureGold, crownCollar * 0.95f);
+                        }
+
+                        // Center front golden crest diamond emblem on the upper dome
+                        float emblemDist = Mathf.Abs(nx * 5.2f) + Mathf.Abs((ny - 0.67f) * 7.2f);
+                        float emblemMask = 1f - SmoothStep01(0.45f, 0.58f, emblemDist);
+                        if (emblemMask > 0.01f)
+                        {
+                            Color embCol = emblemDist < 0.22f ? spiritJade : pureGold;
+                            col = Color.Lerp(col, embCol, emblemMask * 0.95f);
+                        }
+
+                        // Luminous spirit-jade brim trim + thin gold inner piping along bottom edge
+                        float brimJade = 1f - SmoothStep01(0.0f, 0.11f, hFrac);
+                        float brimGold = SmoothStep01(0.09f, 0.12f, hFrac) * (1f - SmoothStep01(0.15f, 0.18f, hFrac));
+                        col = Color.Lerp(col, spiritJade, brimJade * 0.90f);
+                        col = Color.Lerp(col, pureGold, brimGold * 0.85f);
+
+                        // Crisp dark lacquer outline for sharp silhouette readability
+                        float rimOut = Mathf.Max(
+                            1f - SmoothStep01(0f, 0.048f, upperCurve - ny),
+                            1f - SmoothStep01(0f, 0.042f, ny - lowerCurve));
+                        col = Color.Lerp(col, darkEdge, rimOut * 0.58f);
                         col.a = hatMask;
                         BlendPixel(px, idx, col);
                     }
 
-                    // Golden Lotus Finial Spire at top apex (nx near 0, ny 0.76..0.98)
-                    float finialDist = Mathf.Sqrt((nx * 6.5f) * (nx * 6.5f) + ((ny - 0.86f) * 4.5f) * ((ny - 0.86f) * 4.5f));
-                    float finialA = 1f - SmoothStep01(0.45f, 0.65f, finialDist);
-                    if (finialA > 0.01f)
+                    // 3-Petal Golden Lotus Crown + Luminous Jade Spirit Orb at Apex (ny 0.74..0.99)
+                    // Center lotus spire petal
+                    float cpX = nx * 7.2f;
+                    float cpY = (ny - 0.85f) * 6.8f;
+                    float centerPetal = Mathf.Sqrt(cpX * cpX + cpY * cpY * 0.55f);
+                    float cpMask = (1f - SmoothStep01(0.42f, 0.56f, centerPetal)) * SmoothStep01(0.75f, 0.79f, ny);
+                    if (cpMask > 0.01f)
                     {
-                        Color fc = Color.Lerp(gold, Color.white, Mathf.Clamp01(1f - finialDist * 1.4f) * 0.55f);
-                        fc.a = finialA;
-                        BlendPixel(px, idx, fc);
+                        Color lc = Color.Lerp(burnishedGold, pureGold, Mathf.Clamp01(1f - centerPetal));
+                        lc.a = cpMask;
+                        BlendPixel(px, idx, lc);
+                    }
+
+                    // Left & Right splayed lotus petals
+                    float spX = (ax - 0.095f) * 8.5f;
+                    float spY = (ny - 0.81f) * 7.8f;
+                    float sidePetal = Mathf.Sqrt((spX - spY * 0.35f) * (spX - spY * 0.35f) + spY * spY * 0.65f);
+                    float spMask = (1f - SmoothStep01(0.36f, 0.50f, sidePetal)) * SmoothStep01(0.74f, 0.78f, ny);
+                    if (spMask > 0.01f)
+                    {
+                        Color slc = Color.Lerp(burnishedGold, pureGold, Mathf.Clamp01(1f - sidePetal));
+                        slc.a = spMask;
+                        BlendPixel(px, idx, slc);
+                    }
+
+                    // Luminous Jade Spirit Jewel cradled inside the Lotus Crown
+                    float orbDist = Mathf.Sqrt((nx * 10.5f) * (nx * 10.5f) + ((ny - 0.88f) * 9.0f) * ((ny - 0.88f) * 9.0f));
+                    float orbMask = 1f - SmoothStep01(0.34f, 0.48f, orbDist);
+                    if (orbMask > 0.01f)
+                    {
+                        Color jc = Color.Lerp(spiritJade, Color.white, Mathf.Clamp01(1f - orbDist * 2.1f) * 0.75f);
+                        jc.a = orbMask;
+                        BlendPixel(px, idx, jc);
                     }
                 }
             }
 
             tex.SetPixels(px);
             tex.Apply();
-            var spr = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.25f), 100f);
+            var spr = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.24f), 100f);
             _cache[key] = spr;
             return spr;
         }
