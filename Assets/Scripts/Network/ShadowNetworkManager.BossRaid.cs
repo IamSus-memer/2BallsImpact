@@ -860,7 +860,8 @@ namespace ShadowFight2D.Network
         private void OnClientReceiveRaidVfxEvent(RaidVfxEventMsg msg)
         {
             if (NetworkServer.active) return;
-            if (BossRaidManager.IsRaidActiveGlobal)
+            // Enabled for BOTH Online Boss Raid AND Online PvP 1v1 so Client/Member machines see 100% of VFX!
+            if (BossRaidManager.IsRaidActiveGlobal || !isBossRaidNetworkSession)
             {
                 BossRaidNetworkBridge.ApplyVfxEvent(msg);
             }
@@ -869,7 +870,7 @@ namespace ShadowFight2D.Network
         private void OnClientReceiveRaidSoundEvent(RaidSoundEventMsg msg)
         {
             if (NetworkServer.active) return;
-            if (BossRaidManager.IsRaidActiveGlobal)
+            if (BossRaidManager.IsRaidActiveGlobal || !isBossRaidNetworkSession)
             {
                 BossRaidNetworkBridge.ApplySoundEvent(msg);
             }
@@ -878,7 +879,7 @@ namespace ShadowFight2D.Network
         private void OnClientReceiveRaidWorldEntitySync(RaidWorldEntitySyncMsg msg)
         {
             if (NetworkServer.active) return;
-            if (BossRaidManager.IsRaidActiveGlobal)
+            if (BossRaidManager.IsRaidActiveGlobal || !isBossRaidNetworkSession)
             {
                 BossRaidNetworkBridge.ApplyWorldEntitySync(msg);
             }

@@ -1066,6 +1066,7 @@ namespace ShadowFight2D.Network
         {
             base.OnClientDisconnect();
             Debug.Log("[ShadowNetwork] Disconnected from server.");
+            BossRaidNetworkBridge.ClearAllClientProxies();
 
             if (isBossRaidNetworkSession)
             {
@@ -1339,36 +1340,10 @@ namespace ShadowFight2D.Network
 
         private void OnClientReceiveCombatAction(CombatActionMsg msg)
         {
+            // All authoritative combat VFX (slashes, skills, hit sparks, parry, damage numbers) and SFX
+            // are now broadcast directly from Host via BossRaidNetworkBridge (RaidVfxEventMsg & RaidSoundEventMsg)
+            // for BOTH Online PvP 1v1 and Online Boss Raid — no duplicate legacy spawn needed here.
             if (NetworkServer.active) return;
-
-            int myId = assignedLocalPlayerId;
-            if (msg.sourcePlayerId == myId) return;
-
-            if (msg.actionType == 0) // Normal Attack
-            {
-                ProceduralAudio.Play(SoundType.SwingLight, 0.7f);
-            }
-            else if (msg.actionType == 1) // Heavy Attack
-            {
-                ProceduralAudio.Play(SoundType.SwingHeavy, 0.85f);
-            }
-            else if (msg.actionType == 4) // Parry
-            {
-                ProceduralAudio.Play(SoundType.Parry, 1f);
-                VFX.ShadowVFXManager.Instance.SpawnHitSparks(msg.position, Color.yellow, 22);
-            }
-            else if (msg.actionType == 5) // Dash
-            {
-                ProceduralAudio.Play(SoundType.Dash, 0.8f);
-            }
-            else if (msg.actionType == 6) // Damage
-            {
-                VFX.ShadowVFXManager.Instance.SpawnHitSparks(msg.position, msg.isHeavy ? Color.red : Color.cyan, msg.isHeavy ? 16 : 8);
-                if (msg.damage > 0)
-                {
-                    VFX.ShadowVFXManager.Instance.SpawnDamageNumber(msg.position, msg.damage, msg.damage > 100);
-                }
-            }
         }
 
         private void OnClientReceiveMatchState(MatchStateMsg msg)

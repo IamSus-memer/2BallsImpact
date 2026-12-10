@@ -596,6 +596,83 @@ namespace ShadowFight2D.Editor
             Record("ONLINE_REGRESSION", "Application.runInBackground Enabled for Window-Switch Stability",
                 PlayerSettings.runInBackground,
                 $"PlayerSettings.runInBackground={PlayerSettings.runInBackground}");
+
+            // Verify ALL 14 core combat VFX kinds execute cleanly through BossRaidNetworkBridge.ApplyVfxEvent on Client
+            ShadowVFXManager vfx = ShadowVFXManager.Instance;
+            GameObject vfxGo = vfx != null ? vfx.gameObject : null;
+            GameObject projGo = new GameObject("ClientProjSource");
+            Combat.CombatProjectile proj = projGo.AddComponent<Combat.CombatProjectile>();
+            proj.trailColor = new Color(0.1f, 0.9f, 1f);
+            proj.hitRadius = 0.55f;
+            proj.isPiercing = true;
+            proj.transform.position = new Vector3(3.5f, 1.2f, 0f);
+            typeof(Combat.CombatProjectile).GetMethod("OnEnable", BindingFlags.Instance | BindingFlags.NonPublic)?.Invoke(proj, null);
+            try
+            {
+                byte[] coreKinds = {
+                    RaidVfxKind.SlashArc, RaidVfxKind.CrossSlash, RaidVfxKind.ImpactFlash,
+                    RaidVfxKind.HitSparks, RaidVfxKind.EnergyPillar, RaidVfxKind.LightningStrike,
+                    RaidVfxKind.FireBurst, RaidVfxKind.SkillChargingSigil, RaidVfxKind.EnergyConvergence,
+                    RaidVfxKind.ShieldBarrier, RaidVfxKind.Afterimage, RaidVfxKind.GroundDebris,
+                    RaidVfxKind.DustCloud, RaidVfxKind.TeleportEffect
+                };
+                int appliedOk = 0;
+                foreach (byte k in coreKinds)
+                {
+                    BossRaidNetworkBridge.ApplyVfxEvent(new RaidVfxEventMsg
+                    {
+                        vfxKind = k,
+                        posA = Vector2.zero,
+                        posB = new Vector2(1f, 1f),
+                        color = Color.cyan,
+                        intParam = 1,
+                        param1 = 1.2f,
+                        param2 = 0.2f
+                    });
+                    appliedOk++;
+                }
+
+                // Verify CombatProjectile -> WorldEntitySyncMsg -> Client Visual Proxy lifecycle
+                RaidWorldEntitySyncMsg snap = BossRaidNetworkBridge.BuildWorldEntitySyncMsg();
+                bool capturedProj = snap.entities != null && snap.entities.Length > 0
+                    && Array.Exists(snap.entities, e => e.kind == RaidWorldEntityKind.CombatProjectile);
+                BossRaidNetworkBridge.ApplyWorldEntitySync(snap);
+                int proxiesWhileAlive = BossRaidNetworkBridge.ActiveClientProxyCount;
+
+                UnityEngine.Object.DestroyImmediate(projGo);
+                projGo = null;
+                RaidWorldEntitySyncMsg emptySnap = BossRaidNetworkBridge.BuildWorldEntitySyncMsg();
+                BossRaidNetworkBridge.ApplyWorldEntitySync(emptySnap);
+                int proxiesAfterDestroy = BossRaidNetworkBridge.ActiveClientProxyCount;
+
+                Record("ONLINE_VFX", "Client Receives All 14 Core Combat VFX + Flying CombatProjectile Visual Proxy",
+                    appliedOk == coreKinds.Length && capturedProj && proxiesWhileAlive >= 1 && proxiesAfterDestroy == 0,
+                    $"coreVfxApplied={appliedOk}/{coreKinds.Length}, capturedProj={capturedProj}, proxiesAlive={proxiesWhileAlive}, proxiesAfterClear={proxiesAfterDestroy}");
+            }
+            finally
+            {
+                BossRaidNetworkBridge.ClearAllClientProxies();
+                if (projGo != null) UnityEngine.Object.DestroyImmediate(projGo);
+                string[] cleanupNames = {
+                    "SlashLayer", "ImpactBurst", "ImpactCore", "SparkStreak", "SparkDot",
+                    "EnergyPillar", "LightningStrike", "FlameTongue", "SkillChargingSigil",
+                    "ConvergenceMote", "ShieldBarrierVFX", "DashGhost", "GroundDebris", "DustPuff",
+                    "Shockwave"
+                };
+                foreach (var obj in UnityEngine.Object.FindObjectsByType<GameObject>())
+                {
+                    if (obj == null) continue;
+                    foreach (string prefix in cleanupNames)
+                    {
+                        if (obj.name.StartsWith(prefix))
+                        {
+                            UnityEngine.Object.DestroyImmediate(obj);
+                            break;
+                        }
+                    }
+                }
+                UnityEngine.Object.DestroyImmediate(vfxGo);
+            }
         }
 
         private static Transform FindChild(Transform root, string name)

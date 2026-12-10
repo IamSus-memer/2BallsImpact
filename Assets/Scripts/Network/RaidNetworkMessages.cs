@@ -183,6 +183,21 @@ namespace ShadowFight2D.Network
         public const byte WindFlightTelegraph = 24;
         public const byte VerticalMagmaTelegraph = 25;
         public const byte ForgeMagmaGeyser = 26;
+        // Core Combat VFX (synced to ALL Clients in Online Boss Raid & Online PvP 1v1)
+        public const byte SlashArc = 27;
+        public const byte CrossSlash = 28;
+        public const byte ImpactFlash = 29;
+        public const byte HitSparks = 30;
+        public const byte EnergyPillar = 31;
+        public const byte LightningStrike = 32;
+        public const byte FireBurst = 33;
+        public const byte SkillChargingSigil = 34;
+        public const byte EnergyConvergence = 35;
+        public const byte ShieldBarrier = 36;
+        public const byte Afterimage = 37;
+        public const byte GroundDebris = 38;
+        public const byte DustCloud = 39;
+        public const byte TeleportEffect = 40;
     }
 
     public struct RaidVfxEventMsg : NetworkMessage
@@ -217,6 +232,7 @@ namespace ShadowFight2D.Network
         public const byte BloodmoonSword = 8;
         public const byte AstralAnomaly = 9;
         public const byte EventHorizon = 10;
+        public const byte CombatProjectile = 11;
     }
 
     public struct RaidWorldEntityNet

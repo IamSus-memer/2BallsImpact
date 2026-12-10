@@ -14,7 +14,7 @@ namespace ShadowFight2D.Network
         public float syncInterval = 0.033f; // ~30Hz state sync
         public float inputSendInterval = 0.033f; // ~30Hz continuous input throttle (discrete actions send immediately)
         public float raidBossStateInterval = 0.066f; // ~15Hz Boss Raid state sync
-        public float raidEntitySyncInterval = 0.10f; // ~10Hz Persistent Boss Entity visual proxies
+        public float raidEntitySyncInterval = 0.05f; // ~20Hz Persistent World Entity & Flying Projectile visual proxies
         private float _lastSyncTime = 0f;
         private float _lastInputSendTime = 0f;
         private float _lastSentH = 0f;
@@ -72,6 +72,19 @@ namespace ShadowFight2D.Network
                     }
                 }
             }
+
+            // 3. Sync flying projectiles & persistent hazards (e.g. DarkSurge, Arrows, Wormhole, Lava) to Online PvP Clients (~20Hz Unreliable)
+            if (NetworkServer.active && Time.time - _lastRaidEntitySyncTime >= raidEntitySyncInterval)
+            {
+                bool inMatch = FightHUD.Instance == null
+                    || FightHUD.Instance.matchState == MatchState.Fighting
+                    || FightHUD.Instance.matchState == MatchState.RoundIntro;
+                if (inMatch)
+                {
+                    _lastRaidEntitySyncTime = Time.time;
+                    BossRaidNetworkBridge.BroadcastWorldEntitySync();
+                }
+            }
         }
 
         private void SendClientInputsToHost()
@@ -99,11 +112,12 @@ namespace ShadowFight2D.Network
             bool skill2 = InputHelper.IsKeyDown(KeyCode.I) || InputHelper.IsKeyDown(KeyCode.Keypad5) || InputHelper.IsKeyDown(KeyCode.Y);
             bool block = InputHelper.IsKey(KeyCode.L) || InputHelper.IsKey(KeyCode.Keypad3) || InputHelper.IsKey(KeyCode.M);
 
-            // Execute input locally for instant client responsiveness (zero-input-lag feel)
+            // Execute movement/jump/block locally for instant zero-input-lag feel;
+            // discrete attacks/skills/dash run authoritatively on Host & broadcast exact VFX/SFX/Projectiles back to Client (prevents duplicate local VFX)
             FighterController localFighter = myPlayerId == 1 ? GameManager.Instance.player1 : GameManager.Instance.player2;
             if (localFighter != null && localFighter.controlType == ControlType.Human)
             {
-                localFighter.ExecuteNetworkInputs(horizontal, vertical, jump, dash, attack, heavy, skill1, skill2, block);
+                localFighter.ExecuteNetworkInputs(horizontal, vertical, jump, false, false, false, false, false, block);
             }
 
             // Smart Input Throttling: discrete actions or axis/block changes send immediately via Reliable;

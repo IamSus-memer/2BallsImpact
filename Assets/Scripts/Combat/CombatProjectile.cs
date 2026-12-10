@@ -8,6 +8,11 @@ namespace ShadowFight2D.Combat
 {
     public class CombatProjectile : MonoBehaviour
     {
+        public static readonly System.Collections.Generic.List<CombatProjectile> ActiveProjectiles =
+            new System.Collections.Generic.List<CombatProjectile>(16);
+        private static int _nextNetEntityId = 900000;
+
+        public int NetworkEntityId { get; private set; }
         public FighterController owner;
         public Vector2 velocity;
         public int damage = 40;
@@ -24,6 +29,28 @@ namespace ShadowFight2D.Combat
         private float _spawnTime;
         private float _lastHitTime = -10f;
         private float _trailTimer = 0f;
+
+        private void Awake()
+        {
+            NetworkEntityId = ++_nextNetEntityId;
+        }
+
+        private void OnEnable()
+        {
+            if (NetworkEntityId == 0) NetworkEntityId = ++_nextNetEntityId;
+            if (!ActiveProjectiles.Contains(this))
+                ActiveProjectiles.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            ActiveProjectiles.Remove(this);
+        }
+
+        private void OnDestroy()
+        {
+            ActiveProjectiles.Remove(this);
+        }
 
         private void Start()
         {

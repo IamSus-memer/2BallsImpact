@@ -120,6 +120,9 @@ namespace ShadowFight2D.VFX
         // ==================================================
         public void SpawnSlashArc(Vector3 position, int facingDir, float angleZ, Color color, float scale = 1.6f, float duration = 0.18f, float sweepAngle = 45f)
         {
+            using var _raidVfx = Network.BossRaidNetworkBridge.CanHostBroadcast
+                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.SlashArc, posA = position, posB = new Vector2(angleZ, sweepAngle), color = color, intParam = facingDir, param1 = scale, param2 = duration }, Mirror.Channels.Unreliable)
+                : default;
             Sprite kenneySlash = ArtAssetLoader.LoadKenneyVfxSprite("slash_02") ?? ProceduralSprites.GetSlashCrescent(128);
             Sprite kenneyCore = ArtAssetLoader.LoadKenneyVfxSprite("slash_04") ?? ProceduralSprites.GetSlashStreak(192, 48);
             // Kenney 512x512 PNGs import at 100 PPU (5.12m world size); normalize to 1.0m unit scale so arcs fit weapon reach cleanly.
@@ -178,6 +181,9 @@ namespace ShadowFight2D.VFX
         // ==================================================
         public void SpawnCrossSlash(Vector3 position, int facingDir, Color color, float scale = 2.4f, float duration = 0.28f)
         {
+            using var _raidVfx = Network.BossRaidNetworkBridge.CanHostBroadcast
+                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.CrossSlash, posA = position, color = color, intParam = facingDir, param1 = scale, param2 = duration }, Mirror.Channels.Unreliable)
+                : default;
             SpawnSlashArc(position, facingDir, 35f, color, scale, duration, -75f);
             SpawnSlashArc(position, facingDir, -35f, Color.Lerp(color, Color.white, 0.35f), scale * 0.88f, duration, 75f);
             SpawnImpactFlash(position, color, scale * 0.65f);
@@ -189,6 +195,9 @@ namespace ShadowFight2D.VFX
         // ==================================================
         public void SpawnImpactFlash(Vector3 position, Color color, float scale = 2.2f)
         {
+            using var _raidVfx = Network.BossRaidNetworkBridge.CanHostBroadcast
+                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.ImpactFlash, posA = position, color = color, param1 = scale }, Mirror.Channels.Unreliable)
+                : default;
             float compactScale = scale * 0.68f;
             GameObject burst = new GameObject("ImpactBurst");
             burst.transform.position = position;
@@ -235,6 +244,9 @@ namespace ShadowFight2D.VFX
         // ==================================================
         public void SpawnHitSparks(Vector3 position, Color color, int count = 8)
         {
+            using var _raidVfx = Network.BossRaidNetworkBridge.CanHostBroadcast
+                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.HitSparks, posA = position, color = color, intParam = count }, Mirror.Channels.Unreliable)
+                : default;
             int streaks = Mathf.CeilToInt(count * 0.65f);
             for (int i = 0; i < streaks; i++)
             {
@@ -369,6 +381,9 @@ namespace ShadowFight2D.VFX
         // ==================================================
         public void SpawnEnergyPillar(Vector3 position, Color color, float height = 6f, float duration = 0.45f)
         {
+            using var _raidVfx = Network.BossRaidNetworkBridge.CanHostBroadcast
+                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.EnergyPillar, posA = position, color = color, param1 = height, param2 = duration }, Mirror.Channels.Unreliable)
+                : default;
             GameObject root = new GameObject("EnergyPillar");
             root.transform.position = position;
 
@@ -448,6 +463,9 @@ namespace ShadowFight2D.VFX
         // ==================================================
         public void SpawnLightningStrike(Vector3 target, Color color, float duration = 0.22f)
         {
+            using var _raidVfx = Network.BossRaidNetworkBridge.CanHostBroadcast
+                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.LightningStrike, posA = target, color = color, param1 = duration }, Mirror.Channels.Unreliable)
+                : default;
             Vector3 origin = target + Vector3.up * 7f;
             GameObject root = new GameObject("LightningStrike");
             root.transform.position = (origin + target) * 0.5f;
@@ -500,6 +518,9 @@ namespace ShadowFight2D.VFX
         // ==================================================
         public void SpawnFireBurst(Vector3 position, Color color, int count = 8, float scale = 1f)
         {
+            using var _raidVfx = Network.BossRaidNetworkBridge.CanHostBroadcast
+                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.FireBurst, posA = position, color = color, intParam = count, param1 = scale }, Mirror.Channels.Unreliable)
+                : default;
             for (int i = 0; i < count; i++)
             {
                 float angle = (360f / count) * i + Random.Range(-18f, 18f);
@@ -551,6 +572,9 @@ namespace ShadowFight2D.VFX
         // ==================================================
         public void SpawnSkillChargingSigil(Vector3 position, Color color, float duration = 0.4f)
         {
+            using var _raidVfx = Network.BossRaidNetworkBridge.CanHostBroadcast
+                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.SkillChargingSigil, posA = position, color = color, param1 = duration }, Mirror.Channels.Unreliable)
+                : default;
             GameObject sigil = new GameObject("SkillChargingSigil");
             sigil.transform.position = position;
             sigil.transform.localScale = new Vector3(2.5f, 0.95f, 1f);
@@ -597,6 +621,9 @@ namespace ShadowFight2D.VFX
         // ==================================================
         public void SpawnEnergyConvergence(Vector3 center, Color color, int count = 8)
         {
+            using var _raidVfx = Network.BossRaidNetworkBridge.CanHostBroadcast
+                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.EnergyConvergence, posA = center, color = color, intParam = count }, Mirror.Channels.Unreliable)
+                : default;
             for (int i = 0; i < count; i++)
             {
                 float angle = (360f / count) * i + Random.Range(-15f, 15f);
@@ -642,6 +669,9 @@ namespace ShadowFight2D.VFX
         // ==================================================
         public void SpawnShieldBarrier(Vector3 position, Color color, float duration = 0.85f)
         {
+            using var _raidVfx = Network.BossRaidNetworkBridge.CanHostBroadcast
+                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.ShieldBarrier, posA = position, color = color, param1 = duration }, Mirror.Channels.Unreliable)
+                : default;
             GameObject shield = new GameObject("ShieldBarrierVFX");
             shield.transform.position = position;
             shield.transform.localScale = Vector3.one * 2.2f;
@@ -764,6 +794,9 @@ namespace ShadowFight2D.VFX
         // ==================================================
         public void SpawnAfterimage(Vector3 position, Quaternion rotation, Vector3 scale, Color color, float lifetime = 0.25f)
         {
+            using var _raidVfx = Network.BossRaidNetworkBridge.CanHostBroadcast
+                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.Afterimage, posA = position, posB = new Vector2(scale.x, scale.y), color = color, param1 = lifetime, param2 = rotation.eulerAngles.z }, Mirror.Channels.Unreliable)
+                : default;
             GameObject ghost = new GameObject("DashGhost");
             ghost.transform.position = position;
             ghost.transform.rotation = rotation;
@@ -804,6 +837,9 @@ namespace ShadowFight2D.VFX
         // ==================================================
         public void SpawnGroundDebris(Vector3 position, Color color, int count = 10)
         {
+            using var _raidVfx = Network.BossRaidNetworkBridge.CanHostBroadcast
+                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.GroundDebris, posA = position, color = color, intParam = count }, Mirror.Channels.Unreliable)
+                : default;
             for (int i = 0; i < count; i++)
             {
                 GameObject rock = new GameObject("GroundDebris");
@@ -848,6 +884,9 @@ namespace ShadowFight2D.VFX
         // ==================================================
         public void SpawnDustCloud(Vector3 position, Color color, int puffs = 5)
         {
+            using var _raidVfx = Network.BossRaidNetworkBridge.CanHostBroadcast
+                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.DustCloud, posA = position, color = color, intParam = puffs }, Mirror.Channels.Unreliable)
+                : default;
             for (int i = 0; i < puffs; i++)
             {
                 float delay = i * 0.04f;
@@ -888,6 +927,9 @@ namespace ShadowFight2D.VFX
         // ==================================================
         public void SpawnTeleportEffect(Vector3 position, Color color)
         {
+            using var _raidVfx = Network.BossRaidNetworkBridge.CanHostBroadcast
+                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.TeleportEffect, posA = position, color = color }, Mirror.Channels.Unreliable)
+                : default;
             for (int i = 0; i < 3; i++)
             {
                 float delay = i * 0.05f;

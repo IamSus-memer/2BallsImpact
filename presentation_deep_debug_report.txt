@@ -1,5 +1,5 @@
 ﻿=== SHADOW FIGHT: DUEL OF SPHERES — LIVE UNITY COMPREHENSIVE DEBUG & UI CLIPPING AUDIT ===
-Unity Version: 6000.5.9f1 | Font: LegacyRuntime | Date: 2026-12-09 22:54:50
+Unity Version: 6000.5.9f1 | Font: LegacyRuntime | Date: 2026-12-10 13:39:39
 
 [PASS][ARENAS] All 8 Arenas Live Build & Integrity — ok=8/8, nullSprites=0, nanTransforms=0, zeroColliders=0
 [PASS][ARENAS] Map 3 (VolcanicCanyon) 5 Platforms Non-Overlapping & Clean — platforms=5, overlap=False
@@ -16,7 +16,8 @@ Unity Version: 6000.5.9f1 | Font: LegacyRuntime | Date: 2026-12-09 22:54:50
 [PASS][ONLINE_OPT] Client Input Throttling (Avoid 144Hz+ Reliable Spam) — throttled=True (currently sends NetworkClient.Send every render frame in Update!)
 [PASS][ONLINE_OPT] Periodic State Sync Uses Channels.Unreliable (Avoid Head-of-Line Lag Spikes) — usesUnreliable=True (currently 30Hz FighterSyncMsg & RaidSync use Channels.Reliable!)
 [PASS][ONLINE_REGRESSION] Application.runInBackground Enabled for Window-Switch Stability — PlayerSettings.runInBackground=True
+[PASS][ONLINE_VFX] Client Receives All 14 Core Combat VFX + Flying CombatProjectile Visual Proxy — coreVfxApplied=14/14, capturedProj=True, proxiesAlive=1, proxiesAfterClear=0
 
 === EXHAUSTIVE UI TEXT-CLIPPING FINDINGS (0 TOTAL) ===
 
-=== SUMMARY: PASS=15, WARN=0, FAIL=0, UI_CLIPS=0 ===
+=== SUMMARY: PASS=16, WARN=0, FAIL=0, UI_CLIPS=0 ===

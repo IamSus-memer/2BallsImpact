@@ -34,8 +34,14 @@ namespace ShadowFight2D.Network
             !IsSuppressingBroadcast
             && NetworkServer.active
             && ShadowNetworkManager.Instance != null
-            && ShadowNetworkManager.Instance.isBossRaidNetworkSession
-            && BossRaidManager.IsRaidActiveGlobal;
+            && ShadowNetworkManager.Instance.IsNetworkActive
+            && (
+                (ShadowNetworkManager.Instance.isBossRaidNetworkSession && BossRaidManager.IsRaidActiveGlobal)
+                || (!ShadowNetworkManager.Instance.isBossRaidNetworkSession
+                    && (UI.FightHUD.Instance == null
+                        || UI.FightHUD.Instance.matchState == Core.MatchState.Fighting
+                        || UI.FightHUD.Instance.matchState == Core.MatchState.RoundIntro))
+            );
 
         private static readonly Dictionary<int, ClientEntityProxy> _clientProxies = new Dictionary<int, ClientEntityProxy>();
         private static readonly HashSet<int> _seenIdsScratch = new HashSet<int>();
@@ -69,18 +75,18 @@ namespace ShadowFight2D.Network
             }
         }
 
-        public static VfxBroadcastScope BroadcastVfxScoped(RaidVfxEventMsg msg)
+        public static VfxBroadcastScope BroadcastVfxScoped(RaidVfxEventMsg msg, int channelId = Channels.Reliable)
         {
             if (!CanHostBroadcast) return default;
-            NetworkServer.SendToAll(msg);
+            NetworkServer.SendToAll(msg, channelId);
             IsSuppressingBroadcast = true;
             return new VfxBroadcastScope(true);
         }
 
-        public static void BroadcastVfx(RaidVfxEventMsg msg)
+        public static void BroadcastVfx(RaidVfxEventMsg msg, int channelId = Channels.Reliable)
         {
             if (!CanHostBroadcast) return;
-            NetworkServer.SendToAll(msg);
+            NetworkServer.SendToAll(msg, channelId);
         }
 
         public static void BroadcastSound(SoundType sound, float volume, float pitch)
@@ -203,6 +209,48 @@ namespace ShadowFight2D.Network
                     case RaidVfxKind.ForgeMagmaGeyser:
                         vfx.SpawnForgeMagmaGeyser(pA, msg.posB.y > 0f ? msg.posB.y : 8.5f, msg.posB.x > 0f ? msg.posB.x : 2.1f, msg.param1 > 0f ? msg.param1 : 0.65f);
                         break;
+                    case RaidVfxKind.SlashArc:
+                        vfx.SpawnSlashArc(pA, msg.intParam != 0 ? msg.intParam : 1, msg.posB.x, msg.color, msg.param1 > 0f ? msg.param1 : 1.6f, msg.param2 > 0f ? msg.param2 : 0.18f, Mathf.Abs(msg.posB.y) > 0.01f ? msg.posB.y : 45f);
+                        break;
+                    case RaidVfxKind.CrossSlash:
+                        vfx.SpawnCrossSlash(pA, msg.intParam != 0 ? msg.intParam : 1, msg.color, msg.param1 > 0f ? msg.param1 : 2.4f, msg.param2 > 0f ? msg.param2 : 0.28f);
+                        break;
+                    case RaidVfxKind.ImpactFlash:
+                        vfx.SpawnImpactFlash(pA, msg.color, msg.param1 > 0f ? msg.param1 : 2.2f);
+                        break;
+                    case RaidVfxKind.HitSparks:
+                        vfx.SpawnHitSparks(pA, msg.color, msg.intParam > 0 ? msg.intParam : 8);
+                        break;
+                    case RaidVfxKind.EnergyPillar:
+                        vfx.SpawnEnergyPillar(pA, msg.color, msg.param1 > 0f ? msg.param1 : 6f, msg.param2 > 0f ? msg.param2 : 0.45f);
+                        break;
+                    case RaidVfxKind.LightningStrike:
+                        vfx.SpawnLightningStrike(pA, msg.color, msg.param1 > 0f ? msg.param1 : 0.22f);
+                        break;
+                    case RaidVfxKind.FireBurst:
+                        vfx.SpawnFireBurst(pA, msg.color, msg.intParam > 0 ? msg.intParam : 8, msg.param1 > 0f ? msg.param1 : 1f);
+                        break;
+                    case RaidVfxKind.SkillChargingSigil:
+                        vfx.SpawnSkillChargingSigil(pA, msg.color, msg.param1 > 0f ? msg.param1 : 0.4f);
+                        break;
+                    case RaidVfxKind.EnergyConvergence:
+                        vfx.SpawnEnergyConvergence(pA, msg.color, msg.intParam > 0 ? msg.intParam : 8);
+                        break;
+                    case RaidVfxKind.ShieldBarrier:
+                        vfx.SpawnShieldBarrier(pA, msg.color, msg.param1 > 0f ? msg.param1 : 0.85f);
+                        break;
+                    case RaidVfxKind.Afterimage:
+                        vfx.SpawnAfterimage(pA, Quaternion.Euler(0f, 0f, msg.param2), new Vector3(msg.posB.x != 0f ? msg.posB.x : 1f, msg.posB.y != 0f ? msg.posB.y : 1f, 1f), msg.color, msg.param1 > 0f ? msg.param1 : 0.25f);
+                        break;
+                    case RaidVfxKind.GroundDebris:
+                        vfx.SpawnGroundDebris(pA, msg.color, msg.intParam > 0 ? msg.intParam : 10);
+                        break;
+                    case RaidVfxKind.DustCloud:
+                        vfx.SpawnDustCloud(pA, msg.color, msg.intParam > 0 ? msg.intParam : 5);
+                        break;
+                    case RaidVfxKind.TeleportEffect:
+                        vfx.SpawnTeleportEffect(pA, msg.color);
+                        break;
                 }
             }
             finally
@@ -220,6 +268,31 @@ namespace ShadowFight2D.Network
             _snapshotScratch.Clear();
             StoryTargetRegistry.AppendAllRaidEntitySnapshots(_snapshotScratch);
             StoryHealOrb.AppendRaidEntitySnapshots(_snapshotScratch);
+
+            // Sync all active flying CombatProjectiles (Hadoken, Arrows, Wind Blades, Cyber Waves, Celestial Rings)
+            var projs = Combat.CombatProjectile.ActiveProjectiles;
+            for (int i = projs.Count - 1; i >= 0; i--)
+            {
+                var p = projs[i];
+                if (p == null)
+                {
+                    projs.RemoveAt(i);
+                    continue;
+                }
+                Color32 c32 = p.trailColor;
+                int packedRgb = (c32.r << 16) | (c32.g << 8) | c32.b;
+                _snapshotScratch.Add(new RaidWorldEntityNet
+                {
+                    entityId = p.NetworkEntityId,
+                    kind = RaidWorldEntityKind.CombatProjectile,
+                    position = p.transform.position,
+                    rotZ = p.transform.eulerAngles.z,
+                    radius = Mathf.Max(0.28f, p.hitRadius),
+                    hp = packedRgb,
+                    maxHp = 0,
+                    flags = (byte)(p.isPiercing ? 1 : 0)
+                });
+            }
 
             return new RaidWorldEntitySyncMsg
             {
@@ -363,9 +436,34 @@ namespace ShadowFight2D.Network
                     proxy.mainSr = AddWorldSprite(root.transform, "HorizonCore", ProceduralSprites.GetCircle(64), Vector3.zero, 1.4f, 1.4f, new Color(0.02f, 0.02f, 0.04f, 0.96f), 21);
                     AddWorldSprite(root.transform, "HorizonRim", ProceduralSprites.GetRing(128, 0.16f), Vector3.zero, 1.95f, 1.95f, new Color(0.96f, 0.72f, 0.25f, 0.98f), 22);
                     break;
+
+                case RaidWorldEntityKind.CombatProjectile:
+                    Color projCol = UnpackRgbColor(e.hp);
+                    float d = Mathf.Clamp(e.radius * 2.1f, 0.65f, 2.2f);
+                    if (e.flags == 1)
+                    {
+                        // Piercing bolt / arrow / wave visual
+                        proxy.mainSr = AddWorldSprite(root.transform, "ProjStreak", ProceduralSprites.GetEnergyStreak(128, 24), Vector3.zero, d * 1.85f, d * 0.58f, projCol, 20);
+                        AddWorldSprite(root.transform, "ProjCore", ProceduralSprites.GetDiamondStar(64), Vector3.zero, d * 0.72f, d * 0.72f, Color.white, 21);
+                    }
+                    else
+                    {
+                        // Energy orb / fireball / blast visual
+                        proxy.mainSr = AddWorldSprite(root.transform, "ProjHalo", ProceduralSprites.GetGlowHalo(64), Vector3.zero, d * 1.75f, d * 1.75f, new Color(projCol.r, projCol.g, projCol.b, 0.65f), 19);
+                        AddWorldSprite(root.transform, "ProjCore", ProceduralSprites.GetCircle(64), Vector3.zero, d * 0.85f, d * 0.85f, Color.Lerp(projCol, Color.white, 0.45f), 20);
+                    }
+                    break;
             }
 
             return proxy;
+        }
+
+        private static Color UnpackRgbColor(int packedRgb)
+        {
+            float r = ((packedRgb >> 16) & 0xFF) / 255f;
+            float g = ((packedRgb >> 8) & 0xFF) / 255f;
+            float b = (packedRgb & 0xFF) / 255f;
+            return new Color(r, g, b, 1f);
         }
 
         private static void UpdateClientProxy(ClientEntityProxy proxy, RaidWorldEntityNet e)
