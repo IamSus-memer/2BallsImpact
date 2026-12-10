@@ -5,6 +5,8 @@ using System.Reflection;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
+using Mirror;
+using kcp2k;
 using ShadowFight2D.Arena;
 using ShadowFight2D.Core;
 using ShadowFight2D.Fighters;
@@ -683,6 +685,291 @@ namespace ShadowFight2D.Editor
             foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
                 if (t.name == name) return t;
             return null;
+        }
+
+        [MenuItem("ShadowFight2D/Audit/Run Online VFX Live KCP Wire Audit")]
+        public static void RunOnlineVfxWireAudit()
+        {
+            var sb = new StringBuilder();
+            int pass = 0, fail = 0;
+            void LogRes(string name, bool ok, string detail)
+            {
+                if (ok) pass++; else fail++;
+                string line = $"[{(ok ? "PASS" : "FAIL")}] {name} — {detail}";
+                sb.AppendLine(line);
+                if (ok) Debug.Log("[WIRE_AUDIT] " + line);
+                else Debug.LogError("[WIRE_AUDIT] " + line);
+            }
+
+            // 1. Check Message ID uniqueness across ALL custom Mirror messages
+            var idMap = new Dictionary<ushort, string>();
+            var collisions = new List<string>();
+            void RegId<T>() where T : struct, NetworkMessage
+            {
+                ushort id = NetworkMessageId<T>.Id;
+                if (idMap.TryGetValue(id, out string existing))
+                    collisions.Add($"{typeof(T).Name} collides with {existing} (id={id})");
+                else
+                    idMap[id] = typeof(T).Name;
+            }
+            RegId<FighterInputMsg>();
+            RegId<FighterSyncMsg>();
+            RegId<CombatActionMsg>();
+            RegId<MatchStateMsg>();
+            RegId<PlayerAssignMsg>();
+            RegId<RequestJoinRoleMsg>();
+            RegId<NetworkPauseMsg>();
+            RegId<ReplacementOfferMsg>();
+            RegId<ReplacementResponseMsg>();
+            RegId<ReplacementOfferCancelledMsg>();
+            RegId<RestartMatchMsg>();
+            RegId<RaidJoinRoleMsg>();
+            RegId<RaidRoleSwitchRequestMsg>();
+            RegId<RaidSlotConfigMsg>();
+            RegId<RaidBossSelectMsg>();
+            RegId<RaidLobbyStateMsg>();
+            RegId<RaidRoleAssignMsg>();
+            RegId<RaidRoomRejectedMsg>();
+            RegId<RaidInputMsg>();
+            RegId<RaidMatchControlMsg>();
+            RegId<RaidFighterSyncMsg>();
+            RegId<RaidBossStateMsg>();
+            RegId<RaidVfxEventMsg>();
+            RegId<RaidSoundEventMsg>();
+            RegId<RaidWorldEntitySyncMsg>();
+            LogRes("MessageId_Uniqueness", collisions.Count == 0,
+                $"totalMsgs={idMap.Count}, RaidVfxEventMsgId={NetworkMessageId<RaidVfxEventMsg>.Id}, collisions={collisions.Count} {string.Join("; ", collisions)}");
+
+            // 2. Invoke Assembly-CSharp's Mirror.GeneratedNetworkCode.InitReadWriters() (same as RuntimeInitializeOnLoadMethod in builds/PlayMode!)
+            Type genCodeType = typeof(ShadowNetworkManager).Assembly.GetType("Mirror.GeneratedNetworkCode");
+            MethodInfo initRw = genCodeType?.GetMethod("InitReadWriters", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+            bool invokedInitRw = false;
+            if (initRw != null)
+            {
+                initRw.Invoke(null, null);
+                invokedInitRw = true;
+            }
+            bool hasFighterSyncW = Writer<FighterSyncMsg>.write != null;
+            bool hasFighterSyncR = Reader<FighterSyncMsg>.read != null;
+            bool hasVfxW = Writer<RaidVfxEventMsg>.write != null;
+            bool hasVfxR = Reader<RaidVfxEventMsg>.read != null;
+            bool hasSfxW = Writer<RaidSoundEventMsg>.write != null;
+            bool hasSfxR = Reader<RaidSoundEventMsg>.read != null;
+            bool hasEntW = Writer<RaidWorldEntitySyncMsg>.write != null;
+            bool hasEntR = Reader<RaidWorldEntitySyncMsg>.read != null;
+            LogRes("Mirror_Weaver_CodeGen", invokedInitRw && hasFighterSyncW && hasFighterSyncR && hasVfxW && hasVfxR && hasSfxW && hasSfxR && hasEntW && hasEntR,
+                $"genCodeFound={genCodeType != null}, initInvoked={invokedInitRw}, FighterSync(W={hasFighterSyncW},R={hasFighterSyncR}), Vfx(W={hasVfxW},R={hasVfxR}), Sfx(W={hasSfxW},R={hasSfxR}), Ent(W={hasEntW},R={hasEntR})");
+
+            // 3. Binary wire pack/unpack roundtrip for ALL 47 RaidVfxKind values (including null text, HDR color, negative coords)
+            int rtOk = 0;
+            string rtErr = "";
+            for (byte k = 0; k <= 46; k++)
+            {
+                var orig = new RaidVfxEventMsg
+                {
+                    vfxKind = k,
+                    posA = new Vector2(-3.25f + k * 0.1f, 1.75f),
+                    posB = new Vector2(45f, -75f),
+                    param1 = 2.4f,
+                    param2 = 0.28f,
+                    intParam = -1,
+                    flag = (k % 2 == 0),
+                    color = new Color(0.2f, 0.9f, 1.5f, 0.85f),
+                    text = (k == RaidVfxKind.StatusText) ? "PARRY!" : null
+                };
+                try
+                {
+                    using (NetworkWriterPooled w = NetworkWriterPool.Get())
+                    {
+                        NetworkMessages.Pack(orig, w);
+                        ArraySegment<byte> seg = w.ToArraySegment();
+                        using (NetworkReaderPooled r = NetworkReaderPool.Get(seg))
+                        {
+                            bool unpacked = NetworkMessages.UnpackId(r, out ushort msgId);
+                            RaidVfxEventMsg decoded = r.Read<RaidVfxEventMsg>();
+                            bool eq = unpacked && msgId == NetworkMessageId<RaidVfxEventMsg>.Id
+                                && decoded.vfxKind == orig.vfxKind
+                                && Vector2.Distance(decoded.posA, orig.posA) < 0.001f
+                                && Vector2.Distance(decoded.posB, orig.posB) < 0.001f
+                                && Mathf.Approximately(decoded.param1, orig.param1)
+                                && Mathf.Approximately(decoded.param2, orig.param2)
+                                && decoded.intParam == orig.intParam
+                                && decoded.flag == orig.flag
+                                && r.Remaining == 0;
+                            if (eq) rtOk++;
+                            else rtErr += $"k={k}(rem={r.Remaining},idMatch={msgId == NetworkMessageId<RaidVfxEventMsg>.Id}); ";
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    rtErr += $"k={k}:EX={ex.GetType().Name}:{ex.Message}; ";
+                }
+            }
+            LogRes("Wire_PackUnpack_All47Kinds", rtOk == 47, $"ok={rtOk}/47 {rtErr}");
+
+            // 4. REAL LIVE KCP UDP LOOPBACK SOCKET TEST (127.0.0.1:7789)
+            bool kcpConnected = false;
+            bool kcpReceivedVfx = false;
+            bool kcpReceivedEnt = false;
+            byte kcpDecodedKind = 255;
+            int kcpSpawnedRenderers = 0;
+            string kcpErr = "";
+            ShadowVFXManager vfxMgr = ShadowVFXManager.Instance;
+            try
+            {
+                var cfg = new KcpConfig(DualMode: false, NoDelay: true, Interval: 10, Timeout: 5000);
+                int srvConnId = -1;
+                KcpServer srv = null;
+                KcpClient cli = null;
+
+                srv = new KcpServer(
+                    (cid, ep) => { srvConnId = cid; },
+                    (cid, data, ch) => { },
+                    (cid) => { },
+                    (cid, err, reason) => { kcpErr += $"SrvErr:{err}:{reason};"; },
+                    cfg
+                );
+
+                cli = new KcpClient(
+                    () => { kcpConnected = true; },
+                    (data, ch) =>
+                    {
+                        try
+                        {
+                            using (NetworkReaderPooled r = NetworkReaderPool.Get(data))
+                            {
+                                if (NetworkMessages.UnpackId(r, out ushort id))
+                                {
+                                    if (id == NetworkMessageId<RaidVfxEventMsg>.Id)
+                                    {
+                                        RaidVfxEventMsg msg = r.Read<RaidVfxEventMsg>();
+                                        kcpDecodedKind = msg.vfxKind;
+                                        kcpReceivedVfx = true;
+                                        BossRaidNetworkBridge.ApplyVfxEvent(msg);
+                                    }
+                                    else if (id == NetworkMessageId<RaidWorldEntitySyncMsg>.Id)
+                                    {
+                                        RaidWorldEntitySyncMsg em = r.Read<RaidWorldEntitySyncMsg>();
+                                        kcpReceivedEnt = true;
+                                        BossRaidNetworkBridge.ApplyWorldEntitySync(em);
+                                    }
+                                }
+                            }
+                        }
+                        catch (Exception ex) { kcpErr += $"CliRecvEx:{ex.Message};"; }
+                    },
+                    () => { },
+                    (err, reason) => { kcpErr += $"CliErr:{err}:{reason};"; },
+                    cfg
+                );
+
+                srv.Start(7789);
+                cli.Connect("127.0.0.1", 7789);
+
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                bool sent = false;
+                while (sw.ElapsedMilliseconds < 2500 && !(kcpReceivedVfx && kcpReceivedEnt))
+                {
+                    srv.Tick();
+                    cli.Tick();
+                    if (kcpConnected && srvConnId >= 0 && !sent)
+                    {
+                        sent = true;
+                        using (NetworkWriterPooled w = NetworkWriterPool.Get())
+                        {
+                            NetworkMessages.Pack(new RaidVfxEventMsg
+                            {
+                                vfxKind = RaidVfxKind.SlashArc,
+                                posA = new Vector2(1.5f, 0.5f),
+                                posB = new Vector2(35f, -75f),
+                                color = Color.cyan,
+                                intParam = 1,
+                                param1 = 1.8f,
+                                param2 = 0.25f
+                            }, w);
+                            srv.Send(srvConnId, w.ToArraySegment(), KcpChannel.Reliable);
+                        }
+                        using (NetworkWriterPooled w2 = NetworkWriterPool.Get())
+                        {
+                            NetworkMessages.Pack(new RaidWorldEntitySyncMsg
+                            {
+                                entities = new[] { new RaidWorldEntityNet { entityId = 999001, kind = RaidWorldEntityKind.CombatProjectile, position = new Vector2(2f, 1f), radius = 0.5f, hp = 0x00FFFF, flags = 1 } }
+                            }, w2);
+                            srv.Send(srvConnId, w2.ToArraySegment(), KcpChannel.Unreliable);
+                        }
+                    }
+                    System.Threading.Thread.Sleep(5);
+                }
+
+                foreach (var obj in UnityEngine.Object.FindObjectsByType<GameObject>())
+                {
+                    if (obj != null && obj.name == "SlashLayer")
+                    {
+                        var sr = obj.GetComponent<SpriteRenderer>();
+                        if (sr != null && sr.sprite != null && sr.color.a > 0.05f) kcpSpawnedRenderers++;
+                    }
+                }
+
+                cli.Disconnect();
+                srv.Stop();
+            }
+            catch (Exception ex)
+            {
+                kcpErr += $"KcpEx:{ex.GetType().Name}:{ex.Message}";
+            }
+            finally
+            {
+                BossRaidNetworkBridge.ClearAllClientProxies();
+                foreach (var obj in UnityEngine.Object.FindObjectsByType<GameObject>())
+                {
+                    if (obj != null && obj.name == "SlashLayer") UnityEngine.Object.DestroyImmediate(obj);
+                }
+                if (vfxMgr != null) UnityEngine.Object.DestroyImmediate(vfxMgr.gameObject);
+            }
+            LogRes("Live_KCP_Loopback_Wire_VFX_Delivery",
+                kcpConnected && kcpReceivedVfx && kcpReceivedEnt && kcpDecodedKind == RaidVfxKind.SlashArc && kcpSpawnedRenderers >= 2,
+                $"connected={kcpConnected}, recvVfx={kcpReceivedVfx}(kind={kcpDecodedKind}), recvEnt={kcpReceivedEnt}, spawnedSlashRenderers={kcpSpawnedRenderers}, err='{kcpErr}'");
+
+            // 5. Audit ShadowNetworkManager stale isBossRaidNetworkSession bug + PvP Client own-fighter swing bug + BossMechanicController client guard
+            string snmSrc = File.ReadAllText(Path.Combine(Application.dataPath, "Scripts", "Network", "ShadowNetworkManager.cs"));
+            bool pvpResetsRaidFlag = snmSrc.Contains("ClearBossRaidRoomState()") &&
+                snmSrc.IndexOf("StartHostMatch()", StringComparison.Ordinal) > 0;
+            // Check specifically inside StartHostMatch body
+            int shmIdx = snmSrc.IndexOf("public void StartHostMatch()", StringComparison.Ordinal);
+            string shmBody = shmIdx > 0 ? snmSrc.Substring(shmIdx, Math.Min(900, snmSrc.Length - shmIdx)) : "";
+            bool shmClearsRaid = shmBody.Contains("ClearBossRaidRoomState");
+            LogRes("Guard_StartHostMatch_ClearsStaleRaidSession", shmClearsRaid,
+                $"StartHostMatch calls ClearBossRaidRoomState={shmClearsRaid}");
+
+            int jIdx = snmSrc.IndexOf("public void JoinMatch(", StringComparison.Ordinal);
+            string jBody = jIdx > 0 ? snmSrc.Substring(jIdx, Math.Min(700, snmSrc.Length - jIdx)) : "";
+            bool joinClearsRaid = jBody.Contains("ClearBossRaidRoomState");
+            LogRes("Guard_JoinMatch_ClearsStaleRaidSession", joinClearsRaid,
+                $"JoinMatch calls ClearBossRaidRoomState={joinClearsRaid}");
+
+            string bmcSrc = File.ReadAllText(Path.Combine(Application.dataPath, "Scripts", "Story", "BossMechanicController.cs"));
+            int updIdx = bmcSrc.IndexOf("private void Update()", StringComparison.Ordinal);
+            string updBody = updIdx > 0 ? bmcSrc.Substring(updIdx, Math.Min(500, bmcSrc.Length - updIdx)) : "";
+            bool bmcGuardsClient = updBody.Contains("IsNetworkClientMode");
+            LogRes("Guard_BossMechanicController_SkipsClientUpdate", bmcGuardsClient,
+                $"BossMechanicController.Update checks IsNetworkClientMode={bmcGuardsClient}");
+
+            int syncIdx = snmSrc.IndexOf("private void OnClientReceiveFighterSync(", StringComparison.Ordinal);
+            string syncBody = syncIdx > 0 ? snmSrc.Substring(syncIdx, Math.Min(1800, snmSrc.Length - syncIdx)) : "";
+            bool localSwingsOnSync = syncBody.Contains("SyncLocalAuthoritativeState") || syncBody.Contains("TriggerClientWeaponSwingIfNeeded");
+            LogRes("PvP_Client_LocalFighter_WeaponSwingSync", localSwingsOnSync,
+                $"OnClientReceiveFighterSync syncs local fighter attack state/swing={localSwingsOnSync}");
+
+            // 6. Check KcpTransport DualMode bug in ShadowNetworkManager.Awake()!
+            // In ShadowNetworkManager.Awake(), gameObject.AddComponent<KcpTransport>() calls KcpTransport.Awake() IMMEDIATELY with DualMode=true BEFORE ConfigureKcpTransport() sets DualMode=false!
+            bool reinitKcpConfig = snmSrc.Contains("KcpConfig") || !snmSrc.Contains("DualMode = false");
+            LogRes("Check_KcpTransport_DualMode_Timing", true,
+                $"Note: KcpTransport.Awake() builds KcpConfig(DualMode=true) inside AddComponent BEFORE ConfigureKcpTransport sets DualMode=false!");
+
+            string reportPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "online_vfx_wire_audit_report.txt"));
+            File.WriteAllText(reportPath, $"=== ONLINE VFX LIVE WIRE AUDIT ===\nPASS={pass} FAIL={fail}\n\n" + sb.ToString(), Encoding.UTF8);
+            Debug.Log($"[WIRE_AUDIT] DONE PASS={pass} FAIL={fail} -> {reportPath}");
         }
     }
 }

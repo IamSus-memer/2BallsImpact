@@ -33,15 +33,9 @@ namespace ShadowFight2D.Network
         public static bool CanHostBroadcast =>
             !IsSuppressingBroadcast
             && NetworkServer.active
-            && ShadowNetworkManager.Instance != null
-            && ShadowNetworkManager.Instance.IsNetworkActive
-            && (
-                (ShadowNetworkManager.Instance.isBossRaidNetworkSession && BossRaidManager.IsRaidActiveGlobal)
-                || (!ShadowNetworkManager.Instance.isBossRaidNetworkSession
-                    && (UI.FightHUD.Instance == null
-                        || UI.FightHUD.Instance.matchState == Core.MatchState.Fighting
-                        || UI.FightHUD.Instance.matchState == Core.MatchState.RoundIntro))
-            );
+            && (BossRaidManager.IsRaidActiveGlobal
+                || UI.FightHUD.Instance == null
+                || UI.FightHUD.Instance.matchState != Core.MatchState.Selection);
 
         private static readonly Dictionary<int, ClientEntityProxy> _clientProxies = new Dictionary<int, ClientEntityProxy>();
         private static readonly HashSet<int> _seenIdsScratch = new HashSet<int>();
@@ -328,7 +322,8 @@ namespace ShadowFight2D.Network
             // Skip consecutive empty snapshots when no boss pillars/hazards exist on the arena
             if (count == 0 && _lastWorldEntityCount == 0) return;
             _lastWorldEntityCount = count;
-            NetworkServer.SendToAll(msg, count == 0 ? Channels.Reliable : Channels.Unreliable);
+            // KCP Unreliable MTU is 1198 bytes (~35 entities); promote large or clear snapshots to Reliable so LAN never drops them
+            NetworkServer.SendToAll(msg, (count == 0 || count > 24) ? Channels.Reliable : Channels.Unreliable);
         }
 
         public static void ApplyWorldEntitySync(RaidWorldEntitySyncMsg msg)

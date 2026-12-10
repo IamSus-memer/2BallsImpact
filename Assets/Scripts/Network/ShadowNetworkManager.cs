@@ -159,6 +159,14 @@ namespace ShadowFight2D.Network
             // or route IPv4 LAN broadcast/unicast packets on Windows and gets blocked by Windows Defender Firewall.
             // Setting DualMode = false forces standard IPv4 socket bound to 0.0.0.0:7777.
             _kcpTransport.DualMode = false;
+            // KcpTransport.Awake() constructs KcpConfig before ConfigureKcpTransport() runs; update the live config too.
+            var cfgField = typeof(KcpTransport).GetField("config", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            if (cfgField?.GetValue(_kcpTransport) is KcpConfig liveCfg)
+            {
+                liveCfg.DualMode = false;
+                liveCfg.NoDelay = true;
+                liveCfg.Interval = 10;
+            }
         }
 
 #if !DISABLESTEAMWORKS
@@ -292,6 +300,7 @@ namespace ShadowFight2D.Network
             }
 
             ClearSpectatorAndReplacementState();
+            ClearBossRaidRoomState();
             hostAsSpectator = asSpectator;
             desiredJoinAsSpectator = asSpectator;
 
@@ -399,6 +408,7 @@ namespace ShadowFight2D.Network
                 return;
             }
 
+            ClearBossRaidRoomState();
             desiredJoinAsSpectator = asSpectator;
             networkAddress = parsedSteamId.ToString();
             ConnectedTargetLabel = string.IsNullOrEmpty(hostDisplayName) ? networkAddress : hostDisplayName;
@@ -423,6 +433,7 @@ namespace ShadowFight2D.Network
             SetTransportMode(NetworkTransportMode.LanIP);
 
             ClearSpectatorAndReplacementState();
+            ClearBossRaidRoomState();
             hostAsSpectator = false;
             desiredJoinAsSpectator = false;
             p1ConnectionId = 0; // Host is Player 1
@@ -458,6 +469,7 @@ namespace ShadowFight2D.Network
             SetTransportMode(NetworkTransportMode.LanIP);
 
             ClearSpectatorAndReplacementState();
+            ClearBossRaidRoomState();
             hostAsSpectator = false;
             desiredJoinAsSpectator = false;
             p1ConnectionId = -1;
@@ -490,6 +502,7 @@ namespace ShadowFight2D.Network
 
             SetTransportMode(NetworkTransportMode.LanIP);
 
+            ClearBossRaidRoomState();
             desiredJoinAsSpectator = false;
             if (string.IsNullOrWhiteSpace(ip)) ip = "127.0.0.1";
             networkAddress = ip.Trim();
@@ -517,6 +530,12 @@ namespace ShadowFight2D.Network
             else if (NetworkServer.active)
             {
                 StopServer();
+            }
+
+            // Ensure old transport handlers are synchronously unsubscribed before any Steam <-> LAN transport switch
+            if (NetworkClient.connection != null || NetworkClient.active)
+            {
+                NetworkClient.Shutdown();
             }
 
             if (leaveSteamLobby && SteamLobbyManager.Instance != null)
@@ -933,14 +952,14 @@ namespace ShadowFight2D.Network
             base.OnStartClient();
             Debug.Log("[ShadowNetwork] Client started.");
 
-            NetworkClient.RegisterHandler<PlayerAssignMsg>(OnClientReceivePlayerAssign);
-            NetworkClient.RegisterHandler<FighterSyncMsg>(OnClientReceiveFighterSync);
-            NetworkClient.RegisterHandler<CombatActionMsg>(OnClientReceiveCombatAction);
-            NetworkClient.RegisterHandler<MatchStateMsg>(OnClientReceiveMatchState);
-            NetworkClient.RegisterHandler<NetworkPauseMsg>(OnClientReceiveNetworkPause);
-            NetworkClient.RegisterHandler<ReplacementOfferMsg>(OnClientReceiveReplacementOffer);
-            NetworkClient.RegisterHandler<ReplacementOfferCancelledMsg>(OnClientReceiveReplacementOfferCancelled);
-            NetworkClient.RegisterHandler<RestartMatchMsg>(OnClientReceiveRestartMatch);
+            NetworkClient.ReplaceHandler<PlayerAssignMsg>(OnClientReceivePlayerAssign);
+            NetworkClient.ReplaceHandler<FighterSyncMsg>(OnClientReceiveFighterSync);
+            NetworkClient.ReplaceHandler<CombatActionMsg>(OnClientReceiveCombatAction);
+            NetworkClient.ReplaceHandler<MatchStateMsg>(OnClientReceiveMatchState);
+            NetworkClient.ReplaceHandler<NetworkPauseMsg>(OnClientReceiveNetworkPause);
+            NetworkClient.ReplaceHandler<ReplacementOfferMsg>(OnClientReceiveReplacementOffer);
+            NetworkClient.ReplaceHandler<ReplacementOfferCancelledMsg>(OnClientReceiveReplacementOfferCancelled);
+            NetworkClient.ReplaceHandler<RestartMatchMsg>(OnClientReceiveRestartMatch);
             RegisterRaidClientHandlers();
         }
 
@@ -1328,13 +1347,7 @@ namespace ShadowFight2D.Network
             }
             else
             {
-                target.currentHealth = msg.health;
-                target.currentMana = msg.mana;
-                target.currentStamina = msg.stamina;
-                if (Vector2.Distance(target.transform.position, msg.position) > 1.8f)
-                {
-                    target.transform.position = Vector3.Lerp(target.transform.position, new Vector3(msg.position.x, msg.position.y, target.transform.position.z), 0.35f);
-                }
+                target.SyncLocalAuthoritativeState(msg.position, msg.health, msg.mana, msg.stamina, (FighterState)msg.state, msg.combo);
             }
         }
 

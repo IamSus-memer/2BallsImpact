@@ -1235,6 +1235,21 @@ namespace ShadowFight2D.Fighters
         }
 
         private Coroutine _clientSwingRoutine;
+        private FighterState _lastLocalAuthState = FighterState.Idle;
+
+        public void SyncLocalAuthoritativeState(Vector2 pos, int hp, float mp, float sta, FighterState authState, int combo)
+        {
+            currentHealth = hp;
+            currentMana = mp;
+            currentStamina = sta;
+            _currentComboCount = combo;
+            if (Vector2.Distance(transform.position, pos) > 1.8f)
+            {
+                transform.position = Vector3.Lerp(transform.position, new Vector3(pos.x, pos.y, transform.position.z), 0.35f);
+            }
+            TriggerClientWeaponSwingIfNeeded(_lastLocalAuthState, authState);
+            _lastLocalAuthState = authState;
+        }
 
         private void TriggerClientWeaponSwingIfNeeded(FighterState prevState, FighterState nextState)
         {

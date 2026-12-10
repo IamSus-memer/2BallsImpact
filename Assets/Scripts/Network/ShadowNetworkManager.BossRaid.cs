@@ -252,15 +252,15 @@ namespace ShadowFight2D.Network
 
         private void RegisterRaidClientHandlers()
         {
-            NetworkClient.RegisterHandler<RaidRoleAssignMsg>(OnClientReceiveRaidRoleAssign);
-            NetworkClient.RegisterHandler<RaidLobbyStateMsg>(OnClientReceiveRaidLobbyState);
-            NetworkClient.RegisterHandler<RaidRoomRejectedMsg>(OnClientReceiveRaidRoomRejected);
-            NetworkClient.RegisterHandler<RaidMatchControlMsg>(OnClientReceiveRaidMatchControl);
-            NetworkClient.RegisterHandler<RaidFighterSyncMsg>(OnClientReceiveRaidFighterSync);
-            NetworkClient.RegisterHandler<RaidBossStateMsg>(OnClientReceiveRaidBossState);
-            NetworkClient.RegisterHandler<RaidVfxEventMsg>(OnClientReceiveRaidVfxEvent);
-            NetworkClient.RegisterHandler<RaidSoundEventMsg>(OnClientReceiveRaidSoundEvent);
-            NetworkClient.RegisterHandler<RaidWorldEntitySyncMsg>(OnClientReceiveRaidWorldEntitySync);
+            NetworkClient.ReplaceHandler<RaidRoleAssignMsg>(OnClientReceiveRaidRoleAssign);
+            NetworkClient.ReplaceHandler<RaidLobbyStateMsg>(OnClientReceiveRaidLobbyState);
+            NetworkClient.ReplaceHandler<RaidRoomRejectedMsg>(OnClientReceiveRaidRoomRejected);
+            NetworkClient.ReplaceHandler<RaidMatchControlMsg>(OnClientReceiveRaidMatchControl);
+            NetworkClient.ReplaceHandler<RaidFighterSyncMsg>(OnClientReceiveRaidFighterSync);
+            NetworkClient.ReplaceHandler<RaidBossStateMsg>(OnClientReceiveRaidBossState);
+            NetworkClient.ReplaceHandler<RaidVfxEventMsg>(OnClientReceiveRaidVfxEvent, requireAuthentication: false);
+            NetworkClient.ReplaceHandler<RaidSoundEventMsg>(OnClientReceiveRaidSoundEvent, requireAuthentication: false);
+            NetworkClient.ReplaceHandler<RaidWorldEntitySyncMsg>(OnClientReceiveRaidWorldEntitySync, requireAuthentication: false);
         }
 
         private void HandleRaidServerConnect(NetworkConnectionToClient conn)
@@ -793,6 +793,7 @@ namespace ShadowFight2D.Network
                         localSlotIndex: localCompactIndex,
                         isNetworkClient: true
                     );
+                    AssignLobbySlotIndicesToRaidPlayers();
                     if (FightHUD.Instance != null)
                     {
                         FightHUD.Instance.matchState = MatchState.Fighting;

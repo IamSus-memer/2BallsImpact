@@ -564,6 +564,8 @@ namespace ShadowFight2D.Story
         private void Update()
         {
             if (!isActive || boss == null || player == null) return;
+            // In Co-op Boss Raid on Clients, Host runs all authoritative boss mechanics and syncs state + VFX + world proxies
+            if (isRaidMode && Raid.BossRaidManager.IsRaidActiveGlobal && Raid.BossRaidManager.Instance.IsNetworkClientMode) return;
 
             // Unscaled cutscene timer for Elite 2 Bloodmoon Domain activation
             if (isBloodmoonCutsceneActive)
