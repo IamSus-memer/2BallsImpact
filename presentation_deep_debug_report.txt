@@ -1,5 +1,5 @@
 ﻿=== SHADOW FIGHT: DUEL OF SPHERES — LIVE UNITY COMPREHENSIVE DEBUG & UI CLIPPING AUDIT ===
-Unity Version: 6000.5.9f1 | Font: LegacyRuntime | Date: 2026-12-10 13:47:58
+Unity Version: 6000.5.9f1 | Font: LegacyRuntime | Date: 2026-12-10 14:13:29
 
 [PASS][ARENAS] All 8 Arenas Live Build & Integrity — ok=8/8, nullSprites=0, nanTransforms=0, zeroColliders=0
 [PASS][ARENAS] Map 3 (VolcanicCanyon) 5 Platforms Non-Overlapping & Clean — platforms=5, overlap=False

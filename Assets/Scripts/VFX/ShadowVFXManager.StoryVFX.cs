@@ -231,7 +231,7 @@ namespace ShadowFight2D.VFX
         {
             Color jade = overrideColor ?? new Color(0.31f, 0.89f, 0.93f);
             using var _raidVfx = Network.BossRaidNetworkBridge.CanHostBroadcast
-                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.WindLeavesBurst, posA = position, color = jade, intParam = count }, Mirror.Channels.Unreliable)
+                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.WindLeavesBurst, posA = position, color = jade, intParam = count }, Mirror.Channels.Reliable)
                 : default;
             Color ivory = new Color(0.95f, 0.99f, 1f);
             Color bamboo = new Color(0.54f, 0.96f, 0.72f);
@@ -543,7 +543,7 @@ namespace ShadowFight2D.VFX
         public void SpawnBloodSiphonStream(Vector3 fromPos, Vector3 toPos)
         {
             using var _raidVfx = Network.BossRaidNetworkBridge.CanHostBroadcast
-                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.BloodSiphonStream, posA = fromPos, posB = toPos }, Mirror.Channels.Unreliable)
+                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.BloodSiphonStream, posA = fromPos, posB = toPos }, Mirror.Channels.Reliable)
                 : default;
             Color bloodGlow = new Color(0.82f, 0.06f, 0.10f, 0.95f);
             Sprite orbSpr = ArtAssetLoader.LoadKenneyVfxSprite("light_01") ?? ProceduralSprites.GetCircle(32);
@@ -770,7 +770,7 @@ namespace ShadowFight2D.VFX
         public void SpawnArmorDeflectSparks(Vector3 position)
         {
             using var _raidVfx = Network.BossRaidNetworkBridge.CanHostBroadcast
-                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.ArmorDeflectSparks, posA = position }, Mirror.Channels.Unreliable)
+                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.ArmorDeflectSparks, posA = position }, Mirror.Channels.Reliable)
                 : default;
             Color steelGray = new Color(0.76f, 0.80f, 0.86f);
             Color sparkOrange = new Color(1.00f, 0.62f, 0.24f);
@@ -802,7 +802,7 @@ namespace ShadowFight2D.VFX
         public void SpawnDigitalShards(Vector3 position, Color color, int count = 10)
         {
             using var _raidVfx = Network.BossRaidNetworkBridge.CanHostBroadcast
-                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.DigitalShards, posA = position, color = color, intParam = count }, Mirror.Channels.Unreliable)
+                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.DigitalShards, posA = position, color = color, intParam = count }, Mirror.Channels.Reliable)
                 : default;
             Color elecWhite = new Color(0.90f, 0.98f, 1.00f);
             for (int i = 0; i < count; i++)
@@ -950,7 +950,7 @@ namespace ShadowFight2D.VFX
         public void SpawnCosmicStarBurst(Vector3 position, Color color, int count = 10, float radius = 2.0f)
         {
             using var _raidVfx = Network.BossRaidNetworkBridge.CanHostBroadcast
-                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.CosmicStarBurst, posA = position, color = color, intParam = count, param1 = radius }, Mirror.Channels.Unreliable)
+                ? Network.BossRaidNetworkBridge.BroadcastVfxScoped(new Network.RaidVfxEventMsg { vfxKind = Network.RaidVfxKind.CosmicStarBurst, posA = position, color = color, intParam = count, param1 = radius }, Mirror.Channels.Reliable)
                 : default;
             Color starWhite = new Color(0.86f, 0.94f, 1.00f);
             Color eventGold = new Color(0.96f, 0.72f, 0.25f);

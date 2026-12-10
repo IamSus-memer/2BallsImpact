@@ -1234,8 +1234,45 @@ namespace ShadowFight2D.Fighters
             }
         }
 
+        private Coroutine _clientSwingRoutine;
+
+        private void TriggerClientWeaponSwingIfNeeded(FighterState prevState, FighterState nextState)
+        {
+            if (_weaponRenderer == null || prevState == nextState) return;
+            bool isAtk = nextState == FighterState.Attack || nextState == FighterState.HeavyAttack || nextState == FighterState.SkillCast;
+            if (isAtk)
+            {
+                if (_clientSwingRoutine != null) StopCoroutine(_clientSwingRoutine);
+                bool isHeavy = nextState == FighterState.HeavyAttack || nextState == FighterState.SkillCast;
+                _clientSwingRoutine = StartCoroutine(ClientWeaponSwingCoroutine(isHeavy));
+            }
+            else if (prevState == FighterState.Attack || prevState == FighterState.HeavyAttack || prevState == FighterState.SkillCast)
+            {
+                if (_clientSwingRoutine != null) { StopCoroutine(_clientSwingRoutine); _clientSwingRoutine = null; }
+                _weaponRenderer.ResetPosition();
+            }
+        }
+
+        private System.Collections.IEnumerator ClientWeaponSwingCoroutine(bool isHeavy)
+        {
+            float dur = isHeavy ? 0.28f : 0.18f;
+            float elapsed = 0f;
+            while (elapsed < dur)
+            {
+                elapsed += Time.deltaTime;
+                if (_weaponRenderer != null)
+                {
+                    _weaponRenderer.AnimateAttack(Mathf.Clamp01(elapsed / dur), 0, isHeavy);
+                }
+                yield return null;
+            }
+            if (_weaponRenderer != null) _weaponRenderer.ResetPosition();
+            _clientSwingRoutine = null;
+        }
+
         public void SyncNetworkState(Vector2 pos, Vector2 vel, int facing, int hp, float mp, float sta, FighterState st, int combo)
         {
+            FighterState prevState = state;
             Vector3 targetPos = new Vector3(pos.x, pos.y, transform.position.z);
             float distSqr = (transform.position - targetPos).sqrMagnitude;
             if (distSqr > 16f || Time.deltaTime <= 0f)
@@ -1256,6 +1293,7 @@ namespace ShadowFight2D.Fighters
             currentStamina = sta;
             state = st;
             _currentComboCount = combo;
+            TriggerClientWeaponSwingIfNeeded(prevState, st);
         }
 
         public void SyncRaidNetworkState(
@@ -1294,6 +1332,7 @@ namespace ShadowFight2D.Fighters
                 _rb.linearVelocity = vel;
             }
 
+            FighterState prevState = state;
             SetFacing(facing);
             if (maxHp > 0) maxHealth = maxHp;
             currentHealth = hp;
@@ -1302,6 +1341,7 @@ namespace ShadowFight2D.Fighters
             state = st;
             _currentComboCount = combo;
             isDowned = downed;
+            TriggerClientWeaponSwingIfNeeded(prevState, st);
             reviveProgress = Mathf.Clamp01(revProg);
 
             float safeScale = Mathf.Clamp(scale, 0.5f, 2.5f);
