@@ -845,6 +845,11 @@ namespace ShadowFight2D.UI
                 "[>] VÀO CHƠI OFFLINE",
                 () =>
                 {
+                    if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.IsNetworkActive)
+                    {
+                        ShadowNetworkManager.Instance.StopMatch(leaveSteamLobby: true);
+                    }
+                    isTrainingMode = false;
                     RestoreStandardFighterDefaults();
                     SanitizePvPLoadouts();
                     if (Arena.ArenaBuilder.Instance != null && FighterCustomization.IsStoryOnlyArena(Arena.ArenaBuilder.Instance.currentArenaType))
@@ -2210,11 +2215,15 @@ namespace ShadowFight2D.UI
                 p2.ResetForRound(new Vector3(5.5f, -3.35f, 0));
                 p2.SetFacing(-1);
 
-                var ai = p2.GetComponent<AI.FighterAI>();
-                if (ai != null)
+                var ai = p2.GetComponent<AI.FighterAI>() ?? p2.gameObject.AddComponent<AI.FighterAI>();
+                ai.enabled = true;
+                ai.difficulty = ControlType.AI_Medium;
+                ai.ConfigureDifficulty();
+                ai.ResetAIState();
+                if (p1 != null)
                 {
-                    ai.difficulty = ControlType.AI_Medium;
-                    ai.ConfigureDifficulty();
+                    p1.opponent = p2;
+                    p2.opponent = p1;
                 }
             }
 
@@ -2229,11 +2238,7 @@ namespace ShadowFight2D.UI
                 GameManager.Instance.ResumeGame();
             }
 
-            if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.IsNetworkActive)
-            {
-                isTrainingMode = false;
-            }
-
+            isTrainingMode = false;
             isStoryModeMatch = false;
             activeStoryStage = null;
             RestoreStandardFighterDefaults();
@@ -2319,11 +2324,15 @@ namespace ShadowFight2D.UI
                 p2.ResetForRound(new Vector3(5.5f, -3.35f, 0));
                 p2.SetFacing(-1);
 
-                var ai = p2.GetComponent<AI.FighterAI>();
-                if (ai != null)
+                var ai = p2.GetComponent<AI.FighterAI>() ?? p2.gameObject.AddComponent<AI.FighterAI>();
+                ai.enabled = (p2.controlType != ControlType.NetworkRemote);
+                ai.difficulty = p2.controlType;
+                ai.ConfigureDifficulty();
+                ai.ResetAIState();
+                if (p1 != null)
                 {
-                    ai.difficulty = p2.controlType;
-                    ai.ConfigureDifficulty();
+                    p1.opponent = p2;
+                    p2.opponent = p1;
                 }
             }
 

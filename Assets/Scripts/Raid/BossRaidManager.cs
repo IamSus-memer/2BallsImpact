@@ -1026,9 +1026,15 @@ namespace ShadowFight2D.Raid
                     p2.maxHpCapOverride = -1;
                     p2.baseDamageMultiplier = 1.0f;
                     p2.transform.localScale = Vector3.one;
+                    FighterAI p2Ai = p2.GetComponent<FighterAI>();
+                    if (p2Ai != null)
+                    {
+                        p2Ai.enabled = true;
+                        p2Ai.ResetAIState();
+                    }
                 }
 
-                if (restorePvpDefaults && p1 != null && p2 != null)
+                if (p1 != null && p2 != null)
                 {
                     p1.opponent = p2;
                     p2.opponent = p1;

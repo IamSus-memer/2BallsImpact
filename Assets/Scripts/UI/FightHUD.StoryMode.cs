@@ -1166,6 +1166,13 @@ namespace ShadowFight2D.UI
                 p2.jumpForce = 15.5f;
                 p2.transform.localScale = Vector3.one;
                 if (p2.bossMechanic != null) p2.bossMechanic.Deactivate();
+                var p2Ai = p2.GetComponent<AI.FighterAI>();
+                if (p2Ai != null) p2Ai.enabled = true;
+                if (p1 != null)
+                {
+                    p1.opponent = p2;
+                    p2.opponent = p1;
+                }
             }
         }
 
@@ -1319,12 +1326,15 @@ namespace ShadowFight2D.UI
                 p2.SetFacing(-1);
                 _p2GhostHp = p2.maxHealth;
 
-                var ai = p2.GetComponent<AI.FighterAI>();
-                if (ai != null)
+                var ai = p2.GetComponent<AI.FighterAI>() ?? p2.gameObject.AddComponent<AI.FighterAI>();
+                ai.enabled = true;
+                ai.difficulty = stage.aiDifficulty;
+                ai.ConfigureDifficulty();
+                ai.ResetAIState();
+                if (p1 != null)
                 {
-                    ai.difficulty = stage.aiDifficulty;
-                    ai.ConfigureDifficulty();
-                    ai.ResetAIState();
+                    p1.opponent = p2;
+                    p2.opponent = p1;
                 }
 
                 // Configure BossMechanicController & Active Healing for Elite/Boss stages
