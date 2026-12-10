@@ -198,6 +198,13 @@ namespace ShadowFight2D.Network
         public const byte GroundDebris = 38;
         public const byte DustCloud = 39;
         public const byte TeleportEffect = 40;
+        // Remaining Elite/Boss Signature Particle VFX (100% Online Client parity)
+        public const byte WindLeavesBurst = 41;
+        public const byte BloodSiphonStream = 42;
+        public const byte ArmorDeflectSparks = 43;
+        public const byte DigitalShards = 44;
+        public const byte CyberTitanMorphBurst = 45;
+        public const byte CosmicStarBurst = 46;
     }
 
     public struct RaidVfxEventMsg : NetworkMessage

@@ -251,6 +251,24 @@ namespace ShadowFight2D.Network
                     case RaidVfxKind.TeleportEffect:
                         vfx.SpawnTeleportEffect(pA, msg.color);
                         break;
+                    case RaidVfxKind.WindLeavesBurst:
+                        vfx.SpawnWindLeavesBurst(pA, msg.intParam > 0 ? msg.intParam : 8, msg.color);
+                        break;
+                    case RaidVfxKind.BloodSiphonStream:
+                        vfx.SpawnBloodSiphonStream(pA, pB);
+                        break;
+                    case RaidVfxKind.ArmorDeflectSparks:
+                        vfx.SpawnArmorDeflectSparks(pA);
+                        break;
+                    case RaidVfxKind.DigitalShards:
+                        vfx.SpawnDigitalShards(pA, msg.color, msg.intParam > 0 ? msg.intParam : 10);
+                        break;
+                    case RaidVfxKind.CyberTitanMorphBurst:
+                        vfx.SpawnCyberTitanMorphBurst(pA, msg.param1 > 0f ? msg.param1 : 0.65f);
+                        break;
+                    case RaidVfxKind.CosmicStarBurst:
+                        vfx.SpawnCosmicStarBurst(pA, msg.color, msg.intParam > 0 ? msg.intParam : 10, msg.param1 > 0f ? msg.param1 : 2.0f);
+                        break;
                 }
             }
             finally

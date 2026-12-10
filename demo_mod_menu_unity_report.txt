@@ -1,6 +1,6 @@
 ﻿=== UNITY ENGINE VERIFICATION: MENU OPTION A & ISOLATED DEMO MOD ===
 Unity Version: 6000.5.9f1
-Timestamp: 2026-12-10 13:37:26
+Timestamp: 2026-12-10 13:46:11
 
   [PASS] Menu Option A: Offline Hub Tab 3 enters BossRaidSetup cleanly
   [PASS] Menu Option A: Online Hub Tab 2 enters BossRaidSetup cleanly

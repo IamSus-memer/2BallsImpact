@@ -614,7 +614,9 @@ namespace ShadowFight2D.Editor
                     RaidVfxKind.HitSparks, RaidVfxKind.EnergyPillar, RaidVfxKind.LightningStrike,
                     RaidVfxKind.FireBurst, RaidVfxKind.SkillChargingSigil, RaidVfxKind.EnergyConvergence,
                     RaidVfxKind.ShieldBarrier, RaidVfxKind.Afterimage, RaidVfxKind.GroundDebris,
-                    RaidVfxKind.DustCloud, RaidVfxKind.TeleportEffect
+                    RaidVfxKind.DustCloud, RaidVfxKind.TeleportEffect,
+                    RaidVfxKind.WindLeavesBurst, RaidVfxKind.BloodSiphonStream, RaidVfxKind.ArmorDeflectSparks,
+                    RaidVfxKind.DigitalShards, RaidVfxKind.CyberTitanMorphBurst, RaidVfxKind.CosmicStarBurst
                 };
                 int appliedOk = 0;
                 foreach (byte k in coreKinds)

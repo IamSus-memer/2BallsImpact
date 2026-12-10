@@ -1236,7 +1236,16 @@ namespace ShadowFight2D.Fighters
 
         public void SyncNetworkState(Vector2 pos, Vector2 vel, int facing, int hp, float mp, float sta, FighterState st, int combo)
         {
-            transform.position = Vector3.Lerp(transform.position, new Vector3(pos.x, pos.y, transform.position.z), Time.deltaTime * 20f);
+            Vector3 targetPos = new Vector3(pos.x, pos.y, transform.position.z);
+            float distSqr = (transform.position - targetPos).sqrMagnitude;
+            if (distSqr > 16f || Time.deltaTime <= 0f)
+            {
+                transform.position = targetPos;
+            }
+            else
+            {
+                transform.position = Vector3.Lerp(transform.position, targetPos, Mathf.Clamp01(Time.deltaTime * 22f));
+            }
             if (_rb != null)
             {
                 _rb.linearVelocity = vel;
