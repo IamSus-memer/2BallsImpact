@@ -159,13 +159,16 @@ namespace ShadowFight2D.Network
             // or route IPv4 LAN broadcast/unicast packets on Windows and gets blocked by Windows Defender Firewall.
             // Setting DualMode = false forces standard IPv4 socket bound to 0.0.0.0:7777.
             _kcpTransport.DualMode = false;
-            // KcpTransport.Awake() constructs KcpConfig before ConfigureKcpTransport() runs; update the live config too.
-            var cfgField = typeof(KcpTransport).GetField("config", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-            if (cfgField?.GetValue(_kcpTransport) is KcpConfig liveCfg)
+            // KcpTransport.Awake() already constructed KcpServer with IPv6 newClientEP when DualMode defaulted to true;
+            // re-run KcpTransport.Awake() once (while offline) so KcpConfig, KcpClient, and KcpServer.newClientEP all use IPv4!
+            if (!IsNetworkActive)
             {
-                liveCfg.DualMode = false;
-                liveCfg.NoDelay = true;
-                liveCfg.Interval = 10;
+                var cfgField = typeof(KcpTransport).GetField("config", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                var liveCfg = cfgField?.GetValue(_kcpTransport) as KcpConfig;
+                if (liveCfg == null || liveCfg.DualMode != _kcpTransport.DualMode)
+                {
+                    typeof(KcpTransport).GetMethod("Awake", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(_kcpTransport, null);
+                }
             }
         }
 

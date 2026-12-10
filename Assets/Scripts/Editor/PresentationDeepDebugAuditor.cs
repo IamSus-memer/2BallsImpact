@@ -961,11 +961,83 @@ namespace ShadowFight2D.Editor
             LogRes("PvP_Client_LocalFighter_WeaponSwingSync", localSwingsOnSync,
                 $"OnClientReceiveFighterSync syncs local fighter attack state/swing={localSwingsOnSync}");
 
-            // 6. Check KcpTransport DualMode bug in ShadowNetworkManager.Awake()!
-            // In ShadowNetworkManager.Awake(), gameObject.AddComponent<KcpTransport>() calls KcpTransport.Awake() IMMEDIATELY with DualMode=true BEFORE ConfigureKcpTransport() sets DualMode=false!
-            bool reinitKcpConfig = snmSrc.Contains("KcpConfig") || !snmSrc.Contains("DualMode = false");
-            LogRes("Check_KcpTransport_DualMode_Timing", true,
-                $"Note: KcpTransport.Awake() builds KcpConfig(DualMode=true) inside AddComponent BEFORE ConfigureKcpTransport sets DualMode=false!");
+            // 6. REAL KcpTransport component test using ShadowNetworkManager's exact AddComponent + ConfigureKcpTransport flow!
+            bool realKcpConn = false;
+            bool realKcpRecvVfx = false;
+            string realKcpErr = "";
+            GameObject kcpSrvGo = new GameObject("AuditKcpSrv");
+            GameObject kcpCliGo = new GameObject("AuditKcpCli");
+            try
+            {
+                KcpTransport srvT = kcpSrvGo.AddComponent<KcpTransport>();
+                KcpTransport cliT = kcpCliGo.AddComponent<KcpTransport>();
+                // Mirror ShadowNetworkManager.ConfigureKcpTransport exactly:
+                void ApplyCfg(KcpTransport t)
+                {
+                    t.Port = 7791;
+                    t.NoDelay = true;
+                    t.Interval = 10;
+                    t.DualMode = false;
+                    typeof(KcpTransport).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic)?.Invoke(t, null);
+                }
+                ApplyCfg(srvT);
+                ApplyCfg(cliT);
+
+                int srvCid = -1;
+                srvT.OnServerConnectedWithAddress = (cid, addr) => { srvCid = cid; };
+                srvT.OnServerDataReceived = (cid, seg, ch) => { };
+                srvT.OnServerDisconnected = (cid) => { };
+                srvT.OnServerError = (cid, err, msg) => { realKcpErr += $"S:{err}:{msg};"; };
+
+                cliT.OnClientConnected = () => { realKcpConn = true; };
+                cliT.OnClientDataReceived = (seg, ch) =>
+                {
+                    using (NetworkReaderPooled r = NetworkReaderPool.Get(seg))
+                    {
+                        if (NetworkMessages.UnpackId(r, out ushort id) && id == NetworkMessageId<RaidVfxEventMsg>.Id)
+                        {
+                            var m = r.Read<RaidVfxEventMsg>();
+                            if (m.vfxKind == RaidVfxKind.SlashArc) realKcpRecvVfx = true;
+                        }
+                    }
+                };
+                cliT.OnClientDisconnected = () => { };
+                cliT.OnClientError = (err, msg) => { realKcpErr += $"C:{err}:{msg};"; };
+
+                srvT.ServerStart();
+                cliT.ClientConnect("127.0.0.1");
+
+                var sw2 = System.Diagnostics.Stopwatch.StartNew();
+                bool sent2 = false;
+                while (sw2.ElapsedMilliseconds < 2500 && !realKcpRecvVfx)
+                {
+                    srvT.ServerEarlyUpdate();
+                    cliT.ClientEarlyUpdate();
+                    if (realKcpConn && srvCid >= 0 && !sent2)
+                    {
+                        sent2 = true;
+                        using (NetworkWriterPooled w = NetworkWriterPool.Get())
+                        {
+                            NetworkMessages.Pack(new RaidVfxEventMsg { vfxKind = RaidVfxKind.SlashArc, posA = Vector2.one, color = Color.cyan, intParam = 1, param1 = 1.5f, param2 = 0.2f }, w);
+                            srvT.ServerSend(srvCid, w.ToArraySegment(), Channels.Reliable);
+                        }
+                    }
+                    srvT.ServerLateUpdate();
+                    cliT.ClientLateUpdate();
+                    System.Threading.Thread.Sleep(5);
+                }
+                cliT.ClientDisconnect();
+                srvT.ServerStop();
+            }
+            catch (Exception ex) { realKcpErr += $"EX:{ex.Message}"; }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(kcpCliGo);
+                UnityEngine.Object.DestroyImmediate(kcpSrvGo);
+            }
+            LogRes("Live_KcpTransport_Component_LAN_IPv4_Handshake_And_VFX",
+                realKcpConn && realKcpRecvVfx && string.IsNullOrEmpty(realKcpErr),
+                $"connected={realKcpConn}, recvVfx={realKcpRecvVfx}, err='{realKcpErr}'");
 
             string reportPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "online_vfx_wire_audit_report.txt"));
             File.WriteAllText(reportPath, $"=== ONLINE VFX LIVE WIRE AUDIT ===\nPASS={pass} FAIL={fail}\n\n" + sb.ToString(), Encoding.UTF8);
