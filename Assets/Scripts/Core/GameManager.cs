@@ -308,6 +308,10 @@ namespace ShadowFight2D.Core
             if (Raid.BossRaidManager.IsRaidActiveGlobal)
                 return;
 
+            // Online PvP Clients & Spectators are purely visual receivers: Host/Server owns timer & round transitions
+            if (Mirror.NetworkClient.active && !Mirror.NetworkServer.active)
+                return;
+
             hud.matchTimer -= Time.deltaTime;
 
             if (hud.matchTimer > 10f)
@@ -411,7 +415,7 @@ namespace ShadowFight2D.Core
             {
                 yield return new WaitForSeconds(0.9f);
                 hud.matchState = MatchState.MatchOver;
-                if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.CurrentRole == NetworkPlayRole.Host)
+                if (ShadowNetworkManager.Instance != null && Mirror.NetworkServer.active)
                 {
                     ShadowNetworkManager.Instance.SendMatchStateToAll();
                 }

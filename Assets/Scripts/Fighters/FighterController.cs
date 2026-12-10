@@ -1243,9 +1243,22 @@ namespace ShadowFight2D.Fighters
             currentMana = mp;
             currentStamina = sta;
             _currentComboCount = combo;
-            if (Vector2.Distance(transform.position, pos) > 1.8f)
+            float drift = Vector2.Distance(transform.position, pos);
+            if (drift > 4.0f || Time.deltaTime <= 0f)
+            {
+                transform.position = new Vector3(pos.x, pos.y, transform.position.z);
+            }
+            else if (drift > 0.35f)
             {
                 transform.position = Vector3.Lerp(transform.position, new Vector3(pos.x, pos.y, transform.position.z), 0.35f);
+            }
+            if (authState == FighterState.HitStun || authState == FighterState.KnockedDown || authState == FighterState.Dead)
+            {
+                state = authState;
+            }
+            else if (state == FighterState.HitStun || state == FighterState.KnockedDown || state == FighterState.Dead)
+            {
+                state = authState;
             }
             TriggerClientWeaponSwingIfNeeded(_lastLocalAuthState, authState);
             _lastLocalAuthState = authState;
@@ -2815,6 +2828,8 @@ namespace ShadowFight2D.Fighters
             isStoryGravityLocked = false;
             _hitStunCoroutine = null;
             _hitStunEndTime = -10f;
+            _clientSwingRoutine = null;
+            _lastLocalAuthState = FighterState.Idle;
             isDowned = false;
             reviveProgress = 0f;
             raidInvulnUntil = -10f;

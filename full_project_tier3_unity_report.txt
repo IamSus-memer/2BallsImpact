@@ -1,6 +1,6 @@
 ﻿=== FULL PROJECT TIER-3 UNITY RUNTIME QA VERIFICATION ===
 Unity Version: 6000.5.9f1
-Timestamp: 2026-12-10 15:59:36
+Timestamp: 2026-12-10 20:08:59
 
   [PASS] Mirror IL Weaver GeneratedNetworkCode.InitReadWriters() present & initialized
   [PASS] Arena CyberCity: width == 34m (actual=34m)
@@ -21,7 +21,7 @@ Timestamp: 2026-12-10 15:59:36
   [PASS] All 12/12 Skins instantiate visuals & Vietnamese display names (12/12)
   [PASS] All 21/21 Story Stages (Creeps, 5 Elites, Final Boss) spawn & configure cleanly (21/21)
   [PASS] Boss Raid 3P Final Boss launches cleanly (3 human players, 0 bots, 3 shared revives)
-  [PASS] DemoMod GodMode (0 dmg) & Smart One-Shot (lethal bar damage preserving Phase 1 -> Phase 2) verified live
+  [PASS] Official Public Release: DemoMod strictly locked OFF (damage untouched, no cheats active)
   [PASS] Full cleanup leaves Raid inactive & 0 leaked Client Visual Proxies
 
 TOTAL: 21 PASSED, 0 FAILED

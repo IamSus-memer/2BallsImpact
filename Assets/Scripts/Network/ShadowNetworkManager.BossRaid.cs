@@ -898,7 +898,7 @@ namespace ShadowFight2D.Network
                 if (fp == null) continue;
                 Rigidbody2D rb = fp.GetComponent<Rigidbody2D>();
                 int slot = fp.raidSlotIndex >= 0 ? fp.raidSlotIndex : i;
-                int revPerf = (slot >= 0 && slot < mgr.MatchStats.Length) ? mgr.MatchStats[slot].revivesPerformed : 0;
+                int revPerf = (i >= 0 && i < mgr.MatchStats.Length) ? mgr.MatchStats[i].revivesPerformed : 0;
 
                 arr[idx++] = new RaidFighterSnapshotNet
                 {

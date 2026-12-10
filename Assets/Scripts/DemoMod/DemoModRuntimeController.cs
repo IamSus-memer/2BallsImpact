@@ -29,6 +29,7 @@ namespace ShadowFight2D.DemoMod
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AutoBootstrap()
         {
+            if (!DemoModConfig.IsDemoModeEnabled) return;
             if (Instance != null) return;
             GameObject go = new GameObject("ShadowFight_DemoModRuntime");
             DontDestroyOnLoad(go);
@@ -88,6 +89,7 @@ namespace ShadowFight2D.DemoMod
 
         private void Update()
         {
+            if (!DemoModConfig.IsDemoModeEnabled) return;
             bool inPrologue = FightHUD.Instance != null && FightHUD.Instance.IsStoryPrologueActive;
 
             // [F2]: Open / Close Mod Menu anywhere (except during Prologue cutscene)
@@ -160,6 +162,7 @@ namespace ShadowFight2D.DemoMod
 
         private void OnGUI()
         {
+            if (!DemoModConfig.IsDemoModeEnabled) return;
             EnsureTextures();
             GUI.depth = -60;
 

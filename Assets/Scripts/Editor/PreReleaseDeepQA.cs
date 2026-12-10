@@ -293,24 +293,24 @@ namespace ShadowFight2D.Editor
             bool prevDemo = DemoModConfig.UnlockAllStoryAndBosses;
             try
             {
-                // 1. Presentation Release State: Final Boss UNSEALED by default across Story, Demo Mod & Boss Raid!
+                // 1. Official Release State: Final Boss UNSEALED by default across Story & Boss Raid, and Demo Mode strictly OFF!
                 DemoModConfig.UnlockAllStoryAndBosses = true;
+                bool demoLockedOff = !DemoModConfig.IsDemoModeEnabled
+                    && !DemoModConfig.UnlockAllStoryAndBosses
+                    && !StoryProgressManager.DemoUnlockAll
+                    && !DemoModConfig.HasAnyActiveMod;
                 bool unsealedDefaultOk = !StoryDatabase.SEAL_FINAL_BOSS_FOR_PUBLIC_RELEASE
                     && !StoryDatabase.IsFinalBossSealed
                     && StoryDatabase.EffectivePlayableStages == 21
-                    && StoryProgressManager.HighestUnlockedStage == 21
-                    && StoryProgressManager.IsStageUnlocked(21)
-                    && StoryProgressManager.IsChapterVisible(6)
+                    && !StoryDatabase.IsFinalBossStageSealed(21)
                     && !Raid.BossRaidCatalog.IsBossSealed(Raid.RaidBossId.FinalBoss_CorruptedKing);
 
-                // 2. Verify 1-line re-seal toggle (IsFinalBossSealed = true) still cleanly seals Story, Demo Mod & Boss Raid if ever needed!
+                // 2. Verify 1-line re-seal toggle (IsFinalBossSealed = true) still cleanly seals Story & Boss Raid if ever needed!
                 StoryDatabase.IsFinalBossSealed = true;
                 bool sealedStoryOk = StoryDatabase.IsFinalBossSealed
                     && StoryDatabase.EffectivePlayableStages == 20
-                    && StoryProgressManager.HighestUnlockedStage == 20
-                    && StoryProgressManager.IsStageUnlocked(20)
+                    && StoryDatabase.IsFinalBossStageSealed(21)
                     && !StoryProgressManager.IsStageUnlocked(21)
-                    && StoryProgressManager.IsChapterVisible(5)
                     && !StoryProgressManager.IsChapterVisible(6)
                     && !StoryProgressManager.IsStoryCompleted;
 
@@ -330,9 +330,9 @@ namespace ShadowFight2D.Editor
                     new[] { Raid.RaidPlayerLoadout.CreateDefault(0, "Test") });
                 UnityEngine.Object.DestroyImmediate(raidGo);
 
-                Check("Presentation Release: Final Boss Unlocked (Story + DemoMod + Boss Raid) & Toggle Reversible",
-                    unsealedDefaultOk && sealedStoryOk && sealedRaidCatalog && serverBlockedFinal && serverAllowsElite5 && raidStartBlocked,
-                    $"defaultUnlocked={unsealedDefaultOk}, toggleSealWorks={sealedStoryOk && sealedRaidCatalog && serverBlockedFinal && raidStartBlocked}, elite5Open={serverAllowsElite5}");
+                Check("Official Public Release: Demo Mode Locked OFF, Final Boss Unlocked & Seal Toggle Reversible",
+                    demoLockedOff && unsealedDefaultOk && sealedStoryOk && sealedRaidCatalog && serverBlockedFinal && serverAllowsElite5 && raidStartBlocked,
+                    $"demoOff={demoLockedOff}, defaultUnlocked={unsealedDefaultOk}, toggleSealWorks={sealedStoryOk && sealedRaidCatalog && serverBlockedFinal && raidStartBlocked}, elite5Open={serverAllowsElite5}");
             }
             finally
             {

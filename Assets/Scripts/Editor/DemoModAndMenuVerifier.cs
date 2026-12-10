@@ -98,97 +98,129 @@ namespace ShadowFight2D.Editor
                 Check(hud.currentMenuMode == GameMenuMode.BossRaidSetup && hud.matchState == MatchState.Selection,
                     "Menu Option A: Online Hub Tab 2 enters BossRaidSetup cleanly");
 
-                // 3. Non-destructive Story & Kit Unlock + Real Save Protection + Temporary Final Boss Seal Verification
-                int realUnlockedBefore = StoryProgressManager.HighestUnlockedStage;
-                DemoModConfig.UnlockAllStoryAndBosses = true;
-                DemoModConfig.UnlockAllWeaponsAndSkills = true;
-                DemoModConfig.ProtectRealSaveWhenModActive = true;
-
-                if (StoryDatabase.IsFinalBossSealed)
+                if (!DemoModConfig.IsDemoModeEnabled)
                 {
-                    Check(StoryProgressManager.IsStageUnlocked(20) && !StoryProgressManager.IsStageUnlocked(21) && !StoryProgressManager.IsChapterVisible(6),
-                        "DemoMod respects Final Boss Seal: Stages 1..20 open, Stage 21 & Chapter 6 strictly sealed!");
+                    // Official Public Release: verify Demo Mode is strictly locked OFF across all switches, hotkeys, and combat hooks!
+                    DemoModConfig.ToggleMenu();
+                    DemoModConfig.UnlockAllStoryAndBosses = true;
+                    DemoModConfig.UnlockAllWeaponsAndSkills = true;
+                    DemoModConfig.GodModePlayer = true;
+                    DemoModConfig.InfiniteResourcesNoCd = true;
+                    DemoModConfig.OneShotBoss = true;
+                    DemoModConfig.OneShotSkipPhases = true;
+                    DemoModConfig.CombatTimeScale = 0.5f;
+                    StoryProgressManager.DemoUnlockAll = true;
+
+                    Check(!DemoModConfig.IsMenuOpen && !DemoModConfig.HasAnyActiveMod && !DemoModConfig.IsCombatModAllowed,
+                        "Official Public Release: Demo Mode menu, switches, and combat mods are strictly locked OFF");
+                    Check(!StoryProgressManager.DemoUnlockAll && !DemoModConfig.UnlockAllStoryAndBosses && !DemoModConfig.UnlockAllWeaponsAndSkills,
+                        "Official Public Release: DemoUnlockAll and Story/Kit unlock bypasses are strictly locked OFF");
+                    Check(!DemoModConfig.GodModePlayer && !DemoModConfig.OneShotBoss && !DemoModConfig.InfiniteResourcesNoCd && Mathf.Approximately(DemoModConfig.CombatTimeScale, 1.0f),
+                        "Official Public Release: GodMode, OneShot, InfiniteResources, and CombatTimeScale overrides remain locked OFF");
+
+                    hud.matchState = MatchState.Fighting;
+                    int rawBossHitOff = 500;
+                    DemoModConfig.EvaluateBeforeTakeDamage(p1, p2, ref rawBossHitOff);
+                    int rawPlayerHitOff = 35;
+                    DemoModConfig.EvaluateBeforeTakeDamage(p2, p1, ref rawPlayerHitOff);
+                    int worldEntDmgOff = DemoModConfig.ModifyWorldEntityDamage(25, p1);
+                    Check(rawBossHitOff == 500 && rawPlayerHitOff == 35 && worldEntDmgOff == 25,
+                        "Official Public Release: EvaluateBeforeTakeDamage & ModifyWorldEntityDamage leave all combat damage 100% untouched");
                 }
                 else
                 {
-                    Check(StoryProgressManager.IsStageUnlocked(21),
-                        "DemoMod UnlockAllStoryAndBosses unlocks Final Boss Stage 21");
+                    // 3. Non-destructive Story & Kit Unlock + Real Save Protection + Temporary Final Boss Seal Verification
+                    int realUnlockedBefore = StoryProgressManager.HighestUnlockedStage;
+                    DemoModConfig.UnlockAllStoryAndBosses = true;
+                    DemoModConfig.UnlockAllWeaponsAndSkills = true;
+                    DemoModConfig.ProtectRealSaveWhenModActive = true;
+
+                    if (StoryDatabase.IsFinalBossSealed)
+                    {
+                        Check(StoryProgressManager.IsStageUnlocked(20) && !StoryProgressManager.IsStageUnlocked(21) && !StoryProgressManager.IsChapterVisible(6),
+                            "DemoMod respects Final Boss Seal: Stages 1..20 open, Stage 21 & Chapter 6 strictly sealed!");
+                    }
+                    else
+                    {
+                        Check(StoryProgressManager.IsStageUnlocked(21),
+                            "DemoMod UnlockAllStoryAndBosses unlocks Final Boss Stage 21");
+                    }
+                    var storyWeapons = StoryProgressManager.GetAvailableWeapons(isStoryMode: true, isCoopBoss: false);
+                    var storySkills = StoryProgressManager.GetAvailableSkills(isStoryMode: true, isCoopBoss: false);
+                    Check(storyWeapons.Count == 9 && storySkills.Count == 11,
+                        $"DemoMod unlocks full 9 playable weapons & 11 playable skills in Story Mode (actual={storyWeapons.Count}W/{storySkills.Count}S)");
+                    Check(!storyWeapons.Contains(WeaponType.BossScepterBlade) && !storyWeapons.Contains(WeaponType.BossVoidScythe),
+                        "DemoMod keeps Final Boss exclusive weapons safely locked");
+
+                    // Also verify unsealed Stage 21 Ending cutscene hook works cleanly when unsealed on presentation day
+                    StoryDatabase.IsFinalBossSealed = false;
+                    try
+                    {
+                        StoryCompletionResult comp = StoryProgressManager.CompleteStage(StoryDatabase.GetStage(21));
+                        Check(comp.completedEntireStory && comp.unlockedChapterLore,
+                            "CompleteStage(21) under DemoMod fires full Ending & Chapter Lore Cutscene when unsealed");
+                    }
+                    finally
+                    {
+                        StoryDatabase.ResetFinalBossSealToDefault();
+                    }
+
+                    DemoModConfig.ResetAllMods();
+                    Check(StoryProgressManager.HighestUnlockedStage == realUnlockedBefore,
+                        $"Real PlayerPrefs Story progress untouched after disabling Mod ({StoryProgressManager.HighestUnlockedStage} == {realUnlockedBefore})");
+
+                    // 4. God Mode Protection (damage clamped to 0, player never dies)
+                    hud.matchState = MatchState.Fighting;
+                    DemoModConfig.GodModePlayer = true;
+                    int rawBossHit = 9999;
+                    DemoModConfig.EvaluateBeforeTakeDamage(p1, p2, ref rawBossHit);
+                    Check(rawBossHit == 0 && DemoModConfig.IsProtectedGodMode(p1),
+                        "GodMode clamps lethal incoming damage on demo human player to 0");
+
+                    // 5. Smart One-Shot Boss (Preserves Final Boss Phase 1 -> Phase 2 by default!)
+                    bmc.isActive = true;
+                    bmc.mechanicId = BossMechanicId.FinalBoss_TwoPhaseSovereign;
+                    bmc.currentBossPhase = 1;
+                    bmc.virtualShieldHp = 200;
+                    DemoModConfig.OneShotBoss = true;
+                    DemoModConfig.OneShotSkipPhases = false;
+
+                    int rawPlayerHit = 35;
+                    DemoModConfig.EvaluateBeforeTakeDamage(p2, p1, ref rawPlayerHit);
+                    Check(bmc.virtualShieldHp == 0 && bmc.currentBossPhase == 1 && rawPlayerHit >= p2.maxHealth * 4,
+                        "Smart One-Shot (SkipPhases=false): breaks Virtual Shield, deals lethal bar damage & preserves Phase 1 -> Phase 2 morph!");
+
+                    // Optional SkipPhases=true jumps straight to lethal final phase
+                    DemoModConfig.OneShotSkipPhases = true;
+                    int rawSkipHit = 35;
+                    DemoModConfig.EvaluateBeforeTakeDamage(p2, p1, ref rawSkipHit);
+                    Check(bmc.currentBossPhase == 2 && rawSkipHit >= p2.maxHealth * 4,
+                        "Smart One-Shot (SkipPhases=true): skips straight to final phase for instant Story Ending finish");
+
+                    // World entity (Elite 5 Pillars / Astral Twin) 1-hit shatter
+                    Check(DemoModConfig.ModifyWorldEntityDamage(25, p1) >= 9999,
+                        "One-Shot shatters Elite 5 Ancient Pillars & Astral Twin in 1 hit");
+
+                    // 6. Hard Safety Lock on Online Client / Network Session
+                    GameObject raidObj = new GameObject("TempRaidMgr");
+                    raidObj.transform.SetParent(tempRoot.transform, false);
+                    BossRaidManager raid = raidObj.AddComponent<BossRaidManager>();
+                    var soloLo = new[] { RaidPlayerLoadout.CreateDefault(0, "Client1") };
+                    raid.StartRaidMatch(RaidBossId.Elite1_GrandBrother, soloLo, localSlotIndex: 0, isNetworkClient: true);
+                    Check(!DemoModConfig.IsCombatModAllowed,
+                        "Safety Lock: IsCombatModAllowed == false when IsNetworkClientMode is active");
+
+                    int untouchedDmg = 50;
+                    DemoModConfig.EvaluateBeforeTakeDamage(raid.RaidBoss, raid.RaidPlayers[0], ref untouchedDmg);
+                    Check(untouchedDmg == 50,
+                        "Safety Lock: Online Client cannot apply One-Shot or GodMode damage overrides");
+                    raid.CleanupRaid(restorePvpDefaults: true);
+
+                    // 7. ResetAllMods clean state
+                    DemoModConfig.ResetAllMods();
+                    Check(!DemoModConfig.HasAnyActiveMod && Mathf.Approximately(DemoModConfig.CombatTimeScale, 1.0f),
+                        "ResetAllMods() disables every switch and restores CombatTimeScale to 1.0x");
                 }
-                var storyWeapons = StoryProgressManager.GetAvailableWeapons(isStoryMode: true, isCoopBoss: false);
-                var storySkills = StoryProgressManager.GetAvailableSkills(isStoryMode: true, isCoopBoss: false);
-                Check(storyWeapons.Count == 9 && storySkills.Count == 11,
-                    $"DemoMod unlocks full 9 playable weapons & 11 playable skills in Story Mode (actual={storyWeapons.Count}W/{storySkills.Count}S)");
-                Check(!storyWeapons.Contains(WeaponType.BossScepterBlade) && !storyWeapons.Contains(WeaponType.BossVoidScythe),
-                    "DemoMod keeps Final Boss exclusive weapons safely locked");
-
-                // Also verify unsealed Stage 21 Ending cutscene hook works cleanly when unsealed on presentation day
-                StoryDatabase.IsFinalBossSealed = false;
-                try
-                {
-                    StoryCompletionResult comp = StoryProgressManager.CompleteStage(StoryDatabase.GetStage(21));
-                    Check(comp.completedEntireStory && comp.unlockedChapterLore,
-                        "CompleteStage(21) under DemoMod fires full Ending & Chapter Lore Cutscene when unsealed");
-                }
-                finally
-                {
-                    StoryDatabase.ResetFinalBossSealToDefault();
-                }
-
-                DemoModConfig.ResetAllMods();
-                Check(StoryProgressManager.HighestUnlockedStage == realUnlockedBefore,
-                    $"Real PlayerPrefs Story progress untouched after disabling Mod ({StoryProgressManager.HighestUnlockedStage} == {realUnlockedBefore})");
-
-                // 4. God Mode Protection (damage clamped to 0, player never dies)
-                hud.matchState = MatchState.Fighting;
-                DemoModConfig.GodModePlayer = true;
-                int rawBossHit = 9999;
-                DemoModConfig.EvaluateBeforeTakeDamage(p1, p2, ref rawBossHit);
-                Check(rawBossHit == 0 && DemoModConfig.IsProtectedGodMode(p1),
-                    "GodMode clamps lethal incoming damage on demo human player to 0");
-
-                // 5. Smart One-Shot Boss (Preserves Final Boss Phase 1 -> Phase 2 by default!)
-                bmc.isActive = true;
-                bmc.mechanicId = BossMechanicId.FinalBoss_TwoPhaseSovereign;
-                bmc.currentBossPhase = 1;
-                bmc.virtualShieldHp = 200;
-                DemoModConfig.OneShotBoss = true;
-                DemoModConfig.OneShotSkipPhases = false;
-
-                int rawPlayerHit = 35;
-                DemoModConfig.EvaluateBeforeTakeDamage(p2, p1, ref rawPlayerHit);
-                Check(bmc.virtualShieldHp == 0 && bmc.currentBossPhase == 1 && rawPlayerHit >= p2.maxHealth * 4,
-                    "Smart One-Shot (SkipPhases=false): breaks Virtual Shield, deals lethal bar damage & preserves Phase 1 -> Phase 2 morph!");
-
-                // Optional SkipPhases=true jumps straight to lethal final phase
-                DemoModConfig.OneShotSkipPhases = true;
-                int rawSkipHit = 35;
-                DemoModConfig.EvaluateBeforeTakeDamage(p2, p1, ref rawSkipHit);
-                Check(bmc.currentBossPhase == 2 && rawSkipHit >= p2.maxHealth * 4,
-                    "Smart One-Shot (SkipPhases=true): skips straight to final phase for instant Story Ending finish");
-
-                // World entity (Elite 5 Pillars / Astral Twin) 1-hit shatter
-                Check(DemoModConfig.ModifyWorldEntityDamage(25, p1) >= 9999,
-                    "One-Shot shatters Elite 5 Ancient Pillars & Astral Twin in 1 hit");
-
-                // 6. Hard Safety Lock on Online Client / Network Session
-                GameObject raidObj = new GameObject("TempRaidMgr");
-                raidObj.transform.SetParent(tempRoot.transform, false);
-                BossRaidManager raid = raidObj.AddComponent<BossRaidManager>();
-                var soloLo = new[] { RaidPlayerLoadout.CreateDefault(0, "Client1") };
-                raid.StartRaidMatch(RaidBossId.Elite1_GrandBrother, soloLo, localSlotIndex: 0, isNetworkClient: true);
-                Check(!DemoModConfig.IsCombatModAllowed,
-                    "Safety Lock: IsCombatModAllowed == false when IsNetworkClientMode is active");
-
-                int untouchedDmg = 50;
-                DemoModConfig.EvaluateBeforeTakeDamage(raid.RaidBoss, raid.RaidPlayers[0], ref untouchedDmg);
-                Check(untouchedDmg == 50,
-                    "Safety Lock: Online Client cannot apply One-Shot or GodMode damage overrides");
-                raid.CleanupRaid(restorePvpDefaults: true);
-
-                // 7. ResetAllMods clean state
-                DemoModConfig.ResetAllMods();
-                Check(!DemoModConfig.HasAnyActiveMod && Mathf.Approximately(DemoModConfig.CombatTimeScale, 1.0f),
-                    "ResetAllMods() disables every switch and restores CombatTimeScale to 1.0x");
             }
             catch (Exception ex)
             {

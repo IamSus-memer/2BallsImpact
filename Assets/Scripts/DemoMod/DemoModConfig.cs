@@ -21,43 +21,91 @@ namespace ShadowFight2D.DemoMod
     /// </summary>
     public static class DemoModConfig
     {
-        public static bool IsMenuOpen { get; set; } = false;
+        /// <summary>
+        /// Master public-release switch. Strictly FALSE for official public builds:
+        /// hides all Demo Mod UI/buttons/footer hints, disables [F2]/[F3]/[F4] hotkeys,
+        /// and locks all Demo unlocks & combat cheats permanently OFF.
+        /// </summary>
+        public static readonly bool IsDemoModeEnabled = false;
+
+        private static bool _isMenuOpen = false;
+        public static bool IsMenuOpen
+        {
+            get => IsDemoModeEnabled && _isMenuOpen;
+            set => _isMenuOpen = IsDemoModeEnabled && value;
+        }
         private static int _lastEscapeConsumedFrame = -1;
-        public static bool ShouldConsumeEscape => IsMenuOpen || Time.frameCount == _lastEscapeConsumedFrame;
+        public static bool ShouldConsumeEscape => IsDemoModeEnabled && (IsMenuOpen || Time.frameCount == _lastEscapeConsumedFrame);
 
         public static void CloseMenuFromEscape()
         {
-            IsMenuOpen = false;
+            _isMenuOpen = false;
             _lastEscapeConsumedFrame = Time.frameCount;
         }
 
-        // 1. Unlock Switches (Non-destructive RAM overrides)
+        // 1. Unlock Switches (Non-destructive RAM overrides; locked OFF when IsDemoModeEnabled == false)
         public static bool UnlockAllStoryAndBosses
         {
-            get => StoryProgressManager.DemoUnlockAll;
-            set => StoryProgressManager.DemoUnlockAll = value;
+            get => IsDemoModeEnabled && StoryProgressManager.DemoUnlockAll;
+            set => StoryProgressManager.DemoUnlockAll = IsDemoModeEnabled && value;
         }
 
-        public static bool UnlockAllWeaponsAndSkills { get; set; } = false;
+        private static bool _unlockAllWeaponsAndSkills = false;
+        public static bool UnlockAllWeaponsAndSkills
+        {
+            get => IsDemoModeEnabled && _unlockAllWeaponsAndSkills;
+            set => _unlockAllWeaponsAndSkills = IsDemoModeEnabled && value;
+        }
 
-        // 2. Demo Combat Switches (Automatically disabled in Online PvP / Online Clients)
-        public static bool GodModePlayer { get; set; } = false;
-        public static bool InfiniteResourcesNoCd { get; set; } = false;
-        public static bool OneShotBoss { get; set; } = false;
-        public static bool OneShotSkipPhases { get; set; } = false;
-        public static float CombatTimeScale { get; set; } = 1.0f; // 0.5f | 1.0f | 1.5f
+        // 2. Demo Combat Switches (Automatically disabled in Official Release, Online PvP & Online Clients)
+        private static bool _godModePlayer = false;
+        public static bool GodModePlayer
+        {
+            get => IsDemoModeEnabled && _godModePlayer;
+            set => _godModePlayer = IsDemoModeEnabled && value;
+        }
+
+        private static bool _infiniteResourcesNoCd = false;
+        public static bool InfiniteResourcesNoCd
+        {
+            get => IsDemoModeEnabled && _infiniteResourcesNoCd;
+            set => _infiniteResourcesNoCd = IsDemoModeEnabled && value;
+        }
+
+        private static bool _oneShotBoss = false;
+        public static bool OneShotBoss
+        {
+            get => IsDemoModeEnabled && _oneShotBoss;
+            set => _oneShotBoss = IsDemoModeEnabled && value;
+        }
+
+        private static bool _oneShotSkipPhases = false;
+        public static bool OneShotSkipPhases
+        {
+            get => IsDemoModeEnabled && _oneShotSkipPhases;
+            set => _oneShotSkipPhases = IsDemoModeEnabled && value;
+        }
+
+        private static float _combatTimeScale = 1.0f;
+        public static float CombatTimeScale
+        {
+            get => IsDemoModeEnabled ? _combatTimeScale : 1.0f;
+            set => _combatTimeScale = IsDemoModeEnabled ? value : 1.0f;
+        }
 
         // 3. Real Save Protection (prevents Demo kills from overwriting actual PlayerPrefs Story progression)
         public static bool ProtectRealSaveWhenModActive { get; set; } = true;
 
         /// <summary>
-        /// True ONLY in local offline modes (Story Mode, Offline Free Battle, Training, Solo 1P Boss Raid).
-        /// Strictly FALSE whenever any Mirror/Steam/LAN online session is active (Online PvP 1v1 or Online Co-op).
+        /// True ONLY when Demo Mode is explicitly enabled AND in local offline modes
+        /// (Story Mode, Offline Free Battle, Training, Solo 1P Boss Raid).
+        /// Strictly FALSE in official public release or whenever any Mirror/Steam/LAN online session is active.
         /// </summary>
         public static bool IsCombatModAllowed
         {
             get
             {
+                if (!IsDemoModeEnabled) return false;
                 if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.IsNetworkActive)
                     return false;
                 if (BossRaidManager.IsRaidActiveGlobal && BossRaidManager.Instance.IsNetworkClientMode)
@@ -67,26 +115,32 @@ namespace ShadowFight2D.DemoMod
         }
 
         public static bool HasAnyActiveCombatMod =>
-            IsCombatModAllowed && (GodModePlayer || InfiniteResourcesNoCd || OneShotBoss || !Mathf.Approximately(CombatTimeScale, 1.0f));
+            IsDemoModeEnabled && IsCombatModAllowed && (GodModePlayer || InfiniteResourcesNoCd || OneShotBoss || !Mathf.Approximately(CombatTimeScale, 1.0f));
 
         public static bool HasAnyActiveMod =>
-            UnlockAllStoryAndBosses || UnlockAllWeaponsAndSkills || HasAnyActiveCombatMod;
+            IsDemoModeEnabled && (UnlockAllStoryAndBosses || UnlockAllWeaponsAndSkills || HasAnyActiveCombatMod);
 
         public static bool ShouldUnlockAllKitInStory =>
-            UnlockAllStoryAndBosses || UnlockAllWeaponsAndSkills;
+            IsDemoModeEnabled && (UnlockAllStoryAndBosses || UnlockAllWeaponsAndSkills);
 
         public static bool ShouldSkipRealSavePersistence()
         {
-            return ProtectRealSaveWhenModActive && HasAnyActiveMod;
+            return IsDemoModeEnabled && ProtectRealSaveWhenModActive && HasAnyActiveMod;
         }
 
         public static void ToggleMenu()
         {
-            IsMenuOpen = !IsMenuOpen;
+            if (!IsDemoModeEnabled)
+            {
+                _isMenuOpen = false;
+                return;
+            }
+            _isMenuOpen = !_isMenuOpen;
         }
 
         public static void ResetAllMods()
         {
+            _isMenuOpen = false;
             UnlockAllStoryAndBosses = false;
             UnlockAllWeaponsAndSkills = false;
             GodModePlayer = false;

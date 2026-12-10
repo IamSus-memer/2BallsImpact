@@ -606,8 +606,8 @@ namespace ShadowFight2D.UI
             if (activeOfflineTab == 2) DrawNeonBorder(raidTabRect, new Color(1f, 0.56f, 0.34f), 2f);
             GUI.backgroundColor = Color.white;
 
-            // Top-right Demo Unlock button on Story tab
-            if (isStoryTab)
+            // Top-right Demo Unlock button on Story tab (hidden in official public release)
+            if (isStoryTab && DemoMod.DemoModConfig.IsDemoModeEnabled)
             {
                 float demoW = Mathf.Clamp(w * 0.135f, 152f, 185f);
                 Rect demoRect = new Rect(w - demoW - 14f, headerY + 4f, demoW, 34f);
@@ -1200,6 +1200,14 @@ namespace ShadowFight2D.UI
             {
                 ShowBanner("🔒 BOSS CUỐI ĐANG ĐƯỢC PHONG ẤN TẠM THỜI — HẸN GẶP TẠI NGÀY THUYẾT TRÌNH!", 2.8f);
                 return;
+            }
+            if (Network.ShadowNetworkManager.Instance != null && Network.ShadowNetworkManager.Instance.IsNetworkActive)
+            {
+                Network.ShadowNetworkManager.Instance.StopMatch(leaveSteamLobby: true);
+            }
+            if (Raid.BossRaidManager.IsRaidActiveGlobal)
+            {
+                Raid.BossRaidManager.Instance.CleanupRaid(restorePvpDefaults: false);
             }
             ClearActiveStoryHazards();
 

@@ -225,7 +225,7 @@ namespace ShadowFight2D.Editor
                 Check(started3P && raid.RaidPlayers.Count == 3 && raid.SharedRevivesRemaining == 3,
                     "Boss Raid 3P Final Boss launches cleanly (3 human players, 0 bots, 3 shared revives)");
 
-                // DemoMod God Mode + Smart One-Shot preserving Phase 1 -> Phase 2
+                // DemoMod state verification (respects Official Public Release lockout)
                 DemoModConfig.ResetAllMods();
                 DemoModConfig.GodModePlayer = true;
                 DemoModConfig.OneShotBoss = true;
@@ -234,8 +234,16 @@ namespace ShadowFight2D.Editor
                 DemoModConfig.EvaluateBeforeTakeDamage(raid.RaidPlayers[0], raid.RaidBoss, ref godHit);
                 int bossHit = 40;
                 DemoModConfig.EvaluateBeforeTakeDamage(raid.RaidBoss, raid.RaidPlayers[0], ref bossHit);
-                Check(godHit == 0 && bossHit >= raid.RaidBoss.maxHealth * 4 && raid.RaidBoss.bossMechanic.currentBossPhase == 1,
-                    "DemoMod GodMode (0 dmg) & Smart One-Shot (lethal bar damage preserving Phase 1 -> Phase 2) verified live");
+                if (DemoModConfig.IsDemoModeEnabled)
+                {
+                    Check(godHit == 0 && bossHit >= raid.RaidBoss.maxHealth * 4 && raid.RaidBoss.bossMechanic.currentBossPhase == 1,
+                        "DemoMod GodMode (0 dmg) & Smart One-Shot (lethal bar damage preserving Phase 1 -> Phase 2) verified live");
+                }
+                else
+                {
+                    Check(!DemoModConfig.IsCombatModAllowed && !DemoModConfig.HasAnyActiveMod && godHit == 9999 && bossHit == 40,
+                        "Official Public Release: DemoMod strictly locked OFF (damage untouched, no cheats active)");
+                }
 
                 raid.CleanupRaid(restorePvpDefaults: true);
                 DemoModConfig.ResetAllMods();

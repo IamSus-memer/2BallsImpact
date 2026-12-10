@@ -453,13 +453,33 @@ namespace ShadowFight2D.Raid
             }
         }
 
+        public int FindCompactPlayerIndex(FighterController fighter)
+        {
+            if (fighter == null) return -1;
+            for (int i = 0; i < RaidPlayers.Count; i++)
+            {
+                if (RaidPlayers[i] == fighter) return i;
+            }
+            return -1;
+        }
+
+        public int FindCompactPlayerIndexBySlot(int lobbySlotIndex)
+        {
+            for (int i = 0; i < RaidPlayers.Count; i++)
+            {
+                if (RaidPlayers[i] != null && RaidPlayers[i].raidSlotIndex == lobbySlotIndex)
+                    return i;
+            }
+            return (lobbySlotIndex >= 0 && lobbySlotIndex < RaidPlayers.Count) ? lobbySlotIndex : -1;
+        }
+
         public static void NotifyDamageToBoss(FighterController attacker, int damage)
         {
             if (!IsRaidActiveGlobal || attacker == null || !attacker.isRaidPlayer || damage <= 0) return;
-            int slot = attacker.raidSlotIndex;
-            if (slot >= 0 && slot < Instance._threatScores.Length)
+            int idx = Instance.FindCompactPlayerIndex(attacker);
+            if (idx >= 0 && idx < Instance._threatScores.Length)
             {
-                Instance._threatScores[slot] += damage;
+                Instance._threatScores[idx] += damage;
             }
         }
 
@@ -469,10 +489,10 @@ namespace ShadowFight2D.Raid
             if (!Instance.CanEnterDownedState(player)) return false;
 
             player.EnterRaidDownedState();
-            int slot = player.raidSlotIndex;
-            if (slot >= 0 && slot < Instance.MatchStats.Length)
+            int idx = Instance.FindCompactPlayerIndex(player);
+            if (idx >= 0 && idx < Instance.MatchStats.Length)
             {
-                Instance.MatchStats[slot].timesDowned++;
+                Instance.MatchStats[idx].timesDowned++;
             }
 
             if (Instance.ActiveAggroTarget == player)
@@ -508,10 +528,10 @@ namespace ShadowFight2D.Raid
                         SharedRevivesRemaining = Mathf.Max(0, SharedRevivesRemaining - 1);
                         downed.CompleteRaidRevive(ActiveScaling.reviveHealPercent);
 
-                        int rSlot = rescuer.raidSlotIndex;
-                        if (rSlot >= 0 && rSlot < MatchStats.Length)
+                        int rIdx = FindCompactPlayerIndex(rescuer);
+                        if (rIdx >= 0 && rIdx < MatchStats.Length)
                         {
-                            MatchStats[rSlot].revivesPerformed++;
+                            MatchStats[rIdx].revivesPerformed++;
                         }
                     }
                 }
@@ -645,16 +665,17 @@ namespace ShadowFight2D.Raid
                     snap.colorIndex, (SkinType)snap.skinType
                 );
 
-                if (snap.entitySlot >= 0 && snap.entitySlot < MatchStats.Length)
+                int statsIdx = FindCompactPlayerIndex(target);
+                if (statsIdx >= 0 && statsIdx < MatchStats.Length)
                 {
                     target.matchTotalDamageDealt = snap.totalDamageDealt;
                     target.matchMaxCombo = snap.highestCombo;
                     target.matchParryCount = snap.parryCount;
-                    MatchStats[snap.entitySlot].playerName = target.fighterName;
-                    MatchStats[snap.entitySlot].totalDamageDealt = snap.totalDamageDealt;
-                    MatchStats[snap.entitySlot].highestCombo = snap.highestCombo;
-                    MatchStats[snap.entitySlot].parryCount = snap.parryCount;
-                    MatchStats[snap.entitySlot].revivesPerformed = snap.revivesPerformed;
+                    MatchStats[statsIdx].playerName = target.fighterName;
+                    MatchStats[statsIdx].totalDamageDealt = snap.totalDamageDealt;
+                    MatchStats[statsIdx].highestCombo = snap.highestCombo;
+                    MatchStats[statsIdx].parryCount = snap.parryCount;
+                    MatchStats[statsIdx].revivesPerformed = snap.revivesPerformed;
                 }
             }
         }

@@ -40,11 +40,18 @@ namespace ShadowFight2D.Story
             }
         }
 
+        private static bool _demoUnlockAll = false;
+
         /// <summary>
         /// Runtime toggle for Demo / Presentation: reveals all 6 chapters, 21 stages,
         /// all chapter summaries, and all 5 Elite unlocks without overwriting saved PlayerPrefs.
+        /// Strictly locked OFF when DemoModConfig.IsDemoModeEnabled is false (Official Public Release).
         /// </summary>
-        public static bool DemoUnlockAll { get; set; } = false;
+        public static bool DemoUnlockAll
+        {
+            get => DemoMod.DemoModConfig.IsDemoModeEnabled && _demoUnlockAll;
+            set => _demoUnlockAll = DemoMod.DemoModConfig.IsDemoModeEnabled && value;
+        }
 
         public static int HighestUnlockedStage
         {

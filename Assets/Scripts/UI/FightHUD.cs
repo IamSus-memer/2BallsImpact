@@ -731,15 +731,18 @@ namespace ShadowFight2D.UI
                 ProceduralAudio.Play(SoundType.MenuClick, 0.8f);
             }
 
-            // Compact Demo Mod Showcase Button right under Guidebook (zero overlap with Banner or Cards)
-            Rect modCornerRect = new Rect(18f, cornerBtnY + cornerBtnH + 6f, leftBtnW, 34f);
-            bool anyModOn = DemoMod.DemoModConfig.HasAnyActiveMod;
-            DrawNeonBorder(modCornerRect, anyModOn ? new Color(0.95f, 0.52f, 1f, 0.96f) : new Color(0.68f, 0.44f, 0.92f, 0.85f), 1.8f);
-            GUI.backgroundColor = anyModOn ? new Color(0.42f, 0.16f, 0.54f, 0.95f) : new Color(0.18f, 0.12f, 0.26f, 0.92f);
-            if (GUI.Button(modCornerRect, anyModOn ? "⚙️ MOD DEMO: BẬT [F2]" : "⚙️ MOD DEMO [F2]", new GUIStyle(_buttonStyle) { fontSize = 11, fontStyle = FontStyle.Bold }))
+            if (DemoMod.DemoModConfig.IsDemoModeEnabled)
             {
-                DemoMod.DemoModConfig.ToggleMenu();
-                ProceduralAudio.Play(SoundType.MenuClick, 0.75f);
+                // Compact Demo Mod Showcase Button right under Guidebook (zero overlap with Banner or Cards)
+                Rect modCornerRect = new Rect(18f, cornerBtnY + cornerBtnH + 6f, leftBtnW, 34f);
+                bool anyModOn = DemoMod.DemoModConfig.HasAnyActiveMod;
+                DrawNeonBorder(modCornerRect, anyModOn ? new Color(0.95f, 0.52f, 1f, 0.96f) : new Color(0.68f, 0.44f, 0.92f, 0.85f), 1.8f);
+                GUI.backgroundColor = anyModOn ? new Color(0.42f, 0.16f, 0.54f, 0.95f) : new Color(0.18f, 0.12f, 0.26f, 0.92f);
+                if (GUI.Button(modCornerRect, anyModOn ? "⚙️ MOD DEMO: BẬT [F2]" : "⚙️ MOD DEMO [F2]", new GUIStyle(_buttonStyle) { fontSize = 11, fontStyle = FontStyle.Bold }))
+                {
+                    DemoMod.DemoModConfig.ToggleMenu();
+                    ProceduralAudio.Play(SoundType.MenuClick, 0.75f);
+                }
             }
 
             // Top-Right Corner: Bộ Sưu Tập Vũ Khí & Chiêu Thức
@@ -865,7 +868,10 @@ namespace ShadowFight2D.UI
             // Footer
             float footerY = h - 38f;
             GUIStyle tipStyle = new GUIStyle(_subStyle) { fontSize = 13, normal = { textColor = new Color(0.65f, 0.78f, 0.9f) } };
-            GUI.Label(new Rect(0, footerY, w, 24f), "[F1] Sổ tay Hướng dẫn  |  [F2] Mod Demo Showcase  |  [Tab] Vào Nhanh  |  [ESC] Tạm dừng / Quay lại", tipStyle);
+            string footerText = DemoMod.DemoModConfig.IsDemoModeEnabled
+                ? "[F1] Sổ tay Hướng dẫn  |  [F2] Mod Demo Showcase  |  [Tab] Vào Nhanh  |  [ESC] Tạm dừng / Quay lại"
+                : "[F1] Sổ tay Hướng dẫn  |  [Tab] Vào Nhanh  |  [ESC] Tạm dừng / Quay lại";
+            GUI.Label(new Rect(0, footerY, w, 24f), footerText, tipStyle);
         }
 
         private void DrawMenuModeCard(Rect rect, Texture2D iconTex, string badgeText, string title, string subTitle, Color accentColor, string description, string buttonText, Action onClick)
@@ -2153,6 +2159,11 @@ namespace ShadowFight2D.UI
                 return;
             }
 
+            if (Raid.BossRaidManager.IsRaidActiveGlobal)
+            {
+                Raid.BossRaidManager.Instance.CleanupRaid(restorePvpDefaults: true);
+            }
+
             if (GameManager.Instance != null && GameManager.Instance.IsPaused)
             {
                 GameManager.Instance.ResumeGame();
@@ -2343,8 +2354,8 @@ namespace ShadowFight2D.UI
             }
             _countdownCoroutine = StartCoroutine(RoundIntroCountdownRoutine());
 
-            // Broadcast to connected client if hosting
-            if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.CurrentRole == NetworkPlayRole.Host)
+            // Broadcast to connected clients if hosting or dedicated server
+            if (ShadowNetworkManager.Instance != null && Mirror.NetworkServer.active)
             {
                 ShadowNetworkManager.Instance.SendMatchStateToAll();
             }
@@ -3550,6 +3561,7 @@ namespace ShadowFight2D.UI
             }
 
             matchState = MatchState.Selection;
+            isTrainingMode = false;
             isStoryModeMatch = false;
             activeStoryStage = null;
             CloseStoryModal();
@@ -3576,7 +3588,7 @@ namespace ShadowFight2D.UI
 
             ResetArenaAndPositions();
 
-            if (broadcastNetwork && ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.CurrentRole == NetworkPlayRole.Host)
+            if (broadcastNetwork && ShadowNetworkManager.Instance != null && Mirror.NetworkServer.active)
             {
                 ShadowNetworkManager.Instance.SendMatchStateToAll();
             }
@@ -3621,7 +3633,7 @@ namespace ShadowFight2D.UI
 
             ResetArenaAndPositions();
 
-            if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.CurrentRole == NetworkPlayRole.Host)
+            if (ShadowNetworkManager.Instance != null && Mirror.NetworkServer.active)
             {
                 ShadowNetworkManager.Instance.SendMatchStateToAll();
             }
@@ -3679,7 +3691,7 @@ namespace ShadowFight2D.UI
 
             ApplyPreviewToFighters();
             ResetArenaAndPositions();
-            if (ShadowNetworkManager.Instance != null && ShadowNetworkManager.Instance.CurrentRole == NetworkPlayRole.Host)
+            if (ShadowNetworkManager.Instance != null && Mirror.NetworkServer.active)
             {
                 ShadowNetworkManager.Instance.SendMatchStateToAll();
             }

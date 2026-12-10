@@ -1043,5 +1043,236 @@ namespace ShadowFight2D.Editor
             File.WriteAllText(reportPath, $"=== ONLINE VFX LIVE WIRE AUDIT ===\nPASS={pass} FAIL={fail}\n\n" + sb.ToString(), Encoding.UTF8);
             Debug.Log($"[WIRE_AUDIT] DONE PASS={pass} FAIL={fail} -> {reportPath}");
         }
+
+        [MenuItem("Tools/ShadowFight2D/Run Official Release Network, AI & Demo Lockout Audit")]
+        public static void RunOfficialReleaseNetworkAiDemoAudit()
+        {
+            var sb = new StringBuilder();
+            int pass = 0, fail = 0;
+            void LogCheck(string name, bool ok, string detail)
+            {
+                if (ok) pass++; else fail++;
+                string line = $"[{(ok ? "PASS" : "FAIL")}] {name} :: {detail}";
+                sb.AppendLine(line);
+                if (ok) Debug.Log("[RELEASE_AUDIT] " + line);
+                else Debug.LogError("[RELEASE_AUDIT] " + line);
+            }
+
+            var prevGm = GameManager.Instance;
+            var prevHud = FightHUD.Instance;
+            var prevArena = ArenaBuilder.Instance;
+
+            GameObject root = new GameObject("__OfficialReleaseAuditRoot__");
+            try
+            {
+                // 1. Official Release Demo Mode Lockout Check
+                DemoMod.DemoModConfig.ToggleMenu();
+                DemoMod.DemoModConfig.UnlockAllStoryAndBosses = true;
+                DemoMod.DemoModConfig.UnlockAllWeaponsAndSkills = true;
+                DemoMod.DemoModConfig.GodModePlayer = true;
+                DemoMod.DemoModConfig.InfiniteResourcesNoCd = true;
+                DemoMod.DemoModConfig.OneShotBoss = true;
+                DemoMod.DemoModConfig.CombatTimeScale = 0.5f;
+                StoryProgressManager.DemoUnlockAll = true;
+
+                bool demoOffOk = !DemoMod.DemoModConfig.IsDemoModeEnabled
+                    && !DemoMod.DemoModConfig.IsMenuOpen
+                    && !DemoMod.DemoModConfig.HasAnyActiveMod
+                    && !DemoMod.DemoModConfig.IsCombatModAllowed
+                    && !StoryProgressManager.DemoUnlockAll
+                    && !DemoMod.DemoModConfig.GodModePlayer
+                    && !DemoMod.DemoModConfig.OneShotBoss
+                    && Mathf.Approximately(DemoMod.DemoModConfig.CombatTimeScale, 1.0f)
+                    && DemoMod.DemoModRuntimeController.Instance == null;
+                LogCheck("OfficialRelease_DemoMode_LockedOff", demoOffOk,
+                    $"enabled={DemoMod.DemoModConfig.IsDemoModeEnabled}, menu={DemoMod.DemoModConfig.IsMenuOpen}, unlock={StoryProgressManager.DemoUnlockAll}, god={DemoMod.DemoModConfig.GodModePlayer}");
+
+                // Build live isolated scene harness
+                var arenaGo = new GameObject("Arena"); arenaGo.transform.SetParent(root.transform, false);
+                var arena = arenaGo.AddComponent<ArenaBuilder>();
+                ArenaBuilder.Instance = arena;
+
+                var gmGo = new GameObject("GM"); gmGo.transform.SetParent(root.transform, false);
+                var gm = gmGo.AddComponent<GameManager>();
+                GameManager.Instance = gm;
+
+                var p1Go = new GameObject("P1"); p1Go.transform.SetParent(root.transform, false);
+                var p1 = p1Go.AddComponent<FighterController>();
+                p1.playerId = PlayerId.Player1; p1.controlType = ControlType.Human;
+
+                var p2Go = new GameObject("P2"); p2Go.transform.SetParent(root.transform, false);
+                var p2 = p2Go.AddComponent<FighterController>();
+                p2.playerId = PlayerId.Player2; p2.controlType = ControlType.AI_Hard;
+                var p2Ai = p2Go.AddComponent<AI.FighterAI>();
+                p2Ai.difficulty = ControlType.AI_Hard;
+
+                p1.opponent = p2; p2.opponent = p1;
+                gm.player1 = p1; gm.player2 = p2;
+
+                var hudGo = new GameObject("HUD"); hudGo.transform.SetParent(root.transform, false);
+                var hud = hudGo.AddComponent<FightHUD>();
+                hud.p1 = p1; hud.p2 = p2;
+                hud.p2ControlType = ControlType.AI_Hard;
+                FightHUD.Instance = hud;
+                gm.hud = hud;
+
+                var raidGo = new GameObject("RaidMgr"); raidGo.transform.SetParent(root.transform, false);
+                var raid = raidGo.AddComponent<Raid.BossRaidManager>();
+
+                var netGo = new GameObject("NetMgr"); netGo.transform.SetParent(root.transform, false);
+                var net = netGo.AddComponent<ShadowNetworkManager>();
+
+                // 2. Boss Raid Non-Zero Lobby Slot Aggro & Scoreboard Alignment (Host=Spectator, Slot 1 & Slot 2 occupied!)
+                net.ClearBossRaidRoomState();
+                net.ServerAssignRaidJoin(0, "SpectatorHost", wantSpectator: true, out int s0, out _, out _);
+                net.ServerAssignRaidJoin(11, "HeroSlot1", wantSpectator: false, out int s1, out _, out _);
+                net.ServerAssignRaidJoin(12, "HeroSlot2", wantSpectator: false, out int s2, out _, out _);
+                // Move HeroSlot1 from Slot 0 -> Slot 1 and HeroSlot2 -> Slot 2 to create empty Slot 0!
+                net.ServerSwitchRaidRole(12, wantSpectator: false, preferredSlot: 2, out s2, out _);
+                net.ServerSwitchRaidRole(11, wantSpectator: false, preferredSlot: 1, out s1, out _);
+
+                var loadouts = net.CollectOccupiedRaidLoadouts(out int localIdx);
+                bool startedNonZero = raid.StartRaidMatch(Raid.RaidBossId.Elite1_GrandBrother, loadouts, localSlotIndex: localIdx, isNetworkClient: false);
+                typeof(ShadowNetworkManager).GetMethod("AssignLobbySlotIndicesToRaidPlayers", BindingFlags.Instance | BindingFlags.NonPublic)?.Invoke(net, null);
+
+                bool slotIndicesOk = startedNonZero && raid.RaidPlayers.Count == 2
+                    && raid.RaidPlayers[0].raidSlotIndex == 1
+                    && raid.RaidPlayers[1].raidSlotIndex == 2;
+
+                // Position both equally far from boss, deal 800 threat damage from Slot 2 -> Aggro MUST target Slot 2!
+                raid.RaidBoss.transform.position = new Vector3(0f, -3.3f, 0f);
+                raid.RaidPlayers[0].transform.position = new Vector3(-5f, -3.3f, 0f);
+                raid.RaidPlayers[1].transform.position = new Vector3(5f, -3.3f, 0f);
+                raid.RaidPlayers[0].matchTotalDamageDealt = 120;
+                raid.RaidPlayers[1].matchTotalDamageDealt = 800;
+                raid.RaidPlayers[1].matchMaxCombo = 9;
+                raid.RaidPlayers[1].matchParryCount = 4;
+                Raid.BossRaidManager.NotifyDamageToBoss(raid.RaidPlayers[1], 800);
+                raid.ReevaluateAggroTarget();
+                raid.SyncLivePlayerStats();
+
+                bool aggroToSlot2 = raid.ActiveAggroTarget == raid.RaidPlayers[1];
+                bool statsAligned = raid.MatchStats[0].totalDamageDealt == 120
+                    && raid.MatchStats[1].totalDamageDealt == 800
+                    && raid.MatchStats[1].highestCombo == 9
+                    && raid.MatchStats[1].parryCount == 4;
+
+                // Verify BuildRaidFighterSyncMsg & ApplyNetworkFighterSync preserve revives & stats for Slot 1 & Slot 2
+                raid.MatchStats[1].revivesPerformed = 2;
+                var syncMsg = net.BuildRaidFighterSyncMsg();
+                raid.MatchStats[1].totalDamageDealt = 0;
+                raid.MatchStats[1].revivesPerformed = 0;
+                raid.ApplyNetworkFighterSync(syncMsg);
+                bool syncRoundtripOk = raid.MatchStats[1].totalDamageDealt == 800 && raid.MatchStats[1].revivesPerformed == 2;
+
+                LogCheck("BossRaid_NonZeroSlot_Aggro_And_Scoreboard_Alignment",
+                    slotIndicesOk && aggroToSlot2 && statsAligned && syncRoundtripOk,
+                    $"slots=({(raid.RaidPlayers.Count > 1 ? raid.RaidPlayers[0].raidSlotIndex + "," + raid.RaidPlayers[1].raidSlotIndex : "err")}), aggroSlot2={aggroToSlot2}, statsOk={statsAligned}, syncOk={syncRoundtripOk}");
+
+                // 3. Mode-Transition Offline AI Recovery Matrix (Raid Client -> Cleanup -> Training -> EndMatch -> Offline Duel -> Story -> Active AI Decision!)
+                raid.StartRaidMatch(Raid.RaidBossId.Elite1_GrandBrother, new[] { Raid.RaidPlayerLoadout.CreateDefault(0, "Cli") }, localSlotIndex: 0, isNetworkClient: true);
+                bool clientDisabledBossAi = !p2Ai.enabled && p2.controlType == ControlType.NetworkRemote;
+
+                raid.CleanupRaid(restorePvpDefaults: true);
+                bool postRaidAiRestored = p2Ai.enabled && p1.opponent == p2 && p2.opponent == p1;
+
+                hud.StartTrainingMode();
+                bool enteredTraining = hud.isTrainingMode && hud.matchState == MatchState.Fighting;
+                hud.EndMatchAndReset(false);
+                bool trainingCleared = !hud.isTrainingMode && hud.matchState == MatchState.Selection;
+
+                hud.p2ControlType = ControlType.AI_Hard;
+                hud.StartDuel();
+                hud.matchState = MatchState.Fighting;
+                bool offlineDuelAiReady = !hud.isTrainingMode && p2.controlType == ControlType.AI_Hard && p2Ai.enabled && p2.opponent == p1;
+
+                // Place fighters close and invoke AI MakeDecision() directly to verify AI actively attacks/moves (not frozen!)
+                p1.transform.position = new Vector3(0f, -3.35f, 0f);
+                p2.transform.position = new Vector3(1.8f, -3.35f, 0f);
+                p1.state = FighterState.Idle;
+                p2.state = FighterState.Idle;
+                p2.currentStamina = p2.maxStamina;
+                p2.currentMana = p2.maxMana;
+                p2Ai.ResetAIState();
+                var makeDecisionMi = typeof(AI.FighterAI).GetMethod("MakeDecision", BindingFlags.Instance | BindingFlags.NonPublic);
+                bool aiActedInDuel = false;
+                for (int step = 0; step < 8; step++)
+                {
+                    makeDecisionMi?.Invoke(p2Ai, null);
+                    if (p2.state == FighterState.Attack || p2.state == FighterState.HeavyAttack || p2.state == FighterState.SkillCast || p2.IsDashing)
+                    {
+                        aiActedInDuel = true;
+                        break;
+                    }
+                }
+
+                // Story Stage 1 launch & AI active check
+                var st1 = StoryDatabase.GetStage(1);
+                hud.LaunchStoryStageBattle(st1);
+                hud.matchState = MatchState.Fighting;
+                p1.transform.position = new Vector3(0f, -3.35f, 0f);
+                p2.transform.position = new Vector3(1.6f, -3.35f, 0f);
+                p2.state = FighterState.Idle;
+                p2.currentStamina = p2.maxStamina;
+                p2Ai.ResetAIState();
+                bool aiActedInStory = false;
+                for (int step = 0; step < 8; step++)
+                {
+                    makeDecisionMi?.Invoke(p2Ai, null);
+                    if (p2.state == FighterState.Attack || p2.state == FighterState.HeavyAttack || p2.state == FighterState.SkillCast || p2.IsDashing)
+                    {
+                        aiActedInStory = true;
+                        break;
+                    }
+                }
+
+                LogCheck("ModeTransition_OfflineAI_Recovery_And_ActiveCombat",
+                    clientDisabledBossAi && postRaidAiRestored && enteredTraining && trainingCleared && offlineDuelAiReady && aiActedInDuel && aiActedInStory,
+                    $"clientOff={clientDisabledBossAi}, postRaid={postRaidAiRestored}, trainClear={trainingCleared}, duelReady={offlineDuelAiReady}, duelActed={aiActedInDuel}, storyActed={aiActedInStory}");
+
+                // 4. Online PvP Client Local Authoritative Reconciliation & ResetForRound Hygiene
+                p2.ResetForRound(new Vector3(5f, -3.35f, 0f));
+                p2.SyncLocalAuthoritativeState(new Vector2(5.9f, -3.35f), 850, 60f, 80f, FighterState.HitStun, 3);
+                bool reconciledModerateDrift = p2.transform.position.x > 5.05f && p2.currentHealth == 850 && p2.state == FighterState.HitStun && p2.ComboHits == 3;
+                p2.SyncLocalAuthoritativeState(new Vector2(-2.0f, -3.35f), 800, 55f, 75f, FighterState.Idle, 0);
+                bool snappedTeleport = Mathf.Abs(p2.transform.position.x - (-2.0f)) < 0.01f && p2.state == FighterState.Idle;
+                p2.ResetForRound(new Vector3(5.5f, -3.35f, 0f));
+                bool cleanAfterReset = p2.state == FighterState.Idle && p2.currentHealth == p2.maxHealth;
+
+                LogCheck("OnlinePvP_Client_LocalState_Reconciliation_And_Reset",
+                    reconciledModerateDrift && snappedTeleport && cleanAfterReset,
+                    $"driftReconciled={reconciledModerateDrift}, teleportSnap={snappedTeleport}, resetClean={cleanAfterReset}");
+
+                // 5. ShadowNetworkManager ResetFighterControlTypes solo-Host vs P2-connected check
+                net.p2ConnectionId = -1;
+                hud.p2ControlType = ControlType.AI_Medium;
+                typeof(ShadowNetworkManager).GetMethod("ResetFighterControlTypes", BindingFlags.Instance | BindingFlags.NonPublic)?.Invoke(net, new object[] { true });
+                bool soloHostKeepsAi = p2.controlType == ControlType.AI_Medium && p2Ai.enabled;
+                net.p2ConnectionId = 42;
+                typeof(ShadowNetworkManager).GetMethod("ResetFighterControlTypes", BindingFlags.Instance | BindingFlags.NonPublic)?.Invoke(net, new object[] { true });
+                bool withClientUsesRemote = p2.controlType == ControlType.NetworkRemote && !p2Ai.enabled;
+
+                LogCheck("Network_ResetFighterControlTypes_SoloHost_Vs_ConnectedP2",
+                    soloHostKeepsAi && withClientUsesRemote,
+                    $"soloHostAi={soloHostKeepsAi}, withP2Remote={withClientUsesRemote}");
+            }
+            catch (Exception ex)
+            {
+                LogCheck("UnhandledException", false, ex.ToString());
+            }
+            finally
+            {
+                BossRaidNetworkBridge.ClearAllClientProxies();
+                if (Raid.BossRaidManager.IsRaidActiveGlobal) Raid.BossRaidManager.Instance.CleanupRaid(restorePvpDefaults: true);
+                UnityEngine.Object.DestroyImmediate(root);
+                GameManager.Instance = prevGm;
+                FightHUD.Instance = prevHud;
+                ArenaBuilder.Instance = prevArena;
+            }
+
+            string reportPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "official_release_audit_report.txt"));
+            File.WriteAllText(reportPath, $"=== OFFICIAL RELEASE NETWORK / AI / DEMO LOCKOUT AUDIT ===\nPASS={pass} FAIL={fail}\n\n" + sb.ToString(), Encoding.UTF8);
+            Debug.Log($"[RELEASE_AUDIT] DONE PASS={pass} FAIL={fail} -> {reportPath}");
+        }
     }
 }

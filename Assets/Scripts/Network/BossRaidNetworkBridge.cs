@@ -383,6 +383,8 @@ namespace ShadowFight2D.Network
             _clientProxies.Clear();
             _seenIdsScratch.Clear();
             _staleIdsScratch.Clear();
+            _lastWorldEntityCount = -1;
+            IsSuppressingBroadcast = false;
         }
 
         private static ClientEntityProxy CreateClientProxy(RaidWorldEntityNet e)

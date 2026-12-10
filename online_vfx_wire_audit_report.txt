@@ -1,0 +1,12 @@
+﻿=== ONLINE VFX LIVE WIRE AUDIT ===
+PASS=9 FAIL=0
+
+[PASS] MessageId_Uniqueness — totalMsgs=25, RaidVfxEventMsgId=61210, collisions=0 
+[PASS] Mirror_Weaver_CodeGen — genCodeFound=True, initInvoked=True, FighterSync(W=True,R=True), Vfx(W=True,R=True), Sfx(W=True,R=True), Ent(W=True,R=True)
+[PASS] Wire_PackUnpack_All47Kinds — ok=47/47 
+[PASS] Live_KCP_Loopback_Wire_VFX_Delivery — connected=True, recvVfx=True(kind=27), recvEnt=True, spawnedSlashRenderers=2, err=''
+[PASS] Guard_StartHostMatch_ClearsStaleRaidSession — StartHostMatch calls ClearBossRaidRoomState=True
+[PASS] Guard_JoinMatch_ClearsStaleRaidSession — JoinMatch calls ClearBossRaidRoomState=True
+[PASS] Guard_BossMechanicController_SkipsClientUpdate — BossMechanicController.Update checks IsNetworkClientMode=True
+[PASS] PvP_Client_LocalFighter_WeaponSwingSync — OnClientReceiveFighterSync syncs local fighter attack state/swing=True
+[PASS] Live_KcpTransport_Component_LAN_IPv4_Handshake_And_VFX — connected=True, recvVfx=True, err=''

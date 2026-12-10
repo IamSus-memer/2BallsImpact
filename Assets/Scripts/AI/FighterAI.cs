@@ -54,6 +54,7 @@ namespace ShadowFight2D.AI
 
         public void ResetAIState()
         {
+            if (_self == null) _self = GetComponent<FighterController>();
             _decisionTimer = 0f;
             _desiredMoveX = 0f;
             _desiredMoveY = 0f;
@@ -88,6 +89,7 @@ namespace ShadowFight2D.AI
 
         private void Update()
         {
+            if (_self == null) _self = GetComponent<FighterController>();
             if (_self == null || _self.controlType == ControlType.NetworkRemote || _self.IsDead) return;
             if (Time.timeScale == 0f) return;
             if (UI.FightHUD.Instance != null && UI.FightHUD.Instance.matchState != MatchState.Fighting) return;
@@ -273,6 +275,10 @@ namespace ShadowFight2D.AI
 
         private void MakeDecision()
         {
+            if (_self == null) _self = GetComponent<FighterController>();
+            if (_self == null) return;
+            if (_target == null) _target = _self.opponent;
+            if (_target == null) return;
             if (_self.state == FighterState.HitStun || _self.state == FighterState.KnockedDown || _self.IsDashing)
                 return;
             if (_self.state == FighterState.Attack || _self.state == FighterState.HeavyAttack || _self.state == FighterState.SkillCast)

@@ -428,6 +428,12 @@ namespace ShadowFight2D.Network
         // --- HOST / CLIENT / DEDICATED SERVER COMMANDS (LAN / IP) ---
         public void StartHostMatch()
         {
+            if (FightHUD.Instance != null && (FightHUD.Instance.matchState != MatchState.Selection || FightHUD.Instance.isStoryModeMatch || FightHUD.Instance.HasActiveStoryModal))
+            {
+                FightHUD.Instance.EndMatchAndReset(false);
+                FightHUD.Instance.currentMenuMode = GameMenuMode.OnlineSetup;
+            }
+
             if (IsNetworkActive)
             {
                 StopMatch();
@@ -498,6 +504,12 @@ namespace ShadowFight2D.Network
 
         public void JoinMatch(string ip)
         {
+            if (FightHUD.Instance != null && (FightHUD.Instance.matchState != MatchState.Selection || FightHUD.Instance.isStoryModeMatch || FightHUD.Instance.HasActiveStoryModal))
+            {
+                FightHUD.Instance.EndMatchAndReset(false);
+                FightHUD.Instance.currentMenuMode = GameMenuMode.OnlineSetup;
+            }
+
             if (IsNetworkActive)
             {
                 StopMatch();
@@ -767,6 +779,14 @@ namespace ShadowFight2D.Network
                 if (GameManager.Instance != null && GameManager.Instance.player2 != null && FightHUD.Instance != null)
                 {
                     GameManager.Instance.player2.controlType = FightHUD.Instance.p2ControlType;
+                    var p2Ai = GameManager.Instance.player2.GetComponent<AI.FighterAI>();
+                    if (p2Ai != null)
+                    {
+                        p2Ai.enabled = true;
+                        p2Ai.difficulty = FightHUD.Instance.p2ControlType;
+                        p2Ai.ConfigureDifficulty();
+                        p2Ai.ResetAIState();
+                    }
                 }
             }
         }
@@ -1106,7 +1126,7 @@ namespace ShadowFight2D.Network
                 isNetworkPausedForReplacement = false;
                 networkPauseReason = "";
                 hasPendingReplacementOffer = false;
-                assignedLocalPlayerId = 0;
+                assignedLocalPlayerId = 1;
 
                 if (GameManager.Instance != null)
                 {
@@ -1161,9 +1181,22 @@ namespace ShadowFight2D.Network
 
             if (GameManager.Instance.player2 != null && FightHUD.Instance != null)
             {
-                GameManager.Instance.player2.controlType = isConnectedAsHost && ConnectedClientsCount > 0
+                GameManager.Instance.player2.controlType = isConnectedAsHost && p2ConnectionId != -1
                     ? ControlType.NetworkRemote
                     : FightHUD.Instance.p2ControlType;
+                var p2Ai = GameManager.Instance.player2.GetComponent<AI.FighterAI>();
+                if (p2Ai != null)
+                {
+                    p2Ai.enabled = (GameManager.Instance.player2.controlType != ControlType.NetworkRemote);
+                    p2Ai.difficulty = GameManager.Instance.player2.controlType;
+                    p2Ai.ConfigureDifficulty();
+                    p2Ai.ResetAIState();
+                }
+                if (GameManager.Instance.player1 != null)
+                {
+                    GameManager.Instance.player1.opponent = GameManager.Instance.player2;
+                    GameManager.Instance.player2.opponent = GameManager.Instance.player1;
+                }
             }
         }
 

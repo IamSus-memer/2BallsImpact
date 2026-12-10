@@ -1,0 +1,8 @@
+﻿=== OFFICIAL RELEASE NETWORK / AI / DEMO LOCKOUT AUDIT ===
+PASS=5 FAIL=0
+
+[PASS] OfficialRelease_DemoMode_LockedOff :: enabled=False, menu=False, unlock=False, god=False
+[PASS] BossRaid_NonZeroSlot_Aggro_And_Scoreboard_Alignment :: slots=(1,2), aggroSlot2=True, statsOk=True, syncOk=True
+[PASS] ModeTransition_OfflineAI_Recovery_And_ActiveCombat :: clientOff=True, postRaid=True, trainClear=True, duelReady=True, duelActed=True, storyActed=True
+[PASS] OnlinePvP_Client_LocalState_Reconciliation_And_Reset :: driftReconciled=True, teleportSnap=True, resetClean=True
+[PASS] Network_ResetFighterControlTypes_SoloHost_Vs_ConnectedP2 :: soloHostAi=True, withP2Remote=True
